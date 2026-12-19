@@ -40,6 +40,9 @@ header h1{font-size:clamp(24px,6vw,34px)}
 .act{display:flex;gap:10px;align-items:center;margin-top:8px}
 #mic{width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--land);display:grid;place-items:center;padding:0;flex:none}
 #mic.on{background:var(--hot);color:#fff;animation:p 1.2s infinite}@keyframes p{50%{box-shadow:0 0 0 10px #d6127e33}}
+#cam{width:56px;height:56px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;padding:0;flex:none}#cam:disabled{opacity:.5}
+#rcImg{display:block;width:100%;max-height:150px;object-fit:cover;object-position:top;border-radius:8px;margin-top:12px;border:1px solid var(--line)}#rcImg.big{max-height:none}
+#rcAmt{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}#rcAmt:empty{display:none}#rcAmt button{padding:4px 10px}
 .act .main{flex:1;min-height:56px;font-size:18px}
 #note{margin:10px 0 0}
 .sum{display:flex;flex-wrap:wrap;justify-content:space-between;padding-block:20px;gap:10px 14px}
@@ -52,7 +55,8 @@ header h1{font-size:clamp(24px,6vw,34px)}
 <label for="txt">Nói hoặc gõ một câu</label>
 <textarea id="txt" rows="2" enterkeyhint="done" placeholder="Mua điện thoại 20 triệu bằng thẻ…"></textarea>
 <div id="pre" aria-live="polite"></div>
-<div class="act"><button type="button" id="mic" aria-label="Bấm để nói" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button><button class="main" id="go">Ghi sổ</button></div>
+<div class="act"><button type="button" id="mic" aria-label="Bấm để nói" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button><button type="button" id="cam" aria-label="Chụp hoặc chọn ảnh hóa đơn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button class="main" id="go">Ghi sổ</button></div>
+<input type="file" id="camF" accept="image/*" multiple hidden>
 <p class="s" id="note">Trên điện thoại: chạm vào ô trên, bấm biểu tượng micro của bàn phím rồi nói.</p>
 </form>
 <section class="sum" aria-label="Tổng tháng"><div><small>Chi</small><b class="n" id="sC">0</b></div><div><small>Thu</small><b class="n" id="sT">0</b></div><div><small>Còn lại</small><b class="n" id="sL">0</b></div></section>
@@ -96,9 +100,10 @@ dialog::backdrop{background:#0009}
 <section><h2>Sao lưu</h2><p class="s" id="bkNote"></p><div class="row"><button class="soft" id="bk">Lưu bản sao</button><button class="soft" id="rs">Nạp bản sao</button></div><input type="file" id="rsF" accept=".json,application/json" hidden></section>
 </div></div></div>
 
-<dialog id="dT" aria-labelledby="hT"><h2 id="hT">Sửa giao dịch</h2><p class="s" id="said"></p><form class="f" id="fT">
+<dialog id="dT" aria-labelledby="hT"><h2 id="hT">Sửa giao dịch</h2><p class="s" id="said"></p><img id="rcImg" alt="Ảnh hóa đơn, chạm để phóng to" hidden><form class="f" id="fT">
 <div class="two"><label>Loại<select id="eType"><option value="chi">Chi</option><option value="thu">Thu</option><option value="chuyen">Chuyển</option></select></label><label>Ngày<input id="eDate" type="date" required></label></div>
 <label>Số tiền (VNĐ)<input id="eAmt" inputmode="numeric" required></label>
+<div id="rcAmt"></div>
 <label>Nội dung<input id="eDesc" maxlength="200"></label>
 <label id="lCat">Danh mục<select id="eCat"></select></label>
 <label><span id="lSrc">Nguồn tiền</span><select id="eSrc"></select></label>
@@ -393,6 +398,95 @@ dialog::backdrop{background:#0009}
   root.VN = { parse, amounts, findDate, findSource, catNames, catGuide, findCat, classify, ruleKey, strip, iso, OTHER };
 })(typeof window === 'undefined' ? globalThis : window);
 </script>
+<script>
+// Đọc chữ đã nhận dạng từ ảnh hóa đơn / ảnh chuyển khoản thành một giao dịch.
+// VN.receipt(text, sources, today, rules) -> { type, amount, options, desc, cat, date, src, cand }
+(function (VN) {
+  const strip = VN.strip;
+  // Số tiền có dấu phân cách: 125.000 | 1,250,000đ | 125. 000 | 85,000.00 ; hoặc số liền có đ/VND
+  const MONEY = /(?<![\d.,\/:-])([+\-−–]?)\s?(\d{1,3}(?:\s?[.,]\s?\d{3})+)(?:[.,]\d{2}(?!\d))?(?![\d\/:])|(?<![\d.,\/:-])([+\-−–]?)\s?(\d{4,9})(?=\s?(?:đ|d|vnd|vnđ|₫)(?![\p{L}]))/giu;
+  const money = l => [...l.matchAll(MONEY)].map(m => ({ v: +(m[2] || m[4]).replace(/\D/g, ''), sign: (m[1] || m[3] || '').replace(/[−–]/, '-') }))
+    .filter(x => x.v >= 1000 && x.v < 1e10);
+  const BAD = /tien thua|thua lai|thoi lai|tra lai|tien thoi|change|khach dua|tien khach|khach tra|tien nhan|tien mat|cash|giam gia|chiet khau|khuyen mai|discount|voucher|\bvat\b|\bthue\b|\btax\b|so du|balance|tam tinh|sub ?total|phi ship|phi van chuyen|phi giao|\bphi\b|\bfee\b|tiet kiem|diem|han muc|don gia|so luong|tong so luong|hotline|\bmst\b/;
+  const KEY = [
+    [/tong (so )?(tien )?(can |phai )?thanh toan|(can|phai) (thanh toan|tra)|tong cong thanh toan|thanh toan vnd|tong tien (da )?(bao gom|gom|co)|grand total|amount due|total (amount|due|payment)|tong phai tra|tong tien phai/, 6],
+    [/so tien (giao dich|chuyen|thanh toan)?|transaction amount|\bamount\b/, 5],
+    [/tong cong|tong tien|tong hoa don|tong don|\btotal\b|t\.? ?cong|\btong\b/, 4],
+    [/thanh toan|thanh tien/, 3],
+  ];
+  const BRANDS = ['Bách Hóa Xanh', 'WinMart', 'VinMart', 'Co.opmart', 'Coopmart', 'Co.op Food', 'Lotte Mart', 'AEON', 'Emart', 'MM Mega Market', 'Circle K', 'FamilyMart', 'Family Mart', 'GS25', 'MINISTOP', '7-Eleven', 'Highlands Coffee', 'Starbucks', 'Phúc Long', 'The Coffee House', 'Katinat', 'Trung Nguyên', 'KFC', 'Lotteria', 'Jollibee', "McDonald's", 'Pizza Hut', "Domino's", 'Pizza 4P', 'Golden Gate', 'Kichi Kichi', 'Long Châu', 'Pharmacity', 'An Khang', 'Guardian', 'Hasaki', 'Petrolimex', 'PVOIL', 'Saigon Petro', 'Grab', 'Xanh SM', 'ShopeeFood', 'Shopee', 'Lazada', 'Tiki', 'Thế Giới Di Động', 'Điện Máy Xanh', 'FPT Shop', 'CellphoneS', 'CGV', 'Galaxy Cinema', 'Uniqlo', 'Fahasa', 'IKEA', 'EVN', 'Tops Market', 'Big C', 'GO!'];
+  const CAT = [[/petrolimex|pvoil|saigon petro|xang|dau do|ron ?95|e5 ron/, 'Đi lại'], [/\bevn|tien dien|dien luc|cap nuoc|tien nuoc/, 'Nhà cửa, hóa đơn'], [/family ?mart|circle k|gs25|ministop|7-eleven|winmart|bach hoa|mart\b|sieu thi|market/, 'Siêu thị, đi chợ'], [/fahasa|nha sach/, 'Học tập, công việc'], [/pizza|coffee|cafe|ca phe|tra sua|nha hang|quan an|restaurant|kichi|golden gate|quan /, 'Ăn uống'], [/pharma|nha thuoc|benh vien|phong kham/, 'Sức khỏe'], [/hotel|khach san|resort/, 'Du lịch']];
+
+  function total(lines) {
+    const best = [], all = [];
+    lines.forEach((l, i) => {
+      const t = strip(l), ms = money(l), bad = BAD.test(t);
+      if (ms.length) all.push(...ms.map(m => ({ ...m, bad, i })));
+      const k = KEY.find(k => k[0].test(t)); if (!k) return;
+      const strong = k[1] >= 5 && !/tien mat|tien thua|khach dua|giam|thue|\bvat\b(?!\))/.test(t) || k[1] === 6;
+      if (bad && !strong) return;
+      let hit = ms[ms.length - 1], far = 0;
+      if (!hit && !ms.length) for (far = 1; far <= 2 && !hit; far++) { const n = lines[i + far]; if (n === undefined) break; if (BAD.test(strip(n)) && far > 1) break; const x = money(n); if (x.length) hit = x[x.length - 1]; }
+      if (hit) best.push({ ...hit, s: k[1] - far * .5 + i / lines.length * .4 });
+    });
+    best.sort((a, b) => b.s - a.s || b.v - a.v);
+    const ok = all.filter(x => !x.bad).sort((a, b) => b.v - a.v);
+    const signed = all.find(x => x.sign && x.i < lines.length * .6);
+    const pick = best[0] || signed || ok[0] || null;
+    const options = [...new Set([pick, ...best, ...ok, ...all].filter(Boolean).map(x => x.v))].slice(0, 4);
+    return { v: pick ? pick.v : 0, sign: signed ? signed.sign : '', sure: !!best[0], options };
+  }
+
+  function date(lines, today) {
+    const c = [];
+    lines.forEach((l, i) => {
+      const t = strip(l);
+      const add = (d, m, y) => { d = +d; m = +m; y = +y; if (y < 100) y += 2000; const x = new Date(y, m - 1, d); const age = (today - x) / 864e5;
+        if (x.getMonth() === m - 1 && x.getDate() === d && age > -1 && age < 800) c.push({ x, s: (/ngay|date|thoi gian|gio/.test(t) ? 2 : 0) + (/\d{1,2}[:h]\d\d/.test(t) ? 1 : 0) - i / 1000 }); };
+      for (const m of t.matchAll(/(?<!\d)(\d{1,2})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(20\d\d|\d\d)(?!\d)/g)) add(m[1], m[2], m[3]);
+      for (const m of t.matchAll(/(?<!\d)(20\d\d)[\/.\-](\d{1,2})[\/.\-](\d{1,2})(?!\d)/g)) add(m[3], m[2], m[1]);
+      for (const m of t.matchAll(/(\d{1,2})\s*(?:thang|thg|,? ?th)\s*(\d{1,2}),?\s*(?:nam\s*)?(20\d\d)/g)) add(m[1], m[2], m[3]);
+    });
+    c.sort((a, b) => b.s - a.s);
+    return c.length ? VN.iso(c[0].x) : '';
+  }
+
+  const nice = s => { s = s.replace(/[^\p{L}\p{N}&.'()\- ]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s.\-']+|[\s.\-']+$/g, ''); return s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s(\-])\p{L}/gu, c => c.toUpperCase()) : s; };
+  function shop(lines) {
+    const flat = ' ' + strip(lines.join(' ')).replace(/[^a-z0-9]+/g, ' ') + ' ', top = ' ' + strip(lines.slice(0, 8).join(' ')).replace(/[^a-z0-9]+/g, ' ') + ' ';
+    for (const hay of [top, flat]) { const b = BRANDS.filter(b => hay.includes(' ' + strip(b).replace(/[^a-z0-9]+/g, ' ').trim() + ' ') && strip(b).length > 3).sort((x, y) => y.length - x.length)[0]; if (b) return b; }
+    const no = /hoa don|phieu|bien lai|receipt|invoice|bill|dia chi|duong|phuong|quan \d|tp\.|ngay|thoi gian|so hd|ban:|ban so|thu ngan|nhan vien|cashier|hotline|\bsdt|dien thoai|\btel|mst|ma so thue|www|http|thanh cong|giao dich|wifi|xin chao|cam on|chi nhanh|\bcn\b/;
+    for (const l of lines.slice(0, 7)) { const t = strip(l), n = (t.match(/[a-z]/g) || []).length, dg = (t.match(/\d/g) || []).length; if (n >= 4 && dg <= 2 && n / t.replace(/\s/g, '').length > .75 && !no.test(t)) return nice(l).slice(0, 60); }
+    return '';
+  }
+
+  VN.receipt = function (text, sources, today, rules) {
+    today = today || new Date();
+    const lines = text.normalize('NFC').split(/\n+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => /[\p{L}\p{N}]/u.test(l));
+    const t = strip(lines.join('\n')), live = sources.filter(s => !s.hidden), T = total(lines);
+    const bank = /chuyen (khoan|tien)|giao dich thanh cong|nguoi (nhan|huong|thu huong)|tai khoan (nguon|nhan|thu huong)|bien dong|noi dung (chuyen|giao dich)/.test(t);
+    const income = bank ? T.sign === '+' || /nhan tien thanh cong|da nhan|tien vao|ghi co/.test(t) : /phieu hoan|hoan tien thanh cong/.test(t);
+    const type = income ? 'thu' : 'chi';
+    const after = re => { const i = lines.findIndex(l => re.test(strip(l))); if (i < 0) return ''; const m = re.exec(strip(lines[i])), r = lines[i].slice(m.index + m[0].length).replace(/^[\s:.\-]+/, ''); return r.length > 2 ? r : lines[i + 1] || ''; };
+    let desc = bank ? nice(after(/noi dung( chuyen (khoan|tien)| giao dich| ck)?|loi nhan|ghi chu/)).slice(0, 80) : '';
+    if (bank && (desc.length < 3 || /^[\d\s]+$/.test(desc))) { const who = nice(after(/(ten )?nguoi (nhan|thu huong|huong)|chuyen den|toi/)).slice(0, 60); desc = who && !/^\d/.test(who) ? (income ? 'Nhận từ ' : 'Chuyển cho ') + who : 'Chuyển khoản'; }
+    const name = bank ? desc : shop(lines); desc = name || 'Hóa đơn';
+    // Danh mục: tên cửa hàng trước, rồi đến các món trên hóa đơn
+    let k = name ? VN.classify(name, type, rules) : { sure: false };
+    if (!k.sure && type === 'chi') {
+      const hit = CAT.find(c => c[0].test(strip(name))) || CAT.find(c => c[0].test(t) && !bank);
+      const vote = {}; lines.forEach(l => { if (money(l).length || /\p{L}{3}/u.test(l)) { if (/hoa don|dia chi|duong|thanh toan|tong|tien|thue|cam on|quy khach/.test(strip(l))) return; const c = VN.classify(l.replace(/[\d.,]+/g, ' '), type, []); if (c.sure) vote[c.cat] = (vote[c.cat] || 0) + 1; } });
+      const v = Object.entries(vote).sort((a, b) => b[1] - a[1])[0];
+      k = CAT.some(c => c === hit && c[0].test(strip(name))) ? { cat: hit[1] } : v && !bank ? { cat: v[0] } : hit ? { cat: hit[1] } : bank ? k : { cat: VN.OTHER.chi };
+    }
+    let src = '', cand = [];
+    for (const l of lines) { const s = strip(l);
+      if (/(^|\s)0\s?(d|vnd)?$/.test(s) || !bank && /dia chi|thanh vien|tich diem/.test(s)) continue;
+      const f = VN.findSource(/\b(visa|mastercard|jcb)\b/.test(s) ? l + ' thẻ tín dụng' : l, live); if (f.id) { src = f.id; break; } if (f.cand.length && (!cand.length || f.cand.length < cand.length)) cand = f.cand; }
+    return { type, amount: T.v, sure: T.sure, options: T.options, desc, cat: k.cat || VN.OTHER[type], date: date(lines, today) || VN.iso(today), dated: !!date(lines, today), src, to: '', cand: src ? [] : cand, said: '' };
+  };
+})((typeof window === 'undefined' ? globalThis : window).VN);
+</script>
 <script>{
 const $ = i => document.getElementById(i), E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const vnd = n => Math.round(n).toLocaleString('vi-VN'), KIND = { the: 'Thẻ tín dụng', tk: 'Tài khoản', vi: 'Ví điện tử', mat: 'Tiền mặt' };
@@ -516,7 +610,8 @@ $('txt').oninput = preview;
 const opts = (a, v) => a.map(([k, l]) => `<option value="${E(k)}"${k === v ? ' selected' : ''}>${E(l)}</option>`).join('');
 function typeUI(cat) { const t = $('eType').value; $('eCat').innerHTML = opts(VN.catNames(t).map(c => [c, c]), cat); $('lCat').hidden = t === 'chuyen'; $('lTo').hidden = t !== 'chuyen'; $('lSrc').textContent = t === 'thu' ? 'Vào nguồn' : t === 'chuyen' ? 'Từ nguồn' : 'Nguồn tiền'; }
 function openTx(x, msg) {
-  edit = x; $('said').textContent = msg || (x.said ? 'Bạn đã nói: “' + x.said + '”' : ''); $('hT').textContent = x.id ? 'Sửa giao dịch' : 'Bổ sung giao dịch';
+  edit = x; $('rcImg').hidden = !x.img; $('rcImg').className = ''; if (x.img) $('rcImg').src = x.img; else $('rcImg').removeAttribute('src');
+  $('rcAmt').innerHTML = (x.options || []).length > 1 ? x.options.map(v => `<button type="button" class="soft n" data-v="${+v}">${vnd(v)}</button>`).join('') : ''; $('said').textContent = msg || (x.said ? 'Bạn đã nói: “' + x.said + '”' : ''); $('hT').textContent = x.id ? 'Sửa giao dịch' : x.img ? 'Kiểm tra hóa đơn' : 'Bổ sung giao dịch';
   $('eType').value = x.type; typeUI(x.cat); $('eDate').value = x.date; $('eAmt').value = x.amount ? vnd(x.amount) : ''; $('eDesc').value = x.desc;
   const o = v => opts([['', 'Chưa chọn'], ...srcs.filter(s => !s.hidden || s.id === v).map(s => [s.id, s.name])], v || '');
   $('eSrc').innerHTML = o(x.src); $('eTo').innerHTML = o(x.to); $('eDel').hidden = !x.id; $('dT').showModal(); if (!x.amount) $('eAmt').focus();
@@ -527,7 +622,7 @@ $('eAmt').onblur = () => { const n = amt(); if (n) $('eAmt').value = vnd(n); };
 $('fT').onsubmit = async e => {
   e.preventDefault(); const n = amt(); if (!n) return $('eAmt').focus();
   const t = $('eType').value, isNew = !edit.id, x = { ...edit, type: t, amount: n, date: $('eDate').value, desc: $('eDesc').value.trim() || $('eCat').value, cat: $('eCat').value, src: $('eSrc').value, to: t === 'chuyen' ? $('eTo').value : '' };
-  try { if (isNew) { await save([x]); $('txt').value = ''; } else { await put('tx', edit.id, body(x)); await learn(edit, x); } $('dT').close(); } catch (e) { $('said').textContent = 'Chưa lưu được. Kiểm tra mạng rồi thử lại.'; }
+  try { if (isNew) { await save([x]); if (edit.img) await learn(edit, x); else $('txt').value = ''; } else { await put('tx', edit.id, body(x)); await learn(edit, x); } $('dT').close(); } catch (e) { $('said').textContent = 'Chưa lưu được. Kiểm tra mạng rồi thử lại.'; }
 };
 // Đổi danh mục một lần thì nhớ cho những lần sau
 async function learn(old, x) {
@@ -542,6 +637,72 @@ $('list').onclick = e => {
   const p = e.target.closest('[data-pick]'), r = e.target.closest('.tx'), x = txs.find(t => t.id === (p ? p.dataset.pick : r && r.dataset.id)); if (!x) return;
   if (p) put('tx', x.id, body({ ...x, src: p.dataset.s, cand: [] })).catch(fail); else openTx(x);
 };
+
+// ----- ảnh hóa đơn: nhận dạng chữ ngay trên máy, ảnh không gửi đi đâu -----
+let ocr = null, queue = [], count = 0;
+const OCR = 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';
+const status = t => $('pre').textContent = t;
+function engine() {
+  return ocr = ocr || (async () => {
+    if (!window.Tesseract) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = OCR; e.onload = ok; e.onerror = () => { e.remove(); no({ code: 'net' }); }; document.head.append(e); });
+    return Tesseract.createWorker('vie', 1, { logger: m => status(m.status === 'recognizing text' ? 'Đang đọc hóa đơn ' + Math.round(m.progress * 100) + '%' : 'Đang tải bộ đọc chữ, chỉ lần đầu mới lâu…'), errorHandler: () => { } });
+  })().catch(e => { ocr = null; throw { code: 'net', e }; });
+}
+// Phóng ảnh vừa đủ, chuyển xám, san đều bóng đổ để chữ rõ hơn
+async function prep(url) {
+  const im = new Image(); im.src = url; await im.decode();
+  const W = im.naturalWidth, H = im.naturalHeight, k = Math.min(2200 / Math.max(W, H), Math.max(1, 1400 / W)), w = Math.round(W * k), h = Math.round(H * k);
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
+  const [c, x] = mk(w, h); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h), p = d.data, g = new Float32Array(w * h); let sum = 0;
+  for (let i = 0; i < g.length; i++) { g[i] = .299 * p[i * 4] + .587 * p[i * 4 + 1] + .114 * p[i * 4 + 2]; sum += g[i]; }
+  if (sum / g.length < 90) { let dark = 0; for (const v of g) if (v < 70) dark++; if (dark > g.length / 2) for (let i = 0; i < g.length; i++) g[i] = 255 - g[i]; }
+  const B = 40, bw = Math.ceil(w / B), bh = Math.ceil(h / B), b = new Float32Array(bw * bh), n = new Float32Array(bw * bh);
+  for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) { const j = (y / B | 0) * bw + (q / B | 0); b[j] += g[y * w + q]; n[j]++; }
+  for (let j = 0; j < b.length; j++) b[j] /= n[j];
+  for (let y = 0; y < h; y++) { const fy = Math.max(0, Math.min(bh - 1, y / B - .5)), y0 = fy | 0, y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0;
+    for (let q = 0; q < w; q++) { const fx = Math.max(0, Math.min(bw - 1, q / B - .5)), x0 = fx | 0, x1 = Math.min(bw - 1, x0 + 1), tx = fx - x0;
+      const bg = (b[y0 * bw + x0] * (1 - tx) + b[y0 * bw + x1] * tx) * (1 - ty) + (b[y1 * bw + x0] * (1 - tx) + b[y1 * bw + x1] * tx) * ty;
+      const i = (y * w + q) * 4; p[i] = p[i + 1] = p[i + 2] = g[y * w + q] / Math.max(bg, 1) * 225; p[i + 3] = 255; } }
+  x.putImageData(d, 0, 0); return c;
+}
+async function readReceipt(url) {
+  const c = await prep(url), w = await engine(); let best = null;
+  for (const mode of ['6', '4']) { // thử cách đọc thứ hai khi chưa thấy dòng tổng tiền
+    await w.setParameters({ tessedit_pageseg_mode: mode });
+    const r = VN.receipt((await w.recognize(c)).data.text, live(), new Date(), rules);
+    if (!best || r.sure && !best.sure || r.amount && !best.amount) best = r;
+    if (best.sure) break;
+  }
+  return best;
+}
+async function nextReceipt() {
+  if (busy || !queue.length) return;
+  busy = true; $('go').disabled = $('cam').disabled = true; const f = queue.shift(), url = URL.createObjectURL(f), no = count > 1 ? ` (ảnh ${count - queue.length}/${count})` : '';
+  status('Đang mở ảnh…'); let x = { type: 'chi', amount: 0, desc: '', cat: VN.OTHER.chi, date: today(), cand: [], options: [] }, msg;
+  try {
+    x = await readReceipt(url);
+    msg = !x.amount ? 'Chưa đọc ra số tiền, bạn điền giúp.' : x.sure ? 'Đã đọc từ ảnh. Xem lại rồi bấm Lưu.' : 'Chưa chắc dòng nào là tổng tiền, bạn kiểm tra lại.';
+    if (x.amount && !x.dated) msg += ' Ảnh không rõ ngày nên để hôm nay.';
+  } catch (e) { msg = e && e.code === 'net' ? 'Chưa tải được bộ đọc chữ. Kiểm tra mạng, hoặc xem ảnh rồi điền tay.' : 'Không đọc được ảnh này, bạn điền tay giúp.'; }
+  busy = false; $('go').disabled = $('cam').disabled = false; preview();
+  openTx({ ...x, id: null, img: url }, msg + no);
+}
+const addImages = fs => { fs = [...fs].filter(f => f.type.startsWith('image/') || /\.(heic|jpe?g|png|webp)$/i.test(f.name)); if (!fs.length) return; if (!queue.length && !$('dT').open) count = 0; queue.push(...fs); count += fs.length; if (!$('dT').open) nextReceipt(); };
+$('cam').onclick = () => $('camF').click();
+$('camF').onchange = e => { addImages(e.target.files); e.target.value = ''; };
+document.addEventListener('paste', e => { const f = [...(e.clipboardData ? e.clipboardData.files : [])]; if (f.length) { e.preventDefault(); addImages(f); } });
+$('dT').addEventListener('close', () => { if (edit && edit.img) { URL.revokeObjectURL(edit.img); edit = null; $('rcImg').removeAttribute('src'); } nextReceipt(); });
+$('rcImg').onclick = () => $('rcImg').classList.toggle('big');
+$('rcAmt').onclick = e => { const b = e.target.closest('button'); if (b) $('eAmt').value = vnd(+b.dataset.v); };
+if (!VN.receipt || !window.WebAssembly) $('cam').hidden = true;
+// #mau: đọc thử một hóa đơn vẽ sẵn để kiểm tra máy
+if (location.hash === '#mau') {
+  const c = document.createElement('canvas'), L = ['HÓA ĐƠN MẪU', 'BÁCH HÓA XANH', 'Ngày: ' + today().split('-').reverse().join('/') + ' 19:32', 'Thịt heo ba rọi|89.000', 'Rau muống|12.000', 'Sữa tươi|64.000', 'Giảm giá|-15.000', 'TỔNG TIỀN THANH TOÁN|150.000', 'Tiền khách đưa|200.000', 'Tiền thừa|50.000'];
+  c.width = 720; c.height = 560; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 720, 560); x.fillStyle = '#111'; x.font = '26px Arial,sans-serif';
+  L.forEach((l, i) => { const [a, b] = l.split('|'); x.textAlign = 'left'; x.fillText(a, 36, 60 + i * 50); if (b) { x.textAlign = 'right'; x.fillText(b, 684, 60 + i * 50); } });
+  setTimeout(() => c.toBlob(b => addImages([new File([b], 'mau.png', { type: 'image/png' })])), 300);
+}
 
 // ----- nguồn tiền -----
 function openS(s) { editS = s; $('hS').textContent = s ? 'Sửa nguồn tiền' : 'Thêm nguồn tiền'; $('nName').value = s ? s.name : ''; $('nKind').value = s ? s.kind : 'the'; $('nAlias').value = s ? s.alias || '' : ''; $('nHide').hidden = !s; $('dS').showModal(); }
@@ -596,7 +757,7 @@ $('mic').onclick = () => {
   settled = $('txt').value.trim(); dict.start().catch(e => { if (e && e.code === 'not_granted') $('mic').hidden = true; toast('Chưa bật được micro. Bạn gõ hoặc dùng micro của bàn phím nhé.'); });
 };
 function micOn(d) {
-  dict = d; $('mic').hidden = false; $('note').textContent = 'Bấm micro rồi nói, xong bấm Ghi sổ.';
+  dict = d; $('mic').hidden = false; $('note').textContent = 'Bấm micro để nói, hoặc máy ảnh để chụp hóa đơn, ảnh chuyển khoản.';
   const join = t => (settled + ' ' + t).trim();
   d.onPartial(({ text }) => { $('txt').value = join(text); preview(); });
   d.onFinal(({ text }) => { settled = join(text); $('txt').value = settled; preview(); });
