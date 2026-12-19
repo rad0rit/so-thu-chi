@@ -92,6 +92,7 @@ dialog::backdrop{background:#0009}
 .del,.err{color:var(--hotink)}.err{margin:-4px 0 0;font-weight:600;font-size:15px}
 .it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.it span{overflow-wrap:anywhere}.it button{flex:none}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mute);font-weight:600;text-decoration:underline;text-underline-offset:3px}summary::-webkit-details-marker{display:none}#listH{scroll-margin-top:12px}
+#dS{margin-top:max(12px,env(safe-area-inset-top))}#sug{max-height:250px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px;margin-top:6px}#sug button{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:start;border-radius:0;border-bottom:1px solid var(--line);font-weight:400}#sug button:last-child{border:0}#sug .on,#sug button:active{background:var(--sea)}#sug button:disabled{color:var(--mute)}#sug small{flex:none;font-weight:400}#sugN:empty{display:none}
 #toast{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom,0px));margin:auto;max-width:480px;background:var(--ink);color:var(--land);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;justify-content:space-between;z-index:5}
 dialog #toast{position:static;margin:0 0 14px;max-width:none}
 #toast button{font-weight:800;text-decoration:underline;flex:none}
@@ -119,8 +120,9 @@ dialog #toast{position:static;margin:0 0 14px;max-width:none}
 <div class="row"><button class="main">Lưu</button><button type="button" class="soft" data-x>Đóng</button><button type="button" class="del" id="eDel">Xóa</button></div></form></dialog>
 
 <dialog id="dS" aria-labelledby="hS"><h2 id="hS">Nguồn tiền</h2><form class="f" id="fS">
-<label>Tên<input id="nName" required maxlength="60" placeholder="Ví dụ: Techcombank, MoMo"></label>
 <label>Loại<select id="nKind"><option value="the">Thẻ tín dụng</option><option value="tk">Tài khoản, thẻ ghi nợ</option><option value="vi">Ví điện tử</option><option value="mat">Tiền mặt</option></select></label>
+<div><label>Tên<input id="nName" required maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug"></label>
+<div id="sug" role="listbox" aria-label="Gợi ý" hidden></div><small id="sugN" role="status"></small></div>
 <label>Cách gọi khác, ngăn bằng dấu phẩy<input id="nAlias" maxlength="200" placeholder="Ví dụ: tech, thẻ đen"></label>
 <div class="row"><button class="main">Lưu</button><button type="button" class="soft" data-x>Đóng</button><button type="button" class="del" id="nHide">Ẩn nguồn này</button></div></form></dialog>
 
@@ -423,7 +425,7 @@ dialog #toast{position:static;margin:0 0 14px;max-width:none}
   const dates = (s, today) => { const r = []; for (let d; r.length < 6 && (d = findDate(s, today)); s = blank(s, d)) r.push(d); return r.sort((x, y) => x.a - y.a); };
 
   // ---------- nguồn tiền ----------
-  const GEN = 'the tin dung|the ghi no|tin dung|ghi no|ngan hang|tai khoan|tien mat|chuyen khoan|credit card|credit|debit|apple pay|vi|the|cua toi|cua minh';
+  const GEN = 'the tin dung|the ghi no|tin dung|ghi no|ngan hang|tai khoan|tien mat|chuyen khoan|credit card|credit|debit|apple pay|vi|the|card|cua toi|cua minh';
   const toks = s => strip(s).split(/[^a-z0-9]+/).filter(x => x && !/^(the|tin|dung|ngan|hang|tai|khoan|vi|ghi|no|bank|card|tk)$/.test(x));
   // tên từ 4 chữ trở lên được viết rời: "vp bank", "mo mo", "tech com bank"
   const flex = k => k.split(/\s+/).map(p => /^[a-z]{4,}$/.test(p) ? p.split('').join('\\s*') : esc(p)).join('\\s*');
@@ -804,6 +806,7 @@ dialog #toast{position:static;margin:0 0 14px;max-width:none}
   };
 })((typeof window === 'undefined' ? globalThis : window).VN);
 </script>
+<script src="cards.js"></script>
 <script>{
 const $ = i => document.getElementById(i), E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const vnd = n => Math.round(n).toLocaleString('vi-VN'), KIND = { the: 'Thẻ tín dụng', tk: 'Tài khoản', vi: 'Ví điện tử', mat: 'Tiền mặt' };
@@ -1180,7 +1183,36 @@ if (location.hash === '#mau') {
 }
 
 // ----- nguồn tiền -----
-function openS(s) { hush(); editS = s; $('hS').textContent = s ? 'Sửa nguồn tiền' : 'Thêm nguồn tiền'; $('nName').value = s ? s.name : ''; $('nKind').value = s ? s.kind : 'the'; $('nAlias').value = s ? s.alias || '' : ''; $('nHide').hidden = !s; $('dS').showModal(); }
+// Gợi ý tên thẻ, ngân hàng, ví từ cards.js; gõ không dấu, tên tắt hoặc một phần tên đều được
+const squash = t => VN.strip(t).replace(/[^a-z0-9+]+/g, ' ').trim();
+let catalog = null, sugAt = -1;
+const options = kind => {
+  catalog = catalog || { the: (window.CARDS || []).flatMap(b => b.cards.map(c => ({ name: b.bank + ' ' + c, find: ' ' + squash(b.bank + ' ' + c + ' ' + b.find), head: squash(b.bank + ' ' + c), old: b.old }))),
+    tk: (window.CARDS || []).filter(b => !b.old && !/credit|finance|saison|jaccs|mirae/i.test(b.bank)).map(b => ({ name: b.bank, find: ' ' + squash(b.bank + ' ' + b.find), head: squash(b.bank) })),
+    vi: (window.WALLETS || []).map(n => ({ name: n, find: ' ' + squash(n), head: squash(n) })) };
+  return catalog[kind] || [];
+};
+function suggest() {
+  const kind = $('nKind').value, q = squash($('nName').value), words = q.split(' ').filter(Boolean), list = options(kind);
+  $('nName').placeholder = { the: 'Gõ ngân hàng hoặc tên thẻ, ví dụ: vpbank', tk: 'Gõ tên ngân hàng', vi: 'Ví dụ: MoMo', mat: 'Ví dụ: Tiền mặt ở nhà' }[kind];
+  // Chữ gõ liền cũng khớp: "vpbankz", "supercard"
+  const tight = q.replace(/ /g, ''), hit = !q ? [] : list.map((o, i) => ({ o, i, s: o.head === q ? 0 : o.head.startsWith(q) ? 1 : words.every(w => (' ' + o.head).includes(' ' + w)) ? 2 : words.every(w => o.find.includes(' ' + w)) ? 3 : tight.length > 3 && o.head.replace(/ /g, '').includes(tight) ? 4 : 9 })).filter(x => x.s < 9).sort((a, b) => a.s - b.s || !!a.o.old - !!b.o.old || a.i - b.i);
+  const done = hit.length === 1 && hit[0].s === 0, have = new Set(srcs.filter(s => !editS || s.id !== editS.id).map(s => s.kind + squash(s.name)));
+  sugAt = -1; $('sug').hidden = !hit.length || done; $('nName').setAttribute('aria-expanded', String(!$('sug').hidden)); $('nName').removeAttribute('aria-activedescendant');
+  $('sug').innerHTML = done ? '' : hit.slice(0, 60).map(({ o }, i) => { const h = have.has(kind + o.head); return `<button type="button" role="option" id="sug${i}" aria-selected="false" data-n="${E(o.name)}"${h ? ' disabled' : ''}>${E(o.name)}${h ? '<small>đã có</small>' : o.old ? '<small>đã ngừng</small>' : ''}</button>`; }).join('');
+  $('sug').scrollTop = 0;
+  $('sugN').textContent = q && list.length && !hit.length ? 'Không có trong danh sách, bạn cứ gõ tên rồi bấm Lưu.' : '';
+}
+const pickName = n => { $('nName').value = n; $('sug').hidden = true; $('sugN').textContent = ''; $('nName').setAttribute('aria-expanded', 'false'); };
+$('nName').oninput = suggest; $('nKind').onchange = suggest;
+$('sug').onclick = e => { const b = e.target.closest('[data-n]'); if (b && !b.disabled) { pickName(b.dataset.n); $('nName').blur(); } };
+$('nName').onkeydown = e => {
+  const a = $('sug').hidden ? [] : [...$('sug').querySelectorAll('button:not(:disabled)')]; if (!a.length || e.isComposing) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sugAt = e.key === 'ArrowDown' ? (sugAt + 1) % a.length : (Math.max(sugAt, 0) + a.length - 1) % a.length; a.forEach((b, i) => { b.classList.toggle('on', i === sugAt); b.setAttribute('aria-selected', String(i === sugAt)); }); a[sugAt].scrollIntoView({ block: 'nearest' }); $('nName').setAttribute('aria-activedescendant', a[sugAt].id); }
+  else if (e.key === 'Enter' && sugAt >= 0) { e.preventDefault(); pickName(a[sugAt].dataset.n); }
+  else if (e.key === 'Escape') { e.preventDefault(); $('sug').hidden = true; }
+};
+function openS(s) { hush(); editS = s; $('hS').textContent = s ? 'Sửa nguồn tiền' : 'Thêm nguồn tiền'; $('nName').value = s ? s.name : ''; $('nKind').value = s ? s.kind : 'the'; $('nAlias').value = s ? s.alias || '' : ''; $('nHide').hidden = !s; suggest(); $('sug').hidden = true; $('sugN').textContent = ''; $('dS').showModal(); if (!s) $('nName').focus(); }
 const sBody = s => ({ name: s.name, kind: s.kind, alias: s.alias || '', order: s.order || 0, hidden: !!s.hidden });
 $('add').onclick = () => openS(null);
 $('edS').onclick = () => { const s = flt && srcs.find(s => s.id === flt.v); if (s) openS(s); };
