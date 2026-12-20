@@ -237,7 +237,7 @@ function drawHome() {
   if (!all.length) { $('home').innerHTML = `<h2 class="first">Bắt đầu bằng một khoản</h2><div class="group"><button type="button" class="cell" data-do="noi"><i class="tile">${ic('mic')}</i><span>Nói một câu<small>“Ăn sáng 35 nghìn tiền mặt, đổ xăng 80 nghìn”</small></span>${ic('right')}</button><button type="button" class="cell" data-do="imp"><i class="tile">${ic('import')}</i><span>Nhập giao dịch thẻ<small>Từ ảnh lịch sử giao dịch, PDF, Excel</small></span>${ic('right')}</button><button type="button" class="cell" data-do="the"><i class="tile">${ic('card')}</i><span>Thêm thẻ của bạn<small>Để sổ nhận ra khi bạn nhắc tên</small></span>${ic('right')}</button><button type="button" class="cell" data-do="rs"><i class="tile">${ic('restore')}</i><span>Nạp bản sao<small>Nếu bạn đã dùng sổ ở nơi khác</small></span>${ic('right')}</button></div>`; return; }
   const nS = all.filter(todo.src).length, nX = all.filter(todo.xem).length, nT = all.filter(todo.trung).length, nB = unsaved();
   const cell = (attr, icon, text, sub) => `<button type="button" class="cell" ${attr}><i class="tile">${ic(icon)}</i><span>${text}${sub ? `<small>${sub}</small>` : ''}</span>${ic('right')}</button>`;
-  const needs = [nB ? cell('data-bk', 'save', `${nB} khoản chưa có bản sao`, 'Chạm để lưu vào Tệp hoặc iCloud, phòng khi mất máy') : '', nT ? cell('data-see="trung"', 'alert', `${nT} khoản có thể ghi trùng`) : '', nS ? cell('data-see="src"', 'card', `${nS} khoản chưa rõ nguồn tiền`) : '', nX ? cell('data-see="xem"', 'alert', `${nX} khoản nhập từ thẻ cần xem lại`) : '',
+  const needs = [nB ? cell('data-bk', 'save', `${nB} khoản chưa có bản sao`, 'Chạm, chọn “Lưu vào Tệp” (Save to Files), rồi iCloud Drive') : '', nT ? cell('data-see="trung"', 'alert', `${nT} khoản có thể ghi trùng`) : '', nS ? cell('data-see="src"', 'card', `${nS} khoản chưa rõ nguồn tiền`) : '', nX ? cell('data-see="xem"', 'alert', `${nX} khoản nhập từ thẻ cần xem lại`) : '',
     old.length === 1 ? cell(`data-imp="${E(old[0].s.id)}"`, 'import', `${E(old[0].s.name)}: ${old[0].days} ngày chưa nhập`, 'Khoản mới nhất ' + E(dm(old[0].den))) : old.length ? cell('data-old', 'import', `${old.length} thẻ hơn 7 ngày chưa nhập`, old.slice(0, 3).map(o => E(o.s.name)).join(', ') + (old.length > 3 ? '…' : '')) : ''].join('');
   let h = needs ? `<div class="group need" aria-label="Cần bạn xem"><h2>Cần bạn xem</h2>${needs}</div>` : '';
   const g = {}; txs.forEach(x => { if (net(x) > 0) g[x.cat] = (g[x.cat] || 0) + x.amount; });
@@ -985,11 +985,11 @@ $('csv').onclick = () => csv(txs, 'thu-chi-' + ym + '.csv');
 $('csvAll').onclick = () => csv(all, 'thu-chi-tat-ca-' + today() + '.csv');
 
 // ----- sao lưu -----
-function bkText() { let t = 0; try { t = +localStorage.getItem(PRE + 'bk'); } catch (e) { } $('bkNote').textContent = (t ? 'Gần nhất: ' + new Date(t).toLocaleDateString('vi-VN') : 'Chưa có bản sao nào'); }
+function bkText() { let t = 0; try { t = +localStorage.getItem(PRE + 'bk'); } catch (e) { } $('bkNote').textContent = (t ? 'Gần nhất: ' + new Date(t).toLocaleDateString('vi-VN') : 'Chưa có bản sao nào') + '. Chọn “Lưu vào Tệp” (Save to Files), rồi iCloud Drive'; }
 $('bk').onclick = async () => {
   try { mem = read(); } catch (e) { }
   if (!await give('so-thu-chi-' + today() + '.json', 'application/json', JSON.stringify({ v: 2, tx: [...mem.tx], src: [...mem.src], rule: [...mem.rule], del: [...mem.del], pair: pairRead() }))) return;
-  try { localStorage.setItem(PRE + 'bk', Date.now()); } catch (e) { toast('Đã lưu bản sao, nhưng máy hết chỗ nên không ghi được ngày sao lưu.'); } draw(); bkText();
+  try { localStorage.setItem(PRE + 'bk', Date.now()); toast('Đã lưu bản sao'); } catch (e) { toast('Đã lưu bản sao, nhưng máy hết chỗ nên không ghi được ngày sao lưu.'); } draw(); bkText();
 };
 // Kiểm một mục trong bản sao: đúng kiểu thì trả về bản sạch, không thì null
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), text = (v, n) => v === undefined || v === null ? '' : typeof v === 'string' ? v.slice(0, n) : null;

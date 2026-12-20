@@ -197,3 +197,4 @@ dialog[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)}dialog::backdrop{backgro
 .ba em{display:block;font-style:normal;font-size:12px;color:#fff;margin-top:1px}
 .fresh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 4px 20px;font-size:14px;color:var(--mute)}.fresh.old p{color:var(--warn)}#where{font-weight:600}
 .bc:has(.ba em),.wallet:has(.ba em) .bc{aspect-ratio:1.36}.ba em{line-height:1.3}
+.lock>i,.lock>svg{flex:none;display:block;width:18px}.lock>span{flex:1;min-width:0}
