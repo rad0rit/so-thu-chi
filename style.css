@@ -185,3 +185,8 @@ dialog[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)}dialog::backdrop{backgro
 @media(max-width:360px){.wallet{grid-template-columns:1fr}h1{font-size:24px}}
 
 #dS .hint{margin:8px 4px 0;font-size:14px;color:var(--mute)}
+
+/* các lần nhập */
+#lots{flex:1;min-height:0;margin-inline:-20px;display:flex;flex-direction:column;overflow:hidden}#lots .sc{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 24px}#lots .foot{padding:0 4px 12px;margin:0}
+#lots .ck[aria-checked=true] i{background:var(--warn)}#lots .ir+.ir::before{left:54px}#lots .duph .pill{flex:none}.duph h3 small{display:block;font-weight:400;margin-top:2px}#lots .day{margin-top:24px}.lq{margin:0 0 4px}.lback{color:var(--acc);display:flex;align-items:center;min-height:44px;margin-left:-6px}.lback svg{width:22px;height:22px}.lotb{margin:-16px 0 16px}#dL .btn.del:disabled{background:var(--fill);color:var(--mute)}
+#lots .duph h3{display:block;flex:1;min-width:0;padding-right:10px}#lots .duph h3 small{font-size:13px;color:var(--mute)}#lots #lotDel:enabled{background:var(--warn);color:var(--sheet)}
