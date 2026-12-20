@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head><body>
 
 <div id="warn" role="alert" hidden><p id="warnT"></p><div id="warnB"><button type="button" id="warnD">Tải dữ liệu gốc</button><button type="button" id="warnR">Nạp bản sao</button><button type="button" id="warnX">Đã hiểu, ẩn đi</button></div></div>
@@ -126,7 +126,8 @@
   <div class="seg four" role="radiogroup" aria-label="Loại nguồn" id="nKind"><label><input type="radio" name="k" value="the"><span>Thẻ tín dụng</span></label><label><input type="radio" name="k" value="tk"><span>Tài khoản</span></label><label><input type="radio" name="k" value="vi"><span>Ví</span></label><label><input type="radio" name="k" value="mat"><span>Tiền mặt</span></label></div>
   <label class="fld"><span>Tên</span><input id="nName" required maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug"></label>
   <div id="sug" role="listbox" aria-label="Gợi ý" hidden></div><p class="foot" id="sugN" role="status"></p>
-  <label class="fld"><span>Cách gọi khác, ngăn bằng dấu phẩy</span><input id="nAlias" maxlength="200" autocomplete="off" placeholder="Ví dụ: tech, thẻ đen"></label>
+  <label class="fld"><span>Cách gọi khác, ngăn bằng dấu phẩy</span><input id="nAlias" maxlength="200" autocomplete="off" aria-describedby="nAliasN" placeholder="Ví dụ: ăn uống, thẻ đen"></label>
+  <p class="hint" id="nAliasN">Khi ghi, nói “thẻ ăn uống” hoặc tên ngân hàng kèm cách gọi.</p>
   <p class="err" id="nErr" role="alert" hidden></p>
   <button class="btn wide">Lưu</button><button type="button" class="btn quiet" id="nHide">Ẩn nguồn này</button>
 </form></dialog>
@@ -138,10 +139,10 @@
 
 <dialog id="dC" aria-labelledby="hC"><div class="head"><h2 id="hC" tabindex="-1">Đổi danh mục</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div><div id="cGrid" class="grid"></div></dialog>
 
-<script src="parse.js?v=3"></script>
-<script src="receipt.js?v=3"></script>
-<script src="cards.js?v=3"></script>
-<script src="voice.js?v=3"></script>
-<script src="ocr.js?v=3"></script>
-<script src="statement.js?v=3"></script>
-<script src="app.js?v=3"></script></body></html>
+<script src="parse.js?v=4"></script>
+<script src="receipt.js?v=4"></script>
+<script src="cards.js?v=4"></script>
+<script src="voice.js?v=4"></script>
+<script src="ocr.js?v=4"></script>
+<script src="statement.js?v=4"></script>
+<script src="app.js?v=4"></script></body></html>

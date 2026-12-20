@@ -300,14 +300,21 @@
   const flex = k => k.split(/\s+/).map(p => /^[a-z]{4,}$/.test(p) ? p.split('').join('\\s*') : esc(p)).join('\\s*');
   const word = (t, k) => new RegExp('(^|[^a-z0-9])' + flex(k) + '(?![a-z0-9])').test(t);
   const aliases = s => (s.alias || '').split(',').map(a => strip(a.trim())).filter(Boolean);
+  // Cách gọi trùng từ thường ngày ("ăn uống", "siêu thị", "du lịch") chỉ là tên thẻ khi đứng sau "thẻ, bằng, qua…" hoặc tên ngân hàng
+  const DAILY = /^(online|offline|mua hang|mua sam|chinh|phu|moi|cu|rieng|chung|ca nhan|gia dinh|cong viec|cong ty|hang ngay|hoan tien|tra gop|xang|xang xe|nha|xe|con|me|ba|vo|chong|den|do|xanh|vang|bac|trang|hong|tim|cam)$/;
+  const aliasRe = (s, a) => {
+    const first = toks(s.name)[0], w = a.split(/\s+/), raw = (s.alias || '').split(',').find(y => strip(y.trim()) === a) || a;
+    const plain = !/^(the|vi) /.test(a) && !w.includes(first) && (DAILY.test(a) || classify(raw.trim(), 'chi', []).cat !== OTHER.chi);
+    return plain ? '(?<lead>(?:(?:the|bang|qua|quet|tu|ngan hang|tai khoan' + (first ? '|' + flex(first) : '') + ')\\s+)+)' + flex(a) : flex(a);
+  };
   // các đoạn chữ là tên nguồn
   function srcSpans(text, sources) {
     const t = strip(text), r = [];
     for (const s of sources) {
-      const n = s.kind === 'mat' ? [] : toks(s.name), rest = n.slice(1).map(flex).join('|'), firsts = [...aliases(s), ...n.slice(0, 1)];
-      const res = firsts.map(k => flex(k) + (rest ? '(?:\\s+(?:' + rest + ')(?![a-z0-9]))*' : ''));
+      const n = s.kind === 'mat' ? [] : toks(s.name), rest = n.slice(1).map(flex).join('|'), firsts = [...aliases(s).map(a => aliasRe(s, a)), ...n.slice(0, 1).map(flex)];
+      const res = firsts.map(k => k + (rest ? '(?:\\s+(?:' + rest + ')(?![a-z0-9]))*' : ''));
       if (rest) res.push('(?:the|bang|qua|quet|tu)\\s+(?:the\\s+)?(?:' + rest + ')');
-      for (const e of res) { const g = new RegExp('(^|[^a-z0-9])(' + e + ')(?![a-z0-9])', 'g'); for (let m; (m = g.exec(t));) { r.push({ a: m.index + m[1].length, b: m.index + m[0].length, id: s.id }); if (!m[0].length) g.lastIndex++; } }
+      for (const e of res) { const g = new RegExp('(^|[^a-z0-9])(' + e + ')(?![a-z0-9])', 'g'); for (let m; (m = g.exec(t));) { r.push({ a: m.index + m[1].length + (m.groups && m.groups.lead ? m.groups.lead.length : 0), b: m.index + m[0].length, id: s.id, plain: !!(m.groups && m.groups.lead) }); if (!m[0].length) g.lastIndex++; } }
     }
     return r;
   }
@@ -318,7 +325,7 @@
     let best = 0, hits = [];
     for (const s of sources) {
       const n = s.kind === 'mat' ? [] : toks(s.name); let sc = 0;
-      if (aliases(s).some(a => word(t, a))) sc = 20;
+      if (aliases(s).some(a => new RegExp('(^|[^a-z0-9])' + aliasRe(s, a) + '(?![a-z0-9])').test(t))) sc = 20;
       if (n.length && word(t, n[0])) sc = Math.max(sc, 10 + n.slice(1).filter(x => word(t, x)).length);
       else if (n.slice(1).some(x => new RegExp('(the|bang|qua|quet|tu)\\s+(the\\s+)?' + esc(x) + '(?![a-z0-9])').test(t))) sc = Math.max(sc, 9);
       if (!sc) continue;
@@ -336,10 +343,11 @@
     let chars = s.split('');
     cuts.forEach(c => { for (let i = c.a; i < c.b; i++) chars[i] = '\u0001'; });
     s = chars.join('').replace(/\u0001+/g, ' ~ ');
-    const names = [...new Set(sources.flatMap(x => [...toks(x.name), ...aliases(x)]).filter(Boolean))]
+    const names = [...new Set(sources.flatMap(x => [...toks(x.name), ...aliases(x).filter(a => aliasRe(x, a) === flex(a))]).filter(Boolean))]
       .sort((x, y) => y.length - x.length).map(flex).join('|');
     const el = '(?:' + GEN + (names ? '|' + names : '') + ')(?![a-z0-9])';
     const cut = re => { for (let m; (m = re.exec(strip(s)));) { const i = m.index + (m[1] || '').length; s = s.slice(0, i) + ' ' + s.slice(m.index + m[0].length); } };
+    const plains = sources.flatMap(x => aliases(x).map(a => aliasRe(x, a)).filter(z => z.startsWith('(?<lead>')).map(z => z.replace('?<lead>', '?:'))); if (plains.length) cut(new RegExp('(^|[^a-z0-9])(?:' + plains.join('|') + ')(?![a-z0-9])'));
     cut(new RegExp('(^|[^a-z0-9])(?:(?:tra bang|tra qua|thanh toan bang|thanh toan qua|thanh toan|bang|qua|tu|quet|dung|vao|tra)\\s+)(?:' + el + '\\s*)+'));
     cut(new RegExp('(^|[^a-z0-9])(?:the|tai khoan)\\s+(?:' + el + '\\s*)+'));
     cut(/(^|[^a-z0-9])(?:tien mat|(?:khach )?chuyen khoan|quet the)(?![a-z0-9])/);
@@ -368,7 +376,7 @@
     // trả nợ thẻ: chỉ khi câu không kể món nào khác
     const card = find('(?:trả|thanh toán|đóng|tất toán)\\s+(?:hết\\s+)?(?:(?:nợ|dư nợ|sao kê|tiền)\\s+)*(?:thẻ(?!\\s+(?:điện thoại|cào|gym|tập|thành viên|xe|giới))|tín dụng|dư nợ|sao kê)(?:\\s+(?:tín dụng|ngân hàng))?', q, un);
     if (card) {
-      const rest = describe(blank(q, card), [], sources).toLowerCase(), r0 = rest.replace(/^(chuyển khoản|chuyển tiền|chuyển|lấy tiền|lấy|chuyen khoan|chuyen tien|chuyen|hết|toàn bộ|tối thiểu|tháng( này| trước)?|kỳ này|cho|nợ|thẻ|\s)+$/, '');
+      const rest = describe(spans.filter(x => x.plain).reduce(blank, blank(q, card)), [], sources).toLowerCase(), r0 = rest.replace(/^(chuyển khoản|chuyển tiền|chuyển|lấy tiền|lấy|chuyen khoan|chuyen tien|chuyen|hết|toàn bộ|tối thiểu|tháng( này| trước)?|kỳ này|cho|nợ|thẻ|\s)+$/, '');
       const debt = test('nợ|dư nợ|sao kê|tất toán|đóng', q.slice(card.a, card.b), un);
       if (!r0) return { type: 'chuyen', at: card.a };
       if (!debt && (kw(r0) || starts(VERB, r0, un))) return sure('chi');
@@ -522,7 +530,7 @@
     sacombank: 'sacom|sa com|xa com bank|xacombank|sai com bank|sac com bank|sa com ban|sai gon thuong tin', shinhan: 'shin han|sin han|xin han|sinhan', agribank: 'agri|a gri bank|acri bank|nong nghiep', eximbank: 'exim|e xim bank|ech xim bank', seabank: 'sea|xi bank|si bank', momo: 'mo mo|mo mo mo|mom mo|momoo|mono|mua mo', zalopay: 'zalo|gia lo pay|da lo pay|za lo pay', shopeepay: 'shopee pay|sop pi pay|shopee bay',
   };
   const HEAR2 = { uniq: 'unique|unik|u nic|iu nic|yu nic|u nich|u ni|iu ni|unic|unit|you need|u nit', o2: 'o hai|o 2|ohai|oh 2|o to', mdigi: 'm digi|em digi|em di gi|m di gi|em di di|mo digi|mo di gi|mdg|em digital|m digital|digi', online: 'on lai|onl|on line|onlai', max: 'mac|mak|mach|mark|mat card', cashback: 'cash back|cat back|ket bach|cach bach|cash bach|cashbag|kest bach', evo: 'e vo|i vo|ivo', stepup: 'step up|tep up|stap up', everyday: 'every day|e ri day', digi: 'di gi|digital' };
-  const LEADS = 'the tin dung|the ghi no|the|bang|qua|quet|tu|tai khoan|ngan hang|vi|vao|sang';
+  const LEADS = 'the tin dung|the ghi no|the|bang|qua|quet|tu|tai khoan|ngan hang|vi|vao|sang|\\d{1,3}(?:[.,]\\d{3})+|(?:\\d+|[a-z]+)\\s+(?:nghin|ngan|trieu)|\\d+\\s?(?:k|tr)';
   function hear(text, sources) {
     const firsts = new Set(sources.filter(s => s.kind !== 'mat').map(s => toks(s.name)[0]).filter(Boolean)), seconds = new Set(sources.flatMap(s => s.kind === 'mat' ? [] : toks(s.name).slice(1))), alias = new Set(sources.flatMap(aliases));
     const swap = (lead, wrong, right) => {

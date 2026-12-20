@@ -170,3 +170,5 @@ dialog[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)}dialog::backdrop{backgro
 @media(hover:hover){.chip:not(.on):hover,.x:hover svg{filter:brightness(.96)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}#mic.opening::after{animation:none!important}}
 @media(max-width:360px){.wallet{grid-template-columns:1fr}h1{font-size:24px}}
+
+#dS .hint{margin:8px 4px 0;font-size:14px;color:var(--mute)}
