@@ -489,12 +489,20 @@ $('fT').onsubmit = e => {
   }
 };
 $('eDel').onclick = () => { const x = edit; try { const ch = commit(m => rm(m, 'tx', x.id)); $('dT').close(); ch.length ? toast('Đã xóa ' + x.desc, back(ch)) : toast('Khoản này đã được xóa từ trước.'); } catch (e) { err(why(e)); } };
+// Micro nghe tên thẻ ra chữ lạ ("thẻ ăn uống"): chọn đúng thẻ một lần thì nhớ vào "cách gọi khác" của thẻ đó
+function learnHeard(x, id) {
+  const c = !x.imp && VN.cardSaid(x.said), src = srcs.find(s => s.id === id); if (!c || !c.name || !src || src.kind === 'mat') return;
+  const f = VN.findSource(VN.hear(x.said, live()), live()); if (f.id || f.cand.length) return;
+  const call = 'thẻ ' + c.name.toLowerCase(), alias = [src.alias, call].filter(Boolean).join(', '); if (alias.length > 200) return;
+  const ch = commit(m => { const d = m.src.get(id); if (d) put(m, 'src', id, { ...d, alias }); }); if (ch.length) toast(`Lần sau nghe “${call}” sẽ hiểu là ${src.name}`, back(ch));
+}
 $('app').addEventListener('click', e => {
   const p = e.target.closest('[data-pick]'), k = e.target.closest('[data-ok]'), r = e.target.closest('[data-id]'), x = all.find(t => t.id === (p ? p.dataset.pick : k ? k.dataset.ok : r && r.dataset.id)); if (!x) return;
   if (!p && !k) return openTx(x);
   try {
     if (k) { const ch = commit(m => { const c = m.tx.get(x.id); if (c) put(m, 'tx', x.id, body({ ...c, xem: 0 })); }); return toast('Đã xác nhận ' + x.desc, back(ch)); }
     for (const c of commit(m => { const c = m.tx.get(x.id); if (c) put(m, 'tx', x.id, { ...c, src: p.dataset.s, cand: [] }); })) { const l = last.find(l => l[0] === 'tx' && l[1] === x.id); if (l && c[1] === x.id && JSON.stringify(l[3]) === JSON.stringify(c[2])) l[3] = c[3]; }
+    learnHeard(x, p.dataset.s);
   } catch (e) { fail(e); }
 });
 

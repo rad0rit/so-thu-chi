@@ -511,10 +511,43 @@
   const fixes = s => s.normalize('NFC').replace(/rưởi/gi, 'rưỡi').replace(/(tuần|tháng) rồi(?![\p{L}])/giu, '$1 trước').replace(/tiền mặc(?![\p{L}])/giu, 'tiền mặt').replace(/(^|[^\p{L}])mỳ(?![\p{L}])/giu, '$1mì').replace(/đổ săng/gi, 'đổ xăng')
     .replace(/(\d\s?)cũ(?=\s+(?:rưỡi|\d|thẻ|tiền|bằng|qua|từ|momo|ví)|\s*$|\s*[,.])/gi, '$1củ').replace(/(\d{2,3}\s?)ca(?=\s+(?:thẻ|tiền mặt|bằng|qua|từ|momo|ví)|\s*$|\s*[,.])/gi, '$1k ');
 
+  // Máy nghe nhầm tên ngân hàng: "em ét bi", "mờ ét bê" ra "MB". Chỉ sửa khi đứng sau "thẻ, bằng, qua…"
+  // và chỉ về một thẻ mà người dùng ĐANG CÓ; nếu họ có cả MB thì "MB" vẫn là MB.
+  const HEAR = {
+    msb: 'mb|m b|ms|m s|mbs|nsb|msp|mspi|ms b|m s b|ms bank|em et bi|em et be|em et b|mo et be|mo et bo|mo et bi|mo sot be|mo so bo|mo so be|met be|et bi|em es bi|em xi bi|maritime|hang hai',
+    mb: 'm b|em bi|em be|mo be|mo bo|mbi|quan doi', vib: 'v i b|vi bi|vip|vbi|vb|bib|vai bi|vi ai bi|ve i be|vo i bo|vo i be|vi be|viber|quoc te',
+    hsbc: 'hsb|hbc|hsc|hsbcc|hs bc|h s b c|sbc|et bi xi|hat et be xe|hat et bi xi|hat sot be xe|ho so bo co|hong kong', acb: 'a c b|acp|abc|a xe be|a xi bi|ay xi bi|a co bo|a chau',
+    ocb: 'o c b|ocp|o xe be|o xi bi|phuong dong', shb: 's h b|shp|et hat be|so ho bo', scb: 's c b|et xe be', uob: 'u o b|uop|u o be|iu o bi', bidv: 'b i d v|bi ai di vi|be i de ve|bidi|bivi|bidb', tpbank: 'tp|t p|tb bank|te pe bank|ti pi bank|tien phong',
+    vpbank: 'vp|v p|vi pi bank|ve pe bank|vb bank|bp bank|thinh vuong', hdbank: 'hd|h d|hat de bank', vietcombank: 'vcb|viet com|viet com banh|viet com ban|vietcom|ngoai thuong', vietinbank: 'viet tin|vietin|viet tin ban|viet in bank|cong thuong', techcombank: 'tcb|tech|techcom|tech com|tet com bank|tech com ban|tek com bank|tac com bank|ky thuong',
+    sacombank: 'sacom|sa com|xa com bank|xacombank|sai com bank|sac com bank|sa com ban|sai gon thuong tin', shinhan: 'shin han|sin han|xin han|sinhan', agribank: 'agri|a gri bank|acri bank|nong nghiep', eximbank: 'exim|e xim bank|ech xim bank', seabank: 'sea|xi bank|si bank', momo: 'mo mo|mo mo mo|mom mo|momoo|mono|mua mo', zalopay: 'zalo|gia lo pay|da lo pay|za lo pay', shopeepay: 'shopee pay|sop pi pay|shopee bay',
+  };
+  const HEAR2 = { uniq: 'unique|unik|u nic|iu nic|yu nic|u nich|u ni|iu ni|unic|unit|you need|u nit', o2: 'o hai|o 2|ohai|oh 2|o to', mdigi: 'm digi|em digi|em di gi|m di gi|em di di|mo digi|mo di gi|mdg|em digital|m digital|digi', online: 'on lai|onl|on line|onlai', max: 'mac|mak|mach|mark|mat card', cashback: 'cash back|cat back|ket bach|cach bach|cash bach|cashbag|kest bach', evo: 'e vo|i vo|ivo', stepup: 'step up|tep up|stap up', everyday: 'every day|e ri day', digi: 'di gi|digital' };
+  const LEADS = 'the tin dung|the ghi no|the|bang|qua|quet|tu|tai khoan|ngan hang|vi|vao|sang';
+  function hear(text, sources) {
+    const firsts = new Set(sources.filter(s => s.kind !== 'mat').map(s => toks(s.name)[0]).filter(Boolean)), seconds = new Set(sources.flatMap(s => s.kind === 'mat' ? [] : toks(s.name).slice(1))), alias = new Set(sources.flatMap(aliases));
+    const swap = (lead, wrong, right) => {
+      const alt = wrong.split('|').filter(w => !firsts.has(w) && !firsts.has(w.replace(/ /g, '')) && !alias.has(w)).sort((a, b) => b.length - a.length).map(w => w.split(' ').join('\\s+')).join('|'); if (!alt) return;
+      const re = new RegExp('((?:^|[^a-z0-9])(?:' + lead + ')\\s+)(' + alt + ')(?![a-z0-9])');
+      for (let m, n = 0; n++ < 8 && (m = re.exec(strip(text)));) { const a = m.index + m[1].length; text = text.slice(0, a) + right + text.slice(a + m[2].length); }
+    };
+    text = text.normalize('NFC');
+    for (const k in HEAR) if (firsts.has(k)) swap(LEADS, HEAR[k], k.length <= 5 && k !== 'momo' ? k.toUpperCase() : k);
+    const after = [...firsts].map(esc).join('|');
+    for (const k in HEAR2) if (seconds.has(k)) swap('the|the\\s+tin\\s+dung' + (after ? '|' + after : ''), HEAR2[k], k);
+    return text;
+  }
+  // Cụm đứng sau chữ "thẻ" ở cuối khoản: để biết người nói CÓ nêu thẻ dù sổ chưa nhận ra ("thẻ ăn uống")
+  const NOTCARD = /^(dien thoai|cao|game|nap|nho|xe|thanh vien|bao hiem|tap|gym|sim|data|can cuoc|sinh vien|thu vien|qua tang|bhyt)(?![a-z0-9])/;
+  function cardSaid(text) {
+    const t = strip(text), g = /(^|[^a-z0-9])the(?![a-z0-9])\s*/g; let m, r = null;
+    while ((m = g.exec(t))) { const rest = text.slice(m.index + m[0].length).split(/[,.;]/)[0].trim(), at = m.index + m[1].length; if (!NOTCARD.test(strip(rest)) && !/\d{4}|\d\s*(k|tr|nghin|trieu)/.test(strip(rest)) && rest.split(/\s+/).length <= 4) r = { a: at, b: text.length, name: rest }; }
+    return r;
+  }
+
   // items: { type, amount, date, said, src, to, cand, cat, desc } và khi chưa chắc: ask: true, why: 'amount' | 'split' | 'type' | 'date' | 'fx'
   function parse(text, sources, today, rules) {
     today = today || new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const clean = fixes(text).trim(), live = sources.filter(s => !s.hidden), un = noMarks(clean);
+    const live = sources.filter(s => !s.hidden), clean = hear(fixes(text).trim(), live), un = noMarks(clean);
     const parts = []; let carry = '', lost = false;
     const look = p => { const q = dates(p, today).reduce(blank, p); return { q, am: amounts(q, live) }; };
     for (const p of clean.split(un ? /[;\n]+|,(?!\d)|\.\s+|\s+(?:va|roi|xong)\s+(?!qua|nay)/i : /[;\n]+|,(?!\d)|\.\s+|\s+(?:và|rồi|xong)\s+/i)) {
@@ -556,7 +589,11 @@
           else if (/tien mat/.test(s) && e) { g2 = findSource(s.replace(/tien mat/g, ' '), live); f = findSource('tien mat', live); }
         }
         x.src = f.id || ''; x.cand = f.cand || []; x.to = g2.id || ''; if (x.src && x.src === x.to) { x.to = ''; ask('type'); }
-      } else { const f = findSource(k0, live); x.src = f.id || ''; x.cand = f.cand || []; }
+      } else {
+        const f = findSource(k0, live), c = cardSaid(k0); x.src = f.id || ''; x.cand = f.cand || [];
+        // có nêu thẻ mà không nhận ra: để trống cho người dùng chọn, không mượn nguồn của khoản khác
+        if (!x.src && !x.cand.length && c) { x.cand = live.filter(y => y.kind === 'the').map(y => y.id); if (c.name) x.heard = c.name; g.cuts.push({ a: c.a, b: c.b }); }
+      }
       const cuts = [...g.cuts, ...g.ds], name = describe(t, cuts, live), bareT = srcSpans(k0, live).reduce(blank, k0);
       let k = classify(name || t, type, rules); if (!k.sure) { const k2 = classify(bareT, type, rules); if (k2.sure) k = k2; }
       x.cat = k.cat;
@@ -575,5 +612,5 @@
     if (items.some(x => x.ask)) ai = true;
     return { items, ai };
   }
-  root.VN = { parse, amounts, amount, findDate, findSource, catNames, catGuide, findCat, classify, ruleKey, strip, iso, OTHER };
+  root.VN = { hear, cardSaid, parse, amounts, amount, findDate, findSource, catNames, catGuide, findCat, classify, ruleKey, strip, iso, OTHER };
 })(typeof window === 'undefined' ? globalThis : window);
