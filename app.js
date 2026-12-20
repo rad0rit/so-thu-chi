@@ -164,8 +164,8 @@ function bankOf(name) {
 }
 function cardFace(s, big) {
   const b = bankOf(s.name), [a, z] = (PAINT[b] || PLAINC[s.kind] || PLAINC.the).split(' '), lead = b && squash(s.name).startsWith(squash(b) + ' ') && s.name.slice(0, b.length).toLowerCase() === b.toLowerCase();
-  const n = sum(txs.filter(x => x.src === s.id), 'chi'), top = lead ? b : s.name, sub = lead ? s.name.slice(b.length).trim() : s.kind === 'the' ? '' : b && squash(b) !== squash(s.name) ? b : KIND[s.kind] === s.name ? '' : KIND[s.kind];
-  return `<${big ? 'div' : 'button type="button"'} class="bc${big ? ' xl' : ''}" style="--a:#${a};--z:#${z}" data-card="${E(s.id)}"><span class="bt"><b>${E(top)}</b><i>${s.kind === 'the' ? '<svg class="chipg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 6h13A1.500 1.500 0 0 1 20 7.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 16.500v-9A1.500 1.500 0 0 1 5.500 6ZM4 10h5v4H4M20 10h-5v4h5M9 6v12M15 6v12"/></svg>' : ic({ tk: 'bank', vi: 'wallet', mat: 'cash' }[s.kind] || 'card')}</i></span><span class="bs">${E(sub)}</span><span class="ba"><small>Chi ${mShort(ym).toLowerCase()}</small><b class="n">${vnd(n)}</b></span></${big ? 'div' : 'button'}>`;
+  const mine = txs.filter(x => x.src === s.id), n = sum(mine, 'chi') - tot(mine, isBack), old = !big && s.kind !== 'mat' && !s.im && lastIn(s.id), top = lead ? b : s.name, sub = lead ? s.name.slice(b.length).trim() : s.kind === 'the' ? '' : b && squash(b) !== squash(s.name) ? b : KIND[s.kind] === s.name ? '' : KIND[s.kind];
+  return `<${big ? 'div' : 'button type="button"'} class="bc${big ? ' xl' : ''}" style="--a:#${a};--z:#${z}" data-card="${E(s.id)}"><span class="bt"><b>${E(top)}</b><i>${s.kind === 'the' ? '<svg class="chipg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 6h13A1.500 1.500 0 0 1 20 7.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 16.500v-9A1.500 1.500 0 0 1 5.500 6ZM4 10h5v4H4M20 10h-5v4h5M9 6v12M15 6v12"/></svg>' : ic({ tk: 'bank', vi: 'wallet', mat: 'cash' }[s.kind] || 'card')}</i></span><span class="bs">${E(sub)}</span><span class="ba"><small>Chi ${mShort(ym).toLowerCase()}</small><b class="n">${signed(n)}</b>${old && old.days > 7 ? `<em>${old.days} ngày chưa nhập</em>` : ''}</span></${big ? 'div' : 'button'}>`;
 }
 
 // ----- hiển thị -----
@@ -178,7 +178,23 @@ const mShort = m => 'Tháng ' + +m.slice(5) + (m.slice(0, 4) === today().slice(0
 const addM = (m, n) => { const [y, k] = m.split('-').map(Number); return VN.iso(new Date(y, k - 1 + n, 1)).slice(0, 7); };
 const sum = (a, t) => a.reduce((n, x) => n + (x.type === t ? x.amount : 0), 0);
 const byNew = (a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0);
-const todo = { src: x => !sn(x.src) && x.type !== 'chuyen', xem: x => !!x.xem };
+// Chi thật = chi trừ tiền được hoàn, không gồm tích sản (vàng, quỹ). Chỉ là cách cộng, không đổi khoản nào trong sổ.
+const INV = 'Tích sản, đầu tư', BACK = 'Hoàn tiền', isBack = x => x.type === 'thu' && x.cat === BACK, isInv = x => x.type === 'chi' && x.cat === INV;
+const net = x => isBack(x) ? -x.amount : x.type === 'chi' && !isInv(x) ? x.amount : 0, tot = (a, f) => a.reduce((n, x) => n + (f(x) ? x.amount : 0), 0);
+const signed = n => (n < 0 ? '−' : '') + vnd(Math.abs(n));
+let byId = new Map(), byOf = null; const twinOf = x => { if (byOf !== all) { byOf = all; byId = new Map(all.map(t => [t.id, t])); } const w = x.nghi && byId.get(x.nghi); return w && w.type === x.type && w.amount === x.amount && (!sn(x.src) || w.src === x.src) ? w : undefined; };
+const todo = { src: x => !sn(x.src) && x.type !== 'chuyen', xem: x => !!x.xem, trung: x => !!twinOf(x) };
+// ----- sổ đủ chưa: bản sao và lần nhập gần nhất của từng thẻ -----
+const DAY = 864e5, bkAt = () => { try { return +localStorage.getItem(PRE + 'bk') || 0; } catch (e) { return 0; } };
+function unsaved() { const t = bkAt(), a = all.filter(x => (x.upd || x.at || 0) > t), n = a.length, old = a.reduce((m, x) => Math.min(m, x.upd || x.at || 0), Date.now()); return n >= 30 || n && Date.now() - old >= 7 * DAY ? n : 0; }
+function nhapRead() { try { const o = JSON.parse(localStorage.getItem(PRE + 'nhap') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } } // lần nhập không có khoản mới
+function nhapWrite(o) { try { localStorage.setItem(PRE + 'nhap', JSON.stringify(o)); } catch (e) { } }
+function lastIn(id) {
+  let luc = 0, den = ''; for (const l of lots()) for (const x of l.rows) if (x.type === 'chuyen' ? l.src === id && l.rows.every(y => y.type === 'chuyen') : x.src === id) { luc = Math.max(luc, l.at); if (x.date > den) den = x.date; }
+  if (!luc) return null; const k = +nhapRead()[id]; if (k <= Date.now()) luc = Math.max(luc, k);
+  return { luc, den, days: Math.round((new Date(today() + 'T00:00') - new Date(VN.iso(new Date(luc)) + 'T00:00')) / DAY) };
+}
+const stale = () => live().filter(s => s.kind !== 'mat' && !s.im).map(s => ({ s, ...lastIn(s.id) })).filter(x => x.days > 7).sort((a, b) => b.days - a.days);
 const searching = () => view === 'tx' && $('q').value.trim();
 function shown() {
   const q = VN.strip($('q').value.trim()), f = flt;
@@ -191,6 +207,7 @@ function row(x, at) {
   let h = `<button type="button" class="tx" data-id="${E(x.id)}">${catIc(x.cat)}<span class="t"><b>${E(x.desc)}</b><small>${x.xem ? '<em>Cần xem lại</em>, ' : ''}${sub}</small></span>${amt(x)}</button>`;
   if (x.xem && flt.see === 'xem' && view === 'tx') h += `<div class="ask"><button type="button" class="pill" data-ok="${E(x.id)}">Đúng rồi</button><button type="button" class="pill" data-id="${E(x.id)}">Sửa</button></div>`;
   if (todo.src(x)) { const cd = live().filter(s => x.cand.includes(s.id)), o = cd.length ? cd : live(); h += `<div class="ask"><span>${x.type === 'thu' ? 'Vào đâu?' : 'Trả bằng?'}</span>${o.map(s => `<button type="button" class="pill" data-pick="${E(x.id)}" data-s="${E(s.id)}">${E(s.name)}</button>`).join('')}</div>`; }
+  const w = twinOf(x); if (w) h += `<div class="twin"><p>Giống “${E(w.desc)}” ngày ${E(dm(w.date))} đã nhập từ thẻ. Có phải cùng một khoản?</p><button type="button" class="pill" data-one="${E(x.id)}">Cùng một khoản</button><button type="button" class="pill" data-two="${E(x.id)}">Hai khoản khác nhau</button></div>`;
   return `<div class="item">${h}</div>`;
 }
 // Danh sách dài vẽ dần theo từng cụm ngày, cuộn tới đâu vẽ tới đó
@@ -206,23 +223,28 @@ function fill(el, rows, at, key) {
 }
 
 function curve(a, b, n) { // đường cộng dồn của tháng này (đậm) và tháng trước (chấm)
-  const top = Math.max(a[a.length - 1] || 0, b[b.length - 1] || 0); if (!top) return '';
+  a = a.map(v => Math.max(0, v)); b = b.map(v => Math.max(0, v)); const top = Math.max(0, ...a, ...b); if (!top) return '';
   const p = v => v.map((y, i) => `${(i / (n - 1) * 100).toFixed(2)},${(38 - y / top * 36).toFixed(2)}`).join(' '), e = a.length - 1;
   return `<div class="curve" aria-hidden="true"><svg viewBox="0 0 100 40" preserveAspectRatio="none">${b.length ? `<polyline class="was" points="${p(b)}"/>` : ''}${e > 0 ? `<polygon points="0,40 ${p(a)} ${(e / (n - 1) * 100).toFixed(2)},40"/><polyline points="${p(a)}"/>` : ''}</svg>${a.length ? `<i style="left:${e / (n - 1) * 100}%;top:${(38 - a[e] / top * 36) / 40 * 100}%"></i>` : ''}</div>`;
 }
 function drawHome() {
-  const now = today(), cur = ym === now.slice(0, 7), pm = addM(ym, -1), prev = all.filter(t => t.ym === pm && t.type === 'chi'), c = sum(txs, 'chi'), t = sum(txs, 'thu');
-  const len = m => new Date(+m.slice(0, 4), +m.slice(5), 0).getDate(), n = Math.max(len(ym), len(pm)), cum = (rows, upto) => { const d = Array(upto).fill(0); rows.forEach(x => { if (x.type === 'chi') { const i = Math.min(+x.date.slice(8) || 1, upto) - 1; d[i] += x.amount; } }); let s = 0; return d.map(v => s += v); };
-  const day = cur ? +now.slice(8) : len(ym), b = cum(prev, len(pm)), was = prev.length ? b[Math.min(day, b.length) - 1] : 0, nowC = cur ? sum(txs.filter(x => x.date <= now), 'chi') : c, d = nowC - was, pn = mShort(pm).toLowerCase();
-  const cmp = !prev.length || ym > now.slice(0, 7) ? '' : d === 0 ? `Bằng ${cur ? 'cùng kỳ ' : ''}${pn}` : `${d < 0 ? 'Ít hơn' : 'Nhiều hơn'} <b class="n">${vnd(Math.abs(d))}đ</b> so với ${cur ? 'cùng kỳ ' : ''}${pn}`;
-  $('hero').innerHTML = `<p class="lab">Đã chi</p><p class="num n" id="sC">${vnd(c)}<small>đ</small></p>${cmp ? `<p class="cmp">${cmp}</p>` : ''}${c || prev.length ? curve(ym > now.slice(0, 7) ? [] : cum(txs, day), prev.length ? b : [], n) : ''}<div class="duo"><div><span>Thu</span><b class="n" id="sT">${vnd(t)}</b></div><div><span>Còn lại</span><b class="n" id="sL">${vnd(t - c)}</b></div></div>`;
+  const now = today(), cur = ym === now.slice(0, 7), pm = addM(ym, -1), prev = all.filter(t => t.ym === pm && net(t)), c = txs.reduce((n, x) => n + net(x), 0), hoan = tot(txs, isBack), inv = tot(txs, isInv), t = sum(txs, 'thu') - hoan, old = stale();
+  const len = m => new Date(+m.slice(0, 4), +m.slice(5), 0).getDate(), n = Math.max(len(ym), len(pm)), cum = (rows, upto) => { const d = Array(upto).fill(0); rows.forEach(x => { d[Math.min(+x.date.slice(8) || 1, upto) - 1] += net(x); }); let s = 0; return d.map(v => s += v); };
+  const day = cur ? +now.slice(8) : len(ym), b = cum(prev, len(pm)), was = prev.length ? b[Math.min(day, b.length) - 1] : 0, nowC = cur ? txs.reduce((n, x) => n + (x.date <= now ? net(x) : 0), 0) : c, d = nowC - was, pn = mShort(pm).toLowerCase();
+  const lack = cur ? old.filter(o => prev.some(x => x.src === o.s.id)) : [];
+  const cmp = !prev.length || ym > now.slice(0, 7) ? '' : lack.length ? `Chưa đủ để so với ${pn}: ${lack.length > 1 ? lack.length + ' thẻ' : E(lack[0].s.name)} chưa nhập gần đây` : d === 0 ? `Bằng ${cur ? 'cùng kỳ ' : ''}${pn}` : `${d < 0 ? 'Ít hơn' : 'Nhiều hơn'} <b class="n">${vnd(Math.abs(d))}đ</b> so với ${cur ? 'cùng kỳ ' : ''}${pn}`;
+  $('hero').innerHTML = `<p class="lab">Đã chi</p><p class="num n" id="sC">${signed(c)}<small>đ</small></p>${cmp ? `<p class="cmp">${cmp}</p>` : ''}${c || prev.length ? curve(ym > now.slice(0, 7) ? [] : cum(txs, day), prev.length ? b : [], n) : ''}<div class="duo${inv ? ' trio' : ''}"><div><span>Thu</span><b class="n" id="sT">${vnd(t)}</b></div>${inv ? `<div><span>Tích sản</span><b class="n" id="sI">${vnd(inv)}</b></div>` : ''}<div><span>Còn lại</span><b class="n" id="sL">${signed(t - c - inv)}</b></div></div>`;
   if (!all.length) { $('home').innerHTML = `<h2 class="first">Bắt đầu bằng một khoản</h2><div class="group"><button type="button" class="cell" data-do="noi"><i class="tile">${ic('mic')}</i><span>Nói một câu<small>“Ăn sáng 35 nghìn tiền mặt, đổ xăng 80 nghìn”</small></span>${ic('right')}</button><button type="button" class="cell" data-do="imp"><i class="tile">${ic('import')}</i><span>Nhập giao dịch thẻ<small>Từ ảnh lịch sử giao dịch, PDF, Excel</small></span>${ic('right')}</button><button type="button" class="cell" data-do="the"><i class="tile">${ic('card')}</i><span>Thêm thẻ của bạn<small>Để sổ nhận ra khi bạn nhắc tên</small></span>${ic('right')}</button><button type="button" class="cell" data-do="rs"><i class="tile">${ic('restore')}</i><span>Nạp bản sao<small>Nếu bạn đã dùng sổ ở nơi khác</small></span>${ic('right')}</button></div>`; return; }
-  const nS = all.filter(todo.src).length, nX = all.filter(todo.xem).length;
-  let h = nS || nX ? `<div class="group need" aria-label="Cần bạn xem"><h2>Cần bạn xem</h2>${nS ? `<button type="button" class="cell" data-see="src"><i class="tile">${ic('card')}</i><span>${nS} khoản chưa rõ nguồn tiền</span>${ic('right')}</button>` : ''}${nX ? `<button type="button" class="cell" data-see="xem"><i class="tile">${ic('alert')}</i><span>${nX} khoản nhập từ thẻ cần xem lại</span>${ic('right')}</button>` : ''}</div>` : '';
-  const g = {}; txs.forEach(x => { if (x.type === 'chi') g[x.cat] = (g[x.cat] || 0) + x.amount; });
-  const cats = Object.entries(g).sort((a, b) => b[1] - a[1]), top = cats.slice(0, 5), rest = cats.slice(5), pct = v => v / c < .01 ? '<1%' : Math.round(v / c * 100) + '%';
+  const nS = all.filter(todo.src).length, nX = all.filter(todo.xem).length, nT = all.filter(todo.trung).length, nB = unsaved();
+  const cell = (attr, icon, text, sub) => `<button type="button" class="cell" ${attr}><i class="tile">${ic(icon)}</i><span>${text}${sub ? `<small>${sub}</small>` : ''}</span>${ic('right')}</button>`;
+  const needs = [nB ? cell('data-bk', 'save', `${nB} khoản chưa có bản sao`, 'Chạm để lưu vào Tệp hoặc iCloud, phòng khi mất máy') : '', nT ? cell('data-see="trung"', 'alert', `${nT} khoản có thể ghi trùng`) : '', nS ? cell('data-see="src"', 'card', `${nS} khoản chưa rõ nguồn tiền`) : '', nX ? cell('data-see="xem"', 'alert', `${nX} khoản nhập từ thẻ cần xem lại`) : '',
+    old.length === 1 ? cell(`data-imp="${E(old[0].s.id)}"`, 'import', `${E(old[0].s.name)}: ${old[0].days} ngày chưa nhập`, 'Khoản mới nhất ' + E(dm(old[0].den))) : old.length ? cell('data-old', 'import', `${old.length} thẻ hơn 7 ngày chưa nhập`, old.slice(0, 3).map(o => E(o.s.name)).join(', ') + (old.length > 3 ? '…' : '')) : ''].join('');
+  let h = needs ? `<div class="group need" aria-label="Cần bạn xem"><h2>Cần bạn xem</h2>${needs}</div>` : '';
+  const g = {}; txs.forEach(x => { if (net(x) > 0) g[x.cat] = (g[x.cat] || 0) + x.amount; });
+  const all0 = c + hoan, cats = Object.entries(g).sort((a, b) => b[1] - a[1]), top = cats.slice(0, 5), rest = cats.slice(5), pct = v => v / all0 < .01 ? '<1%' : Math.round(v / all0 * 100) + '%';
   h += `<h2${h ? '' : ' class="first"'}>Chi theo danh mục</h2>`;
-  h += cats.length ? `<div class="group"><div class="split" aria-hidden="true">${top.map(([k, v]) => `<i style="${tint(k)};flex:${v}"></i>`).join('')}${rest.length ? `<i style="--k:0;flex:${rest.reduce((n, r) => n + r[1], 0)}"></i>` : ''}</div>${(moreCats ? cats : top).map(([k, v]) => `<button type="button" class="cell cr" data-cat="${E(k)}">${catIc(k)}<span>${E(k)}<small class="n">${pct(v)}</small></span><b class="n">${vnd(v)}</b></button>`).join('')}${rest.length ? `<button type="button" class="cell link" id="moreCats">${moreCats ? 'Thu gọn' : `Xem thêm ${rest.length} danh mục`}</button>` : ''}</div>` : `<p class="empty">${mShort(ym)} chưa có khoản chi nào.</p>`;
+  const extra = (hoan ? `<button type="button" class="cell cr" data-cat="${BACK}" data-t="thu">${catIc(BACK)}<span>Được hoàn lại<small>Đã trừ vào số đã chi</small></span><b class="n">−${vnd(hoan)}</b></button>` : '') + (inv ? `<button type="button" class="cell cr" data-cat="${INV}">${catIc(INV)}<span>Tích sản<small>Để riêng, không tính là chi</small></span><b class="n">${vnd(inv)}</b></button>` : '');
+  h += cats.length || extra ? `<div class="group">${cats.length ? `<div class="split" aria-hidden="true">${top.map(([k, v]) => `<i style="${tint(k)};flex:${v}"></i>`).join('')}${rest.length ? `<i style="--k:0;flex:${rest.reduce((n, r) => n + r[1], 0)}"></i>` : ''}</div>` : ''}${(moreCats ? cats : top).map(([k, v]) => `<button type="button" class="cell cr" data-cat="${E(k)}">${catIc(k)}<span>${E(k)}<small class="n">${pct(v)}</small></span><b class="n">${vnd(v)}</b></button>`).join('')}${rest.length ? `<button type="button" class="cell link" id="moreCats">${moreCats ? 'Thu gọn' : `Xem thêm ${rest.length} danh mục`}</button>` : ''}${extra}</div>` : `<p class="empty">${mShort(ym)} chưa có khoản chi nào.</p>`;
   const r5 = [...txs].sort(byNew).slice(0, 5);
   if (r5.length) h += `<div class="h2"><h2>Gần đây</h2><button type="button" class="more2" data-all>Xem tất cả</button></div><div class="group">${r5.map(x => row(x).replace('</small></span>', `, ${E(dayName(x.date).split(',')[x.date >= ago(1) ? 0 : 1].trim().replace(/^H/, 'h'))}</small></span>`)).join('')}</div>`;
   $('home').innerHTML = h;
@@ -232,10 +254,10 @@ function drawTx() {
   const T = [['', 'Tất cả'], ['chi', 'Chi'], ['thu', 'Thu'], ['chuyen', 'Chuyển']], cats = [...new Set(all.map(x => x.cat))].sort((a, b) => a.localeCompare(b, 'vi')), S = [...live(), ...srcs.filter(s => s.hidden)];
   const pick = (id, name, any, o, v) => `<label class="chip sel${v ? ' on' : ''}"><span>${E(v ? (o.find(p => p[0] === v) || [])[1] || v : name)}</span>${ic('down')}<select id="${id}" aria-label="Lọc theo ${name.toLowerCase()}">${opts([['', any], ...o], v)}</select></label>`;
   const keepX = $('chips').scrollLeft;
-  $('chips').innerHTML = flt.see ? `<button type="button" class="chip on" data-free>${flt.see === 'src' ? 'Chưa rõ nguồn' : 'Cần xem lại'}${ic('close')}</button>${flt.see === 'xem' && all.filter(todo.xem).length > 1 ? '<button type="button" class="chip" id="okAll">Tất cả đều đúng</button>' : ''}` : `${T.map(([v, l]) => `<button type="button" class="chip${flt.type === v ? ' on' : ''}" aria-pressed="${flt.type === v}" data-type="${v}">${l}</button>`).join('')}${pick('fSrc', 'Nguồn', 'Mọi nguồn', S.map(s => [s.id, s.name]), flt.src)}${pick('fCat', 'Danh mục', 'Mọi danh mục', cats.map(c => [c, c]), flt.cat)}`;
+  $('chips').innerHTML = flt.see ? `<button type="button" class="chip on" data-free>${{ src: 'Chưa rõ nguồn', xem: 'Cần xem lại', trung: 'Có thể ghi trùng' }[flt.see]}${ic('close')}</button>${flt.see === 'xem' && all.filter(todo.xem).length > 1 ? '<button type="button" class="chip" id="okAll">Tất cả đều đúng</button>' : ''}` : `${T.map(([v, l]) => `<button type="button" class="chip${flt.type === v ? ' on' : ''}" aria-pressed="${flt.type === v}" data-type="${v}">${l}</button>`).join('')}${pick('fSrc', 'Nguồn', 'Mọi nguồn', S.map(s => [s.id, s.name]), flt.src)}${pick('fCat', 'Danh mục', 'Mọi danh mục', cats.map(c => [c, c]), flt.cat)}`;
   $('chips').scrollLeft = keepX;
-  const rows = shown(), q = $('q').value.trim(), on = q || flt.type || flt.src || flt.cat || flt.see, c = sum(rows, 'chi'), t = sum(rows, 'thu');
-  $('sumup').innerHTML = on && rows.length ? `<p>${rows.length} khoản${q || flt.see ? ' ở mọi tháng' : ''}${c ? `, chi <b class="n">${vnd(c)}</b>` : ''}${t ? `, thu <b class="n">${vnd(t)}</b>` : ''}</p>` : '';
+  const rows = shown(), q = $('q').value.trim(), on = q || flt.type || flt.src || flt.cat || flt.see, c = sum(rows, 'chi'), hoan = tot(rows, isBack), t = sum(rows, 'thu') - hoan;
+  $('sumup').innerHTML = on && rows.length ? `<p>${rows.length} khoản${q || flt.see ? ' ở mọi tháng' : ''}${c ? `, chi <b class="n">${vnd(c)}</b>` : ''}${t ? `, thu <b class="n">${vnd(t)}</b>` : ''}${hoan ? `, hoàn <b class="n">${vnd(hoan)}</b>` : ''}</p>` : '';
   if (rows.length) return fill($('list'), rows, '', JSON.stringify([ym, flt, q]));
   $('list').innerHTML = `<div class="empty">${flt.see ? '<p>Xong hết rồi, không còn khoản nào cần xem.</p>' : on ? '<p>Không có khoản nào khớp.</p><button type="button" class="btn soft" data-free>Bỏ lọc</button>' : `<p>${mShort(ym)} chưa có giao dịch.</p><button type="button" class="btn soft" data-do="noi">Ghi khoản đầu tiên</button>`}</div>`; $('list').key = '';
 }
@@ -244,10 +266,14 @@ function drawCards() {
   const cr = L.filter(s => s.kind === 'the'), ac = L.filter(s => s.kind === 'tk' || s.kind === 'vi'), ca = L.filter(s => s.kind === 'mat');
   $('cards').innerHTML = `<button type="button" class="btn wide" data-do="imp">${ic('import')}Nhập giao dịch thẻ</button>${cr.length ? part('Thẻ tín dụng', cr) : `<div class="group blank"><p><b>Chưa có thẻ nào</b>Thêm thẻ để sổ nhận ra khi bạn nhắc tên, và để nhập lịch sử giao dịch của thẻ.</p><button type="button" class="btn soft" data-do="the">Thêm thẻ</button></div>`}${part('Tài khoản và ví', ac)}${part('Tiền mặt', ca)}`;
 }
+function freshHtml(s) {
+  const f = s.kind !== 'mat' && lastIn(s.id); if (!f) return '';
+  return `<div class="fresh${f.days > 7 && !s.im ? ' old' : ''}"><p>Nhập lần cuối ${f.days > 0 ? f.days + ' ngày trước' : 'hôm nay'}, khoản mới nhất ${E(dm(f.den))}</p><button type="button" class="pill" id="imT">${s.im ? 'Bật nhắc' : 'Tắt nhắc'}</button></div>`;
+}
 function drawCard() {
   const s = srcs.find(s => s.id === cardId); if (!s) return go('cards');
   const rows = txs.filter(x => x.src === s.id || x.to === s.id).sort(byNew);
-  $('card').innerHTML = `${cardFace(s, 1)}<div class="pair"><button type="button" class="btn" data-do="impc">${ic('import')}Nhập giao dịch thẻ</button><button type="button" class="btn soft" id="edS">Sửa</button></div>${lots().some(l => l.src === s.id) ? `<button type="button" class="btn quiet lotb" data-do="lotc">Xem lại và xóa theo lần nhập</button>` : ''}`;
+  $('card').innerHTML = `${cardFace(s, 1)}<div class="pair"><button type="button" class="btn" data-do="impc">${ic('import')}Nhập giao dịch thẻ</button><button type="button" class="btn soft" id="edS">Sửa</button></div>${lots().some(l => l.src === s.id) ? `<button type="button" class="btn quiet lotb" data-do="lotc">Xem lại và xóa theo lần nhập</button>` : ''}${freshHtml(s)}`;
   if (rows.length) fill($('cardList'), rows, s.id, ym + s.id); else $('cardList').innerHTML = `<p class="empty">${mShort(ym)} chưa có khoản nào của ${E(s.name)}. Nhập lịch sử giao dịch để sổ tự tách thành từng khoản.</p>`;
 }
 function drawSet() {
@@ -281,7 +307,10 @@ document.addEventListener('click', e => {
 $('home').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'), s = e.target.closest('[data-see]');
   if (e.target.closest('#moreCats')) { moreCats = !moreCats; return drawHome(); }
-  const f = c ? { type: 'chi', cat: c.dataset.cat } : s ? { see: s.dataset.see } : e.target.closest('[data-all]') ? {} : null;
+  if (e.target.closest('[data-bk]')) return $('bk').click();
+  if (e.target.closest('[data-old]')) return go('cards', true);
+  const im = e.target.closest('[data-imp]'); if (im) return openI(im.dataset.imp);
+  const f = c ? { type: c.dataset.t || 'chi', cat: c.dataset.cat } : s ? { see: s.dataset.see } : e.target.closest('[data-all]') ? {} : null;
   if (f) { flt = { ...FREE, ...f }; $('q').value = ''; go('tx', true); }
 });
 $('v-tx').addEventListener('click', e => {
@@ -328,7 +357,7 @@ function preview() {
   $('pre').innerHTML = a.length ? `<div class="group">${a.map(x => `<div class="tx">${catIc(x.cat)}<span class="t"><b>${E(x.desc)}</b><small>${[x.type === 'chuyen' ? E(sn(x.src) || 'chưa rõ') + ' sang ' + E(sn(x.to) || 'chưa rõ') : sn(x.src) ? E(sn(x.src)) : '<em>Chưa rõ nguồn</em>', x.date !== today() ? E(dayName(x.date)) : ''].filter(Boolean).join(', ')}</small></span>${x.fx || !x.amount ? '<em>Sẽ hỏi số tiền</em>' : need(x) ? `<span class="q">${amt(x)}<em>Sẽ hỏi lại</em></span>` : amt(x)}</div>`).join('')}</div>` : '';
   $('go').hidden = !v || way === 'chup'; $('go').textContent = a.length > 1 ? `Lưu ${a.length} khoản` : 'Lưu'; drawMic();
 }
-const body = x => ({ type: x.type, amount: x.amount, desc: x.desc, cat: x.cat, src: x.src || '', to: x.to || '', cand: x.cand || [], date: x.date, ym: x.date.slice(0, 7), said: x.said || '', at: x.at || Date.now(), ...(x.xem ? { xem: 1 } : {}), ...(x.imp ? { imp: 1 } : {}), ...(x.imp && x.tep ? { tep: String(x.tep).slice(0, 80) } : {}) }); // xem: cần xem lại · imp: nhập từ sao kê, ảnh thẻ · tep: khoản này đọc từ ảnh nào
+const body = x => ({ type: x.type, amount: x.amount, desc: x.desc, cat: x.cat, src: x.src || '', to: x.to || '', cand: x.cand || [], date: x.date, ym: x.date.slice(0, 7), said: x.said || '', at: x.at || Date.now(), ...(x.xem ? { xem: 1 } : {}), ...(x.nghi ? { nghi: String(x.nghi).slice(0, 100) } : {}), ...(x.imp ? { imp: 1 } : {}), ...(x.imp && x.tep ? { tep: String(x.tep).slice(0, 80) } : {}) }); // xem: cần xem lại · nghi: mã khoản đã nhập từ thẻ mà khoản này có thể trùng · imp: nhập từ sao kê, ảnh thẻ · tep: khoản này đọc từ ảnh nào
 async function submit() {
   let text = $('txt').value.trim(); if (!text || busy || $('dT').open) return;
   busy = true; $('go').disabled = true;
@@ -357,13 +386,24 @@ const months = items => [...new Set(items.map(x => x.date.slice(0, 7)))];
 function reveal(ms) { flt = { ...FREE }; $('q').value = ''; if (!ms.includes(ym)) ym = [...ms].sort().pop(); pull(); }
 let last = []; // thay đổi của lần ghi gần nhất, để Hoàn tác gồm cả việc chọn nguồn ngay sau đó
 // Trả về hàm đưa câu hỏi nguồn tiền vào tầm mắt, gọi sau khi tấm trượt đã đóng
+// Khoản nói, gõ, chụp có thể đã nằm trong ảnh thẻ nhập trước đó: vẫn lưu, rồi hỏi một chạm
+function markTwins(items) {
+  const L = lots().flatMap(l => l.rows), used = new Set(all.filter(todo.trung).map(x => x.nghi)), words = t => squash(t).split(' ').filter(w => w.length > 2), gap = (a, b) => Math.abs(new Date(a) - new Date(b)) / DAY, can = [], got = new Map();
+  items.forEach((x, i) => {
+    if (x.type === 'chuyen' || x.imp) return; const W = new Set(words(items.length > 1 ? x.desc : x.desc + ' ' + (x.said || '')));
+    for (const t of L) if (!used.has(t.id) && t.type === x.type && t.amount === x.amount && (!x.src || t.src === x.src)) { const g = gap(t.date, x.date), same = words(t.desc).some(w => W.has(w)); if (g <= (same ? 3 : 1)) can.push({ i, t, n: (same ? 0 : 10) + g }); }
+  });
+  for (const c of can.sort((a, b) => a.n - b.n)) if (!got.has(c.i) && !used.has(c.t.id)) { got.set(c.i, c.t.id); used.add(c.t.id); } // trùng tên trước, rồi gần ngày
+  return items.map((x, i) => got.has(i) ? { ...x, nghi: got.get(i) } : x);
+}
 function save(items, rule) {
+  items = markTwins(items); const twins = items.filter(x => x.nghi).length;
   const at = Date.now(), ids = items.map(uid);
   const ch = commit(m => { items.forEach((x, i) => put(m, 'tx', ids[i], body({ ...x, at: at + i }))); if (rule) put(m, 'rule', rule.id, rule.d); }); last = ch;
   const ms = months(items); reveal(ms); const far = ms.filter(m => m !== ym).map(monthName).join(', ');
-  toast((items.length > 1 ? `Đã lưu ${items.length} khoản, tổng ${vnd(items.reduce((n, x) => n + x.amount, 0))}đ` : 'Đã lưu ' + items[0].desc + ', ' + vnd(items[0].amount) + 'đ') + (far ? '. Có khoản nằm ở tháng ' + far : '') + (rule ? '. ' + rule.say : ''), back(ch));
-  const open = ids.find(i => { const x = all.find(t => t.id === i); return x && todo.src(x); });
-  return () => { if (!open) return; const f = () => document.querySelector(`.view:not([hidden]) [data-pick="${open}"]`); if (!f()) { flt = { ...FREE, see: 'src' }; go('tx', true); } const a = f() && f().closest('.item'); if (a) { const r = a.getBoundingClientRect(); if (r.bottom > innerHeight - 190 || r.top < 60) a.scrollIntoView({ block: 'center', behavior: smooth() }); } };
+  toast((items.length > 1 ? `Đã lưu ${items.length} khoản, tổng ${vnd(items.reduce((n, x) => n + x.amount, 0))}đ` : 'Đã lưu ' + items[0].desc + ', ' + vnd(items[0].amount) + 'đ') + (far ? '. Có khoản nằm ở tháng ' + far : '') + (rule ? '. ' + rule.say : '') + (twins ? '. Có khoản giống khoản đã nhập từ thẻ, bạn xem giúp' : ''), back(ch));
+  const open = ids.find(i => { const x = all.find(t => t.id === i); return x && (todo.src(x) || todo.trung(x)); });
+  return () => { if (!open) return; const f = () => document.querySelector(`.view:not([hidden]) :is([data-pick="${open}"],[data-one="${open}"])`); if (!f()) { flt = { ...FREE, see: todo.src(all.find(t => t.id === open)) ? 'src' : 'trung' }; go('tx', true); } const a = f() && f().closest('.item'); if (a) { const r = a.getBoundingClientRect(); if (r.bottom > innerHeight - 190 || r.top < 60) a.scrollIntoView({ block: 'center', behavior: smooth() }); } };
 }
 $('say').onsubmit = e => { e.preventDefault(); submit(); };
 $('txt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } };
@@ -468,7 +508,7 @@ $('fT').onsubmit = e => {
   e.preventDefault(); if (!$('dT').open) return;
   const n = money($('eAmt').value); if (typeof n === 'string') { err(n); return $('eAmt').focus(); }
   if (!realDate($('eDate').value)) { err($('eDate').value ? 'Ngày này không có thật, bạn chọn lại.' : 'Chọn ngày của khoản này.'); return $('eDate').focus(); }
-  const t = radio('eType'), old = edit, cat = t === 'chuyen' ? VN.OTHER.chuyen : eCat, x = { ...old, type: t, amount: n, date: $('eDate').value, desc: $('eDesc').value.trim() || cat || VN.OTHER[t], cat, src: $('eSrc').value, to: t === 'chuyen' ? $('eTo').value : '', xem: 0 };
+  const t = radio('eType'), old = edit, cat = t === 'chuyen' ? VN.OTHER.chuyen : eCat, x = { ...old, type: t, amount: n, date: $('eDate').value, desc: $('eDesc').value.trim() || cat || VN.OTHER[t], cat, src: $('eSrc').value, to: t === 'chuyen' ? $('eTo').value : '', xem: 0, nghi: n === old.amount && t === old.type ? old.nghi : '' };
   try {
     if (old.row) { // khoản còn nằm trong màn xem lại, chưa vào sổ
       const it = old.row, day = imp.asks.filter(a => a.kind === 'ngay').map(a => a.id); mark(it, { type: x.type, amount: x.amount, date: x.date, dateBy: 'tay', ask: (it.ask || []).filter(i => !day.includes(i)), desc: x.desc, cat: x.cat, src: x.src, to: x.to, check: false, on: true });
@@ -504,6 +544,9 @@ function learnHeard(x, id) {
   const ch = commit(m => { const d = m.src.get(id); if (d) put(m, 'src', id, { ...d, alias }); }); if (ch.length) toast(`Lần sau nghe “${call}” sẽ hiểu là ${src.name}`, back(ch));
 }
 $('app').addEventListener('click', e => {
+  const w1 = e.target.closest('[data-one]'), w2 = e.target.closest('[data-two]'), tg = e.target.closest('#imT');
+  if (w1 || w2) { const id = (w1 ? w1.dataset.one : w2.dataset.two), x = all.find(t => t.id === id); if (x) try { const ch = commit(m => { const c = m.tx.get(id); if (c) w1 ? rm(m, 'tx', id) : put(m, 'tx', id, body({ ...c, nghi: '' })); }); toast(w1 ? `Đã bỏ khoản ghi trùng ${x.desc}, ${vnd(x.amount)}đ` : 'Đã giữ cả hai khoản', back(ch)); } catch (e) { fail(e); } return; }
+  if (tg) try { const s = srcs.find(s => s.id === cardId), ch = commit(m => { const c = m.src.get(cardId); if (c) put(m, 'src', cardId, sBody({ ...c, im: !c.im })); }); return toast(s.im ? `Sẽ nhắc khi ${s.name} lâu chưa nhập` : `Không nhắc nhập ${s.name} nữa`, back(ch)); } catch (e) { return fail(e); }
   const p = e.target.closest('[data-pick]'), k = e.target.closest('[data-ok]'), r = e.target.closest('[data-id]'), x = all.find(t => t.id === (p ? p.dataset.pick : k ? k.dataset.ok : r && r.dataset.id)); if (!x) return;
   if (!p && !k) return openTx(x);
   try {
@@ -607,7 +650,7 @@ $('nName').onkeydown = e => {
 };
 const errS = t => { $('nErr').textContent = t || ''; $('nErr').hidden = !t; };
 function openS(s, then) { hush(); errS(''); editS = s; $('hS').textContent = s ? 'Sửa nguồn tiền' : 'Thêm nguồn tiền'; $('nName').value = s ? s.name : ''; radio('nKind', s ? s.kind : 'the'); $('nAlias').value = s ? s.alias || '' : ''; $('nHide').hidden = !s; suggest(); $('sug').hidden = true; $('sugN').textContent = ''; show($('dS'), 'hS'); afterS = then || null; if (!s) $('nName').focus(); }
-const sBody = s => ({ name: s.name, kind: s.kind, alias: s.alias || '', order: s.order || 0, hidden: !!s.hidden });
+const sBody = s => ({ name: s.name, kind: s.kind, alias: s.alias || '', order: s.order || 0, hidden: !!s.hidden, ...(s.im ? { im: 1 } : {}) }); // im: không nhắc nhập thẻ này
 $('add').onclick = () => openS(null);
 $('v-card').addEventListener('click', e => { if (e.target.closest('#edS')) openS(srcs.find(s => s.id === cardId)); });
 $('fS').onsubmit = e => { e.preventDefault(); const name = $('nName').value.trim(); if (!name || !$('dS').open) return;
@@ -664,8 +707,9 @@ const impRow = x => `<div class="ir${x.on ? '' : ' no'}${x.side === 'dup' ? ' du
 const noDay = x => x.on && !realDate(x.date);
 function impCount() {
   const on = imp.items.filter(x => x.on), n = on.length, wait = on.filter(noDay).length, b = $('impSave');
-  const apart = !n && pairsApart(imp).length;
-  b.disabled = !n && !apart; b.textContent = wait ? `Chọn ngày cho ${wait} khoản` : n ? `Lưu ${n} khoản` : apart ? 'Xong, không có khoản mới' : 'Chưa chọn khoản nào';
+  const wait1 = !n && (imp.asks.some(a => !a.done && (a.kind !== 'ngay' || askRows(a).length)) || imp.miss.some(m => !m.done)), left = imp.items.some(x => !x.side || x.side === 'bo');
+  const apart = !n && !wait1 && (pairsApart(imp).length || imp.items.some(x => x.side === 'dup')); // không có gì mới cũng là một lần nhập, khi mọi câu hỏi đã trả lời
+  b.disabled = !n && !apart; b.textContent = wait ? `Chọn ngày cho ${wait} khoản` : n ? `Lưu ${n} khoản` : apart ? left ? 'Xong, không lưu khoản nào' : 'Xong, không có khoản mới' : wait1 && imp.items.length ? 'Còn câu hỏi phía trên' : 'Chưa chọn khoản nào';
   const D = dupsOf(imp), skip = D.filter(x => !x.on).length, j = $('dupJ'); if (j) { j.hidden = !skip; j.querySelector('span').textContent = `${skip} khoản giống khoản đã ghi, chưa chọn`; $('dupA').textContent = skip ? 'Chọn tất cả' : 'Bỏ chọn'; }
   $('iC').textContent = vnd(sum(on, 'chi')) + 'đ'; $('iT').textContent = vnd(sum(on, 'thu')) + 'đ';
 }
@@ -851,7 +895,7 @@ const backLot = (ch, lot) => () => { try { if (ch.length) revert(ch); pairDrop(l
 const tepOf = (p, x) => { const a = p.pics && Number.isInteger(x.anh) && p.anh[x.anh]; return a ? `Ảnh ${x.anh + 1}${/^IMG_?\d+/i.test(a.name || '') ? ', ' + a.name.replace(/\.\w+$/, '') : ''}` : ''; };
 function saveImp() {
   const p = imp, pick = p.items.filter(x => x.on), apart = pairsApart(p); if (p.step !== 'review') return;
-  if (!pick.length) { const lot = pairAdd(apart, true); dropImp(p); imp = null; $('dI').close(); return toast('Không có khoản mới. Đã nhớ các cặp mua rồi hủy', lot.length ? backLot([], lot) : null); }
+  if (!pick.length) { const lot = pairAdd(apart, true), was = nhapRead(); nhapWrite({ ...was, [p.src]: Date.now() }); dropImp(p); imp = null; $('dI').close(); draw(); return toast('Không có khoản mới' + (lot.length ? '. Đã nhớ các cặp mua rồi hủy' : ''), lot.length ? () => { backLot([], lot)(); nhapWrite(was); draw(); } : null); }
   if (pick.some(noDay)) return askDay();
   const at = Date.now(), ids = pick.map(uid), learn = new Map(); pick.forEach(x => { const r = learned({ type: x.type0, cat: x.cat0 }, x); if (r) learn.set(r.id, r.d); });
   try {
@@ -945,7 +989,7 @@ function bkText() { let t = 0; try { t = +localStorage.getItem(PRE + 'bk'); } ca
 $('bk').onclick = async () => {
   try { mem = read(); } catch (e) { }
   if (!await give('so-thu-chi-' + today() + '.json', 'application/json', JSON.stringify({ v: 2, tx: [...mem.tx], src: [...mem.src], rule: [...mem.rule], del: [...mem.del], pair: pairRead() }))) return;
-  try { localStorage.setItem(PRE + 'bk', Date.now()); } catch (e) { toast('Đã lưu bản sao, nhưng máy hết chỗ nên không ghi được ngày sao lưu.'); } bkText();
+  try { localStorage.setItem(PRE + 'bk', Date.now()); } catch (e) { toast('Đã lưu bản sao, nhưng máy hết chỗ nên không ghi được ngày sao lưu.'); } draw(); bkText();
 };
 // Kiểm một mục trong bản sao: đúng kiểu thì trả về bản sạch, không thì null
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), text = (v, n) => v === undefined || v === null ? '' : typeof v === 'string' ? v.slice(0, n) : null;
@@ -959,7 +1003,7 @@ const CLEAN = {
     s.cat = s.cat || VN.OTHER[x.type]; s.desc = s.desc || s.cat;
     return { ...body({ ...x, ...s, amount, cand: Array.isArray(x.cand) ? x.cand.filter(c => typeof c === 'string').slice(0, 50) : [], at: time(x.at) || 1 }), upd: time(x.upd) || time(x.at) };
   },
-  src(x) { const name = text(x.name, 60), alias = text(x.alias, 200); if (!name || !name.trim() || alias === null || typeof x.kind !== 'string' || !has(KIND, x.kind)) return null; return { ...sBody({ name: name.trim(), kind: x.kind, alias, order: Number.isFinite(x.order) ? x.order : 0, hidden: x.hidden === true }), upd: x.upd === -1 ? -1 : time(x.upd) }; },
+  src(x) { const name = text(x.name, 60), alias = text(x.alias, 200); if (!name || !name.trim() || alias === null || typeof x.kind !== 'string' || !has(KIND, x.kind)) return null; return { ...sBody({ name: name.trim(), kind: x.kind, alias, order: Number.isFinite(x.order) ? x.order : 0, hidden: x.hidden === true, im: !!x.im }), upd: x.upd === -1 ? -1 : time(x.upd) }; },
   rule(x) { const key = text(x.key, 80), cat = text(x.cat, 60), name = text(x.name, 80); if (!key || !cat || name === null || !['chi', 'thu'].includes(x.type)) return null; return { key, type: x.type, cat, ...(name ? { name } : {}), upd: time(x.upd) }; },
 };
 // Gộp bản sao: bản sửa sau thắng, khoản đã xóa không sống lại, nguồn trùng tên và loại thì nhập làm một
@@ -982,7 +1026,7 @@ function merge(m, d) {
     const twin = m.src.has(id) ? null : [...m.src].find(([, s]) => kin(s) === kin(x)); if (!twin) return take('src')(id, x);
     same.set(id, twin[0]); n.keep++;
     const a = str(twin[1].alias).split(',').map(s => s.trim()).filter(Boolean), more = x.alias.split(',').map(s => s.trim()).filter(s => s && !a.some(b => VN.strip(b) === VN.strip(s)));
-    if (more.length) m.src.set(twin[0], { ...twin[1], alias: [...a, ...more].join(', '), upd: Date.now() });
+    const im = x.im && !twin[1].im; if (more.length || im) m.src.set(twin[0], { ...twin[1], alias: [...a, ...more].join(', '), ...(im ? { im: 1 } : {}), upd: Date.now() });
   });
   const to = i => same.get(i) || i, fix = x => ({ ...x, src: to(x.src), to: to(x.to), cand: [...new Set((Array.isArray(x.cand) ? x.cand : []).map(to))] });
   if (same.size) for (const [id, x] of [...m.tx]) if (same.has(x.src) || same.has(x.to)) m.tx.set(id, fix(x));
@@ -995,15 +1039,17 @@ $('rsF').onchange = async e => {
   let d = null; try { d = JSON.parse(await f.text()); } catch (e) { }
   if (!d || typeof d !== 'object' || !['tx', 'src', 'rule'].some(k => Array.isArray(d[k]))) return toast('Tệp này không phải bản sao của sổ thu chi.');
   try {
-    let n; const ch = commit(m => { n = merge(m, d); }), lot = pairAdd((Array.isArray(d.pair) ? d.pair : []).filter(okPair).map(e => [e[0], e[1], e[2], e[3].slice(0, 200), n.to(e[4])]));
+    const blank = !all.length, bk0 = localStorage.getItem(PRE + 'bk'); let n; const ch = commit(m => { n = merge(m, d); }), lot = pairAdd((Array.isArray(d.pair) ? d.pair : []).filter(okPair).map(e => [e[0], e[1], e[2], e[3].slice(0, 200), n.to(e[4])]));
+    if (blank && all.length) { try { localStorage.setItem(PRE + 'bk', Date.now()); } catch (e) { } draw(); } // sổ trống vừa nạp từ bản sao: bản sao đó đang đủ
     const say = [[n.add, 'thêm'], [n.up, 'cập nhật'], [n.del, 'xóa'], [n.keep, 'giữ bản đang có'], [n.gone, 'đã xóa trước đó nên không thêm lại'], [n.bad, 'bỏ qua vì hỏng']].filter(x => x[0]).map(([a, b]) => b + ' ' + a + ' mục').join(', ').replace(/đã xóa trước đó nên không thêm lại (\d+) mục/, 'không thêm lại $1 mục đã xóa').replace(/bỏ qua vì hỏng (\d+) mục/, 'bỏ qua $1 mục hỏng');
-    toast((ch.length ? 'Đã nạp bản sao: ' : 'Không có gì mới để nạp: ') + (say || 'tệp trống') + '.', ch.length ? () => { try { revert(ch, true); pairDrop(lot); } catch (e) { fail(e); } } : null);
+    toast((ch.length ? 'Đã nạp bản sao: ' : 'Không có gì mới để nạp: ') + (say || 'tệp trống') + '.', ch.length ? () => { try { revert(ch, true); pairDrop(lot); if (blank) { bk0 === null ? localStorage.removeItem(PRE + 'bk') : localStorage.setItem(PRE + 'bk', bk0); draw(); } } catch (e) { fail(e); } } : null);
   } catch (e) { fail(e); }
 };
 
 // ----- khởi động -----
 refresh(); go('home');
-navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => { });
+const homeScr = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches, where = ok => $('where').textContent = `Bạn đang mở sổ ${homeScr ? 'từ biểu tượng ngoài Màn hình chính' : 'trong trình duyệt'}. ${ok ? 'Máy đã nhận giữ sổ này, không tự dọn.' : 'Máy có thể tự dọn sổ khi thiếu chỗ, nên bạn nhớ lưu bản sao.'}`;
+where(false); navigator.storage && navigator.storage.persist && navigator.storage.persist().then(where).catch(() => { });
 addEventListener('storage', e => { if (e.key === null || e.key.startsWith(PRE)) refresh(); });
 document.addEventListener('visibilitychange', () => document.hidden || refresh());
 addEventListener('pageshow', e => e.persisted && refresh());
