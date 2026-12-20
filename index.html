@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head><body>
 
 <div id="warn" role="alert" hidden><p id="warnT"></p><div id="warnB"><button type="button" id="warnD">Tải dữ liệu gốc</button><button type="button" id="warnR">Nạp bản sao</button><button type="button" id="warnX">Đã hiểu, ẩn đi</button></div></div>
@@ -115,7 +115,7 @@
     <div id="eGrid" class="grid" hidden></div>
     <label class="cell row"><span id="lSrc">Nguồn tiền</span><select id="eSrc"></select></label>
     <label class="cell row" id="lTo"><span>Chuyển đến</span><select id="eTo"></select></label>
-    <label class="cell row"><span>Ngày</span><input id="eDate" type="date" required></label>
+    <label class="cell row"><span>Ngày</span><input id="eDate" type="date"></label>
   </div>
   <div class="acts"><button type="button" class="btn del" id="eDel" aria-label="Xóa khoản này" data-ic="trash"></button><button class="btn wide">Lưu</button></div>
 </form></dialog>
@@ -137,12 +137,14 @@
 <div id="imp"></div>
 <input type="file" id="impP" accept="image/*" multiple hidden><input type="file" id="impF" multiple hidden></dialog>
 
+<dialog id="dP" class="tall" aria-labelledby="hP"><div class="head"><h2 id="hP" tabindex="-1">Ảnh</h2><button type="button" class="x" data-x aria-label="Đóng ảnh" data-ic="close"></button></div><div class="pic"><img id="bigP" alt="Ảnh chụp màn hình bạn đã chọn"></div></dialog>
+
 <dialog id="dC" aria-labelledby="hC"><div class="head"><h2 id="hC" tabindex="-1">Đổi danh mục</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div><div id="cGrid" class="grid"></div></dialog>
 
-<script src="parse.js?v=4"></script>
-<script src="receipt.js?v=4"></script>
-<script src="cards.js?v=4"></script>
-<script src="voice.js?v=4"></script>
-<script src="ocr.js?v=4"></script>
-<script src="statement.js?v=4"></script>
-<script src="app.js?v=4"></script></body></html>
+<script src="parse.js?v=5"></script>
+<script src="receipt.js?v=5"></script>
+<script src="cards.js?v=5"></script>
+<script src="voice.js?v=5"></script>
+<script src="ocr.js?v=5"></script>
+<script src="statement.js?v=5"></script>
+<script src="app.js?v=5"></script></body></html>

@@ -1,6 +1,8 @@
 // Đọc chữ trong ảnh, chạy ngay trên máy (tesseract.js, gói tiếng Việt). Ảnh không gửi đi đâu.
 // OCR.text(ảnh, { mode, signal, onProgress }) -> chữ
 // OCR.lines(ảnh, ...) -> [{ text, y, h, cells: [{ t, x, x2, y, h, conf }] }]  (toạ độ theo điểm ảnh gốc, cho bảng sao kê)
+// OCR.table(ảnh, ...) -> { lines, W, H, eng, cells, days }: như lines, thêm cột tiền và dòng ngày đã cắt ô, đếm, đọc lại bằng bộ chữ số
+// OCR.strip(canvas, ...) -> [chuỗi từng dòng], chỉ đọc số
 // ảnh: File | Blob | URL | canvas. zoom: phóng thêm, để đọc lần hai ở cỡ khác. Lỗi: { code: 'net' | 'image' | 'timeout' | 'abort' }
 (function (root) {
   const LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js', STALL = 60;
@@ -8,19 +10,28 @@
   let eng = null, job = null, tail = Promise.resolve();
   const err = (code, e) => Object.assign(new Error(code), { code, cause: e });
 
-  function drop() { const o = eng; eng = null; o && o.then(w => w.terminate && w.terminate()).catch(() => { }); }
-  function engine() {
-    return eng = eng || (async () => {
-      if (!root.Tesseract) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = LIB; e.onload = ok; e.onerror = () => { e.remove(); no(err('net')); }; document.head.append(e); });
-      return root.Tesseract.createWorker('vie', 1, { logger: m => job && job.log(m), errorHandler: () => { } });
-    })().catch(e => { eng = null; throw e && e.code ? e : err('net', e); });
+  // Hai worker riêng: 'vie' đọc tên, 'eng' đọc số. Tách riêng để gói eng hỏng không kéo theo vie, và khỏi nạp lại gói chữ ở mỗi ảnh.
+  let dig = null, digBad = 0, idle = 0;
+  const kill = p => p && p.then(w => w.terminate && w.terminate()).catch(() => { });
+  function drop() { const o = eng, d = dig; eng = dig = null; kill(o); kill(d); }
+  async function make(lang) {
+    if (!root.Tesseract) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = LIB; e.onload = ok; e.onerror = () => { e.remove(); no(err('net')); }; document.head.append(e); });
+    // Bản 6.0.1: tải gói chữ hỏng thì createWorker treo mãi, không báo lỗi; chỉ errorHandler biết
+    return new Promise((ok, no) => root.Tesseract.createWorker(lang, 1, { logger: m => job && job.log(m, lang), errorHandler: e => no(err('net', e)) }).then(ok, no));
+  }
+  const engine = () => eng = eng || make('vie').catch(e => { eng = null; throw e && e.code ? e : err('net', e); });
+  // Bộ chữ số: tải hỏng hoặc quá chậm thì trả null, nơi gọi lùi về 'vie'; một phút sau mới thử lại
+  async function digits() {
+    if (!dig) { if (Date.now() - digBad < 60000) return null; dig = make('eng'); dig.catch(() => { }); }
+    const mine = dig; let t, seen = job && job.beat; const slow = new Promise((_, no) => { t = setInterval(() => { if (job && job.beat !== seen) seen = job.beat; else no(err('net')); }, 20000); });
+    try { return await Promise.race([mine, slow]); } catch (e) { if (dig === mine) { dig = null; digBad = Date.now(); kill(mine); } return null; } finally { clearInterval(t); }
   }
 
   // ---------- chuẩn bị ảnh ----------
   async function open(src) {
     if (src && src.getContext) return { im: src, W: src.width, H: src.height, close() { } };
     const url = typeof src === 'string' ? src : URL.createObjectURL(src), im = new Image();
-    const close = () => { if (url !== src) URL.revokeObjectURL(url); };
+    const close = () => { im.removeAttribute('src'); if (url !== src) URL.revokeObjectURL(url); };
     try { im.src = url; await im.decode(); } catch (e) { close(); throw err('image', e); }
     if (!im.naturalWidth) { close(); throw err('image'); }
     return { im, W: im.naturalWidth, H: im.naturalHeight, close };
@@ -60,39 +71,137 @@
   }
 
   // ---------- chạy ----------
-  async function run(src, o, geo) {
+  async function run(src, o, fn) {
     const sig = o.signal; if (sig && sig.aborted) throw err('abort');
-    let stop, quiet = 0, part = 0, parts = 1, last = -1;
+    let stop, quiet = 0, last = -1, top = 0; clearTimeout(idle);
     const stopped = new Promise((_, no) => stop = no); stopped.catch(() => { });
-    const wait = p => { p.catch(() => { }); return Promise.race([p, stopped]); }, say = (p, t) => { try { o.onProgress && o.onProgress(Math.max(0, Math.min(1, p)), t); } catch (e) { } };
+    const wait = p => { p.catch(() => { }); return Promise.race([p, stopped]); }, say = (p, t) => { top = Math.max(top, Math.min(1, p)); try { o.onProgress && o.onProgress(top, t); } catch (e) { } };
     const onAbort = () => stop(err('abort')); sig && sig.addEventListener('abort', onAbort);
     // Đếm theo nhịp thay vì theo giờ, để lúc máy ngủ không bị tính là treo
     const tick = setInterval(() => { quiet += 5; if (quiet >= STALL) stop(err('timeout')); }, 5000);
-    job = { log(m) { if (m.progress !== last) { last = m.progress; quiet = 0; }
-      m.status === 'recognizing text' ? say(.1 + .9 * (part + m.progress) / parts, 'Đang đọc chữ trong ảnh') : say(.1 * (m.progress || 0), 'Đang tải bộ đọc chữ, chỉ lần đầu mới lâu'); } };
+    const J = job = { beat: 0, base: .1, span: .9, log(m, lang) { if (m.progress !== last) { last = m.progress; quiet = 0; J.beat++; }
+      m.status === 'recognizing text' ? say(J.base + J.span * m.progress, 'Đang đọc chữ trong ảnh') : lang === 'vie' && say(.1 * (m.progress || 0), 'Đang tải bộ đọc chữ, chỉ lần đầu mới lâu'); } };
     let pic = null;
     try {
       say(0, 'Đang mở ảnh'); pic = await wait(open(src));
-      const w = await wait(engine()), { k, parts: ps } = plan(pic.W, pic.H, o.zoom), out = []; parts = ps.length;
-      await wait(w.setParameters({ tessedit_pageseg_mode: o.mode || '6' }));
-      for (part = 0; part < parts; part++) {
-        const a = ps[part], c = prep(pic.im, pic.W, a, k); quiet = 0;
-        const { data } = await wait(w.recognize(c, {}, { text: true, blocks: geo || parts > 1 })); quiet = 0; c.width = c.height = 0;
-        if (!geo && parts === 1) return data.text || '';
-        for (const b of data.blocks || []) for (const g of b.paragraphs || []) for (const l of g.lines || []) {
-          const y = a.y + l.bbox.y0 / k, h = (l.bbox.y1 - l.bbox.y0) / k, m = y + h / 2;
-          if (m < a.from || m >= a.to) continue; // phần chồng mép: mỗi dòng chỉ lấy từ một đoạn
-          out.push({ text: l.text.trim(), y, h, cells: (l.words || []).map(q => ({ t: q.text, x: q.bbox.x0 / k, x2: q.bbox.x1 / k, y: a.y + q.bbox.y0 / k, h: (q.bbox.y1 - q.bbox.y0) / k, conf: q.confidence })) });
-        }
-      }
-      return geo ? out : out.map(l => l.text).join('\n');
+      const w = await wait(engine());
+      const read = async (w, c, psm, wl, blocks) => { await wait(w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: wl || '' })); quiet = 0; const { data } = await wait(w.recognize(c, {}, { text: true, blocks: !!blocks })); quiet = 0; return data; };
+      return await fn({ pic, w, o, wait, say, job: J, read, calm: () => { quiet = 0; } });
     } catch (e) { const c = e && e.code; if (c === 'abort' || c === 'timeout') drop(); throw ['abort', 'timeout', 'net', 'image'].includes(c) ? e : err('image', e); }
-    finally { clearInterval(tick); sig && sig.removeEventListener('abort', onAbort); pic && pic.close(); job = null; }
+    finally { clearInterval(tick); sig && sig.removeEventListener('abort', onAbort); pic && pic.close(); job = null; idle = setTimeout(() => { const d = dig; dig = null; kill(d); }, 60000); }
   }
+  const flat = data => (data.blocks || []).flatMap(b => (b.paragraphs || []).flatMap(g => g.lines || []));
+  // Đọc cả trang. geo: trả các dòng kèm toạ độ theo điểm ảnh gốc
+  async function page(x, geo) {
+    const { pic, o } = x, { k, parts } = plan(pic.W, pic.H, o.zoom), out = [], n = parts.length, span = x.job.span;
+    for (let i = 0; i < n; i++) {
+      const a = parts[i], c = prep(pic.im, pic.W, a, k); x.job.base = .1 + span * i / n; x.job.span = span / n;
+      const data = await x.read(x.w, c, o.mode || '6', '', geo || n > 1); c.width = c.height = 0;
+      if (!geo && n === 1) return data.text || '';
+      for (const l of flat(data)) {
+        const y = a.y + l.bbox.y0 / k, h = (l.bbox.y1 - l.bbox.y0) / k, m = y + h / 2;
+        if (m < a.from || m >= a.to) continue; // phần chồng mép: mỗi dòng chỉ lấy từ một đoạn
+        out.push({ text: l.text.trim(), y, h, cells: (l.words || []).map(q => ({ t: q.text, x: q.bbox.x0 / k, x2: q.bbox.x1 / k, y: a.y + q.bbox.y0 / k, h: (q.bbox.y1 - q.bbox.y0) / k, conf: q.confidence })) });
+      }
+    }
+    return geo ? out : out.map(l => l.text).join('\n');
+  }
+
+  // ---------- cột tiền và dòng ngày: cắt ô bằng điểm ảnh, không dựa vào chữ đọc được ----------
+  const mid = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  // Sửa chữ trong cụm toàn số: gói 'vie' hay đọc 6 thành ó, é
+  const fixNum = t => /^[\s+\-−–—~(]*[\dóéòôÓÉoOQ][\dóéòôÓÉoOQ.,:\/\-]*\)?(?:\s?(?:đ|₫|vnđ|vnd))?[.,]?$/i.test(t) && (t.match(/\d/g) || []).length >= 2 ? t.replace(/[óéòôÓÉ]/g, '6').replace(/[oOQ]/g, '0') : t;
+  // Một dải dọc của ảnh: độ xám (đã đảo nếu nền tối) và điểm xanh lá
+  function band(pic, x0, x1) {
+    x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(pic.W, Math.ceil(x1)); const w = x1 - x0, h = pic.H, g = new Uint8Array(w * h), green = new Uint8Array(w * h), c = document.createElement('canvas'), S = Math.min(h, 2000); c.width = w; c.height = S;
+    const q = c.getContext('2d', { willReadFrequently: true });
+    for (let y = 0; y < h; y += S) { const n = Math.min(S, h - y); q.fillStyle = '#fff'; q.fillRect(0, 0, w, S); q.drawImage(pic.im, x0, y, w, n, 0, 0, w, n); const p = q.getImageData(0, 0, w, n).data;
+      for (let i = 0, o = y * w; i < w * n; i++, o++) { const R = p[i * 4], G = p[i * 4 + 1], B = p[i * 4 + 2]; g[o] = .299 * R + .587 * G + .114 * B; green[o] = G > R + 50 && G > B + 50 ? 1 : 0; } }
+    c.width = c.height = 0;
+    const med = () => { const n = new Uint32Array(256); for (const v of g) n[v]++; let m = 0, s = 0; while ((s += n[m]) < g.length / 2) m++; return m; };
+    let bg = med(); const dark = bg < 110; if (dark) { for (let i = 0; i < g.length; i++) g[i] = 255 - g[i]; bg = 255 - bg; }
+    const T = Math.min(150, bg - 70), ink = (x, y) => x >= x0 && x < x1 && y >= 0 && y < h && g[y * w + x - x0] < T;
+    return { x0, x1, h, bg, dark, ink, green: (x, y) => green[y * w + x - x0] === 1, row: (a, b, y) => { for (let x = Math.max(a, x0); x < Math.min(b, x1); x++) if (g[y * w + x - x0] < T) return true; return false; }, col: (x, a, b) => { for (let y = Math.max(0, a); y < Math.min(b, h); y++) if (ink(x, y)) return true; return false; } };
+  }
+  const runs = (n, f, gap, min, from) => { const o = []; let s = -1, last = -1; for (let i = from || 0; i < n; i++) if (f(i)) { if (s < 0) s = i; else if (i - last > gap) { if (last + 1 - s >= min) o.push([s, last + 1]); s = i; } last = i; } if (s >= 0 && last + 1 - s >= min) o.push([s, last + 1]); return o; };
+  function pieces(B, x0, x1, y0, y1) { // số mảnh mực rời nhau
+    const w = x1 - x0, h = y1 - y0, seen = new Uint8Array(w * h); let n = 0;
+    for (let i = 0; i < w * h; i++) { if (seen[i] || !B.ink(x0 + i % w, y0 + (i / w | 0))) continue; n++; const st = [i]; seen[i] = 1;
+      while (st.length) { const j = st.pop(), x = j % w, y = j / w | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy, k = v * w + u; if (u >= 0 && v >= 0 && u < w && v < h && !seen[k] && B.ink(x0 + u, y0 + v)) { seen[k] = 1; st.push(k); } } } }
+    return n;
+  }
+  function left(B, x2, a, b) { let s = x2, gap = 0; for (let x = x2; x >= B.x0; x--) { if (B.col(x, a, b)) { s = x; gap = 0; } else if (++gap > (b - a) * .75) break; } return s; }
+  function findMoney(pic, ws) {
+    const k = pic.W / 1170, M0 = ws.filter(w => /\d[.,]\d{3}/.test(fixNum(w.t)) && w.h < 90 * k * 1.5); if (M0.length < 2) return null;
+    const xs = M0.map(w => w.x2); let best = 0, bn = 0; for (const x of xs) { const n = xs.filter(y => Math.abs(y - x) <= 14 * k).length; if (n > bn) { bn = n; best = x; } } if (bn < 2) return null;
+    if (Math.max(...M0.map(a => M0.filter(b => Math.abs(a.x - b.x) <= 8 * k).length)) > bn) return null; // tiền canh trái: không phải cột phải
+    const M = M0.filter(w => Math.abs(w.x2 - best) <= 14 * k), h = mid(M.map(w => w.h)), e0 = Math.round(best), B = band(pic, Math.min(...M.map(w => w.x)) - 3 * h, best + 2 * h);
+    const tall = [], low = []; for (const [a, b] of runs(pic.H, y => B.row(e0 - Math.round(h * 3), e0 + Math.round(h * 2), y), Math.floor(h * .15), 5)) { let x2 = Math.min(B.x1 - 1, e0 + Math.round(h * 2)); while (x2 > e0 - h * 3 && !B.col(x2, a, b)) x2--; const z = b - a; if (z > .7 * h && z < 1.45 * h) tall.push({ a, b, x2 }); else if (z >= .25 * h && z <= .7 * h) low.push({ a, b, x2 }); }
+    const on = tall.filter(c => M.some(w => Math.abs((c.a + c.b) / 2 - w.y - w.h / 2) < h * .5)); if (on.length < 2) return null; const e = mid(on.map(c => c.x2));
+    const at = c => ws.filter(w => w.y + w.h / 2 > c.a - 3 && w.y + w.h / 2 < c.b + 3 && w.x2 > e - h * 2.5);
+    const top = Math.min(pic.H, pic.W * 2.3) * .06, good = c => { if (Math.abs(c.x2 - e) > 8 * k || (c.a + c.b) / 2 < top || pieces(B, Math.max(B.x0, Math.round(e - h * 7)), Math.min(B.x1, e + 3), c.a, c.b) < 4 && c.x2 - left(B, c.x2, c.a, c.b) < h * 2.5) return false; // biểu tượng, số đếm nhỏ. Ô tiền bị che, gạch vẫn phải đếm
+      const z = at(c), t = z.map(w => fixNum(w.t)).join(' '); return !(!/\d/.test(t) && z.some(w => w.conf >= 50 && /\p{L}{3}/u.test(w.t))) && !/\d\s?[\/:]\s?\d|%/.test(t); };
+    const cells = tall.filter(good); if (cells.length < 2) return null;
+    // ô bị mép ảnh hoặc thanh tiêu đề cắt mất một phần
+    const f = cells[0], l = cells[cells.length - 1]; for (const c of cells) if (c.b >= pic.H - 4) c.edge = 'duoi';
+    for (const c of low) { if (c.b >= pic.H - 4 && c.a > l.b && good(c)) cells.push({ ...c, edge: 'duoi' }); else if (c.b < f.a && f.a - c.b < h * 7 && good(c) && c === low.filter(q => q.b < f.a).pop()) cells.unshift({ ...c, edge: 'tren' }); }
+    const tailOf = t => /vn[dđ]\W*$/i.test(t) ? 3 : /[đ₫d]\W*$/i.test(t) ? 1 : 0, say = {}; for (const c of cells) { let s = left(B, c.x2, c.a, c.b), near = ws.filter(w => w.y + w.h / 2 > c.a - 3 && w.y + w.h / 2 < c.b + 3 && w.x + w.x2 > 2 * s && w.x < c.x2).sort((p, q) => p.x - q.x);
+      const at = near.findIndex(w => /\d[.,]\d/.test(fixNum(w.t))); if (at > 0) { const from = /^[+\-−–—~]$/.test(near[at - 1].t) ? at - 1 : at; if (from) { s = Math.max(s, Math.round(near[from].x - h * .12)); near = near.slice(from); } } // "Tổng chi 518.000đ": bỏ phần chữ đứng trước
+      c.x = s; c.page = near.map(w => fixNum(w.t)).join(' '); if (/\d/.test(c.page)) { const t = tailOf(c.page); say[t] = (say[t] || 0) + 1; } }
+    const usual = +(Object.entries(say).sort((a, b) => b[1] - a[1])[0] || [0])[0];
+    for (const c of cells) { // bỏ chữ đ / VND ở cuối
+      const z = c.b - c.a, cs = runs(c.x2 + 1, x => B.col(x, c.a, c.b), 1, 1, c.x), t = /\d/.test(c.page) ? tailOf(c.page) || usual : usual; c.end = c.x2 + 1; if (cs.length > 2) { let cutAt = -1, g = .2 * h; for (let i = cs.length - 1; i > 0 && cs[i][0] > c.x2 - h * (t === 3 ? 3.6 : 1.3); i--) { const q = cs[i][0] - cs[i - 1][1]; if (q >= g) { g = q + .01; cutAt = i; } } if (cutAt < 0 && t === 1 && cs[cs.length - 1][1] - cs[cs.length - 1][0] > z * .3) cutAt = cs.length - 1; if (cutAt > 0) c.end = cs[cutAt - 1][1]; }
+      let n = 0, gr = 0; for (let y = c.a; y < c.b; y++) for (let x = c.x; x < c.end; x++) if (B.ink(x, y)) { n++; if (B.green(x, y)) gr++; } c.green = gr > n * .3;
+    }
+    return { cells, h, dark: B.dark, bg: B.bg };
+  }
+  const DATE = /^\d{1,2}[\/.\-]\d{1,2}[\/.\-](?:20\d\d|\d\d)$/;
+  function findDays(pic, lines, m) {
+    const out = []; lines.forEach((l, i) => { const c = l.cells; for (let a = 0; a < c.length; a++) for (let n = 1; n <= 3 && a + n <= c.length; n++) { const t = c.slice(a, a + n).map(q => fixNum(q.t)).join(''); if (!DATE.test(t)) continue; const z = c.slice(a, a + n), y = Math.min(...z.map(q => q.y)), h = Math.max(...z.map(q => q.h)); out.push({ line: i, at: a, n, page: t, x: z[0].x, x2: z[n - 1].x2, y, h, head: !a && c.length === n }); a += n - 1; break; } });
+    // dòng ngày mà bước đọc trang bỏ sót: cụm mực ở lề trái, nơi chỉ tiêu đề ngày đứng
+    const hd = out.filter(d => d.head); if (!m || !hd.length) return out;
+    const dx = mid(hd.map(d => d.x)), h = mid(hd.map(d => d.h)), nx = lines.filter(l => m.cells.some(c => Math.abs(l.y + l.h / 2 - (c.a + c.b) / 2) < h) && l.cells.length).map(l => l.cells[0].x), name = nx.length ? mid(nx) : dx; if (name - dx < h * .6) return out;
+    const B = band(pic, dx - h * .3, dx + h * 9), x1 = Math.round(Math.min(name - h * .2, dx + h * 2));
+    for (const [a, b] of runs(pic.H, y => B.row(B.x0, x1, y), Math.floor(h * .15), 5)) {
+      if (b - a < .7 * h || b - a > 1.45 * h || a < m.cells[0].a - h * 6 || out.some(d => d.y < b && d.y + d.h > a)) continue; const t = lines.filter(l => l.y + l.h / 2 > a - 3 && l.y + l.h / 2 < b + 3).map(l => l.text).join(' '); if ((t.match(/\p{L}/gu) || []).length >= 4) continue;
+      let x2 = B.x0, gap = 0; for (let x = B.x0; x < B.x1; x++) { if (B.col(x, a, b)) { x2 = x + 1; gap = 0; } else if (x2 > B.x0 && ++gap > h * .9) break; } if (x2 - dx < h * 2) continue;
+      out.push({ line: -1, at: 0, n: 0, page: '', x: dx, x2, y: a, h: b - a, head: true });
+    }
+    return out;
+  }
+  // Xếp các ô vào một dải dọc, chữ cao 36, rồi đọc một lần. Ô nào không ra chữ thì đọc riêng.
+  const Z = 36, WL = '0123456789.,-+/';
+  function sheet(pic, bs, m) {
+    const c = document.createElement('canvas'); c.width = Math.ceil(Math.max(...bs.map(b => b.w * Z / b.h))) + Z * 2; c.height = bs.length * Z * 2; const q = c.getContext('2d', { willReadFrequently: true }); q.fillStyle = m.dark ? '#000' : '#fff'; q.fillRect(0, 0, c.width, c.height); q.imageSmoothingQuality = 'high';
+    bs.forEach((b, i) => q.drawImage(pic.im, b.x, b.y, b.w, b.h, Z, i * Z * 2 + Z / 2, b.w * Z / b.h, Z));
+    const d = q.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) { let g = .299 * p[i] + .587 * p[i + 1] + .114 * p[i + 2]; if (m.dark) g = 255 - g; p[i] = p[i + 1] = p[i + 2] = Math.min(255, g * 262 / m.bg); } q.putImageData(d, 0, 0); return c;
+  }
+  async function numbers(x, bs, m, ok) {
+    const w = await x.wait(digits()); x.calm();
+    if (w) try { return await count(x, w, bs, m, ok); } catch (e) { if (e && /^(abort|timeout)$/.test(e.code)) throw e; digBad = Date.now(); kill(dig); dig = null; }
+    return count(x, x.w, bs, m, ok);
+  }
+  async function count(x, w, bs, m, ok) {
+    const res = bs.map(() => ({ t: '', conf: 0 })), eng = w !== x.w, put = (data, f) => { for (const l of flat(data)) { const i = f((l.bbox.y0 + l.bbox.y1) / 2); if (!res[i]) continue; res[i].t += l.text.replace(/\s/g, ''); const cs = (l.words || []).map(q => q.confidence); res[i].conf = Math.min(res[i].conf || 100, ...cs); } };
+    for (let a = 0; a < bs.length; a += 50) { const c = sheet(x.pic, bs.slice(a, a + 50), m); put(await x.read(w, c, '6', WL, true), y => a + Math.floor(y / (Z * 2))); c.width = c.height = 0; }
+    let n = 0; for (let i = 0; i < bs.length && n < 12; i++) if (!ok(res[i].t, bs[i])) { n++; const old = res[i], c = sheet(x.pic, [bs[i]], m); res[i] = { t: '', conf: 0 }; put(await x.read(w, c, '7', WL, true), () => i); c.width = c.height = 0; if (!ok(res[i].t, bs[i])) res[i] = old; }
+    return { res, eng };
+  }
+  const MONEY = /^[+\-]?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d\d)?$/;
+  async function table(x) {
+    const { pic } = x; x.job.span = .7; const lines = await page(x, true), ws = lines.flatMap(l => l.cells), m = findMoney(pic, ws), out = { lines, W: pic.W, H: pic.H, eng: false, cells: null, days: [] }; if (!m) return out;
+    x.say(.8, 'Đang kiểm tra lại số tiền'); x.job.base = .8; x.job.span = .2; const days = findDays(pic, lines, m), p = h => Math.max(1, h * .12);
+    const bs = [...m.cells.map(c => ({ x: Math.max(0, c.x - 1), y: c.a, w: c.end - c.x + 2, h: c.b - c.a, m: 1 })), ...days.map(d => ({ x: Math.max(0, d.x - p(d.h)), y: Math.max(0, d.y - p(d.h) / 2), w: d.x2 - d.x + 2 * p(d.h), h: d.h + p(d.h) }))];
+    const { res, eng } = await numbers(x, bs, m, (t, b) => (b.m ? MONEY : DATE).test(t)); out.eng = eng;
+    out.cells = m.cells.map((c, i) => ({ x: c.x, x2: c.x2 + 1, y: c.a, h: c.b - c.a, t: MONEY.test(res[i].t) ? res[i].t : '', raw: res[i].t, conf: res[i].conf, green: c.green, page: c.page, edge: c.edge || '' }));
+    out.days = days.map((d, i) => { const q = res[m.cells.length + i]; return { ...d, t: DATE.test(q.t) ? q.t : '', conf: q.conf }; }); return out;
+  }
+
   // Một bộ đọc dùng chung: các lần gọi xếp hàng
-  const queue = (src, o, geo) => { const p = tail.then(() => run(src, o || {}, geo)); tail = p.catch(() => { }); return p; };
+  const queue = (src, o, fn) => { const p = tail.then(() => run(src, o || {}, fn)); tail = p.catch(() => { }); return p; };
+  async function strip(x) { const w = await x.wait(digits()) || x.w; return (await x.read(w, x.pic.im, '6', WL, false)).text.split('\n').map(l => l.trim()).filter(Boolean); }
   root.OCR = {
     available: typeof document !== 'undefined' && typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined',
-    text: (s, o) => queue(s, o, false), lines: (s, o) => queue(s, o, true), drop, _: { plan, prep, isDark },
+    text: (s, o) => queue(s, o, x => page(x, false)), lines: (s, o) => queue(s, o, x => page(x, true)), table: (s, o) => queue(s, o, table), strip: (s, o) => queue(s, o, strip), drop, fixNum, _: { plan, prep, isDark },
   };
 })(typeof window === 'undefined' ? globalThis : window);
