@@ -326,7 +326,7 @@ function preview() {
   $('pre').innerHTML = a.length ? `<div class="group">${a.map(x => `<div class="tx">${catIc(x.cat)}<span class="t"><b>${E(x.desc)}</b><small>${[x.type === 'chuyen' ? E(sn(x.src) || 'chưa rõ') + ' sang ' + E(sn(x.to) || 'chưa rõ') : sn(x.src) ? E(sn(x.src)) : '<em>Chưa rõ nguồn</em>', x.date !== today() ? E(dayName(x.date)) : ''].filter(Boolean).join(', ')}</small></span>${x.fx || !x.amount ? '<em>Sẽ hỏi số tiền</em>' : need(x) ? `<span class="q">${amt(x)}<em>Sẽ hỏi lại</em></span>` : amt(x)}</div>`).join('')}</div>` : '';
   $('go').hidden = !v || way === 'chup'; $('go').textContent = a.length > 1 ? `Lưu ${a.length} khoản` : 'Lưu'; drawMic();
 }
-const body = x => ({ type: x.type, amount: x.amount, desc: x.desc, cat: x.cat, src: x.src || '', to: x.to || '', cand: x.cand || [], date: x.date, ym: x.date.slice(0, 7), said: x.said || '', at: x.at || Date.now(), ...(x.xem ? { xem: 1 } : {}) });
+const body = x => ({ type: x.type, amount: x.amount, desc: x.desc, cat: x.cat, src: x.src || '', to: x.to || '', cand: x.cand || [], date: x.date, ym: x.date.slice(0, 7), said: x.said || '', at: x.at || Date.now(), ...(x.xem ? { xem: 1 } : {}), ...(x.imp ? { imp: 1 } : {}) }); // xem: cần xem lại · imp: nhập từ sao kê, ảnh thẻ
 async function submit() {
   let text = $('txt').value.trim(); if (!text || busy || $('dT').open) return;
   busy = true; $('go').disabled = true;
@@ -431,7 +431,7 @@ function openTx(x, msg) {
   edit = x; const pic = x.img || x.shot; $('rcImg').hidden = !pic; $('rcImg').className = ''; if (pic) $('rcImg').src = pic; else $('rcImg').removeAttribute('src');
   const op = [...new Set((Array.isArray(x.options) ? x.options : []).map(o => +(o && typeof o === 'object' ? o.v ?? o.amount : o)).filter(v => Number.isSafeInteger(v) && v > 0))];
   $('rcAmt').innerHTML = op.length > 1 || op.length && op[0] !== x.amount ? op.map(v => `<button type="button" class="pill n" data-v="${v}">${vnd(v)}</button>`).join('') : '';
-  $('said').textContent = msg || (x.imp && !x.date ? 'Khoản này chưa có ngày. ' : '') + (x.imp && x.why && (x.check || x.side) ? str(x.why).replace(/\.?\s*$/, '. ') : '') + (x.xem ? 'Xem lại khoản này rồi chạm Lưu. ' : '') + (x.said ? (x.xem || x.imp ? 'Trên sao kê: “' : 'Bạn đã ghi: “') + x.said + '”' : ''); $('said').hidden = !$('said').textContent; $('hT').textContent = x.imp && x.imp.miss ? 'Thêm khoản còn thiếu' : x.id || x.imp ? 'Sửa giao dịch' : x.img ? 'Kiểm tra hóa đơn' : 'Bổ sung giao dịch';
+  $('said').textContent = msg || (x.row && !x.date ? 'Khoản này chưa có ngày. ' : '') + (x.row && x.why && (x.check || x.side) ? str(x.why).replace(/\.?\s*$/, '. ') : '') + (x.xem ? 'Xem lại khoản này rồi chạm Lưu. ' : '') + (x.said ? (x.xem || x.imp || x.row ? 'Trên sao kê: “' : 'Bạn đã ghi: “') + x.said + '”' : ''); $('said').hidden = !$('said').textContent; $('hT').textContent = x.row && x.row.miss ? 'Thêm khoản còn thiếu' : x.id || x.row ? 'Sửa giao dịch' : x.img ? 'Kiểm tra hóa đơn' : 'Bổ sung giao dịch';
   radio('eType', x.type); typeUI(x.cat); $('eDate').value = x.date; setAmt(x.amount ? vnd(x.amount) : ''); $('eDesc').value = x.desc;
   const o = v => opts([['', 'Chưa chọn'], ...srcs.filter(s => !s.hidden || s.id === v).map(s => [s.id, s.name])], v || '');
   $('eSrc').innerHTML = o(x.src); $('eTo').innerHTML = o(x.to); $('eDel').hidden = !x.id; show($('dT'), 'hT'); if (!x.amount) $('eAmt').focus();
@@ -468,8 +468,8 @@ $('fT').onsubmit = e => {
   if (!realDate($('eDate').value)) { err($('eDate').value ? 'Ngày này không có thật, bạn chọn lại.' : 'Chọn ngày của khoản này.'); return $('eDate').focus(); }
   const t = radio('eType'), old = edit, cat = t === 'chuyen' ? VN.OTHER.chuyen : eCat, x = { ...old, type: t, amount: n, date: $('eDate').value, desc: $('eDesc').value.trim() || cat || VN.OTHER[t], cat, src: $('eSrc').value, to: t === 'chuyen' ? $('eTo').value : '', xem: 0 };
   try {
-    if (old.imp) { // khoản còn nằm trong màn xem lại, chưa vào sổ
-      const it = old.imp, day = imp.asks.filter(a => a.kind === 'ngay').map(a => a.id); mark(it, { type: x.type, amount: x.amount, date: x.date, dateBy: 'tay', ask: (it.ask || []).filter(i => !day.includes(i)), desc: x.desc, cat: x.cat, src: x.src, to: x.to, check: false, on: true });
+    if (old.row) { // khoản còn nằm trong màn xem lại, chưa vào sổ
+      const it = old.row, day = imp.asks.filter(a => a.kind === 'ngay').map(a => a.id); mark(it, { type: x.type, amount: x.amount, date: x.date, dateBy: 'tay', ask: (it.ask || []).filter(i => !day.includes(i)), desc: x.desc, cat: x.cat, src: x.src, to: x.to, check: false, on: true });
       if (it.miss) { it.miss.done = true; delete it.miss; it.k = imp.seq++; imp.items.push(it); }
       $('dT').close(); return drawImp();
     }
@@ -496,7 +496,7 @@ $('fT').onsubmit = e => {
 $('eDel').onclick = () => { const x = edit; try { const ch = commit(m => rm(m, 'tx', x.id)); $('dT').close(); ch.length ? toast('Đã xóa ' + x.desc, back(ch)) : toast('Khoản này đã được xóa từ trước.'); } catch (e) { err(why(e)); } };
 // Micro nghe tên thẻ ra chữ lạ ("thẻ ăn uống"): chọn đúng thẻ một lần thì nhớ vào "cách gọi khác" của thẻ đó
 function learnHeard(x, id) {
-  const c = !x.imp && VN.cardSaid(x.said), src = srcs.find(s => s.id === id); if (!c || !c.name || !src || src.kind === 'mat') return;
+  const c = !x.imp && !x.row && VN.cardSaid(x.said), src = srcs.find(s => s.id === id); if (!c || !c.name || !src || src.kind === 'mat') return;
   const f = VN.findSource(VN.hear(x.said, live()), live()); if (f.id || f.cand.length) return;
   const call = 'thẻ ' + c.name.toLowerCase(), alias = [src.alias, call].filter(Boolean).join(', '); if (alias.length > 200) return;
   const ch = commit(m => { const d = m.src.get(id); if (d) put(m, 'src', id, { ...d, alias }); }); if (ch.length) toast(`Lần sau nghe “${call}” sẽ hiểu là ${src.name}`, back(ch));
@@ -625,14 +625,20 @@ $('set').addEventListener('click', e => {
 // imp.step: pick chọn thẻ và tệp · run đang đọc · pass hỏi mật khẩu PDF · review xem lại. items chỉ vào sổ khi chạm Lưu.
 let imp = null;
 const REASON = { password: 'tệp khóa mật khẩu, đã bỏ qua', unsupported: 'loại tệp này chưa đọc được', empty: 'không thấy giao dịch nào', net: 'chưa tải được bộ đọc, kiểm tra mạng', timeout: 'đọc quá lâu nên đã dừng', image: 'ảnh không mở được' };
+const newImp = src => { dropImp(imp); imp = { step: 'pick', src: src || '', fixed: !!src, errs: [], items: [], asks: [], miss: [], anh: [] }; };
+// next: thẻ muốn nhập tiếp trong khi còn bản xem lại dở, phải hỏi trước khi bỏ bản cũ
 function openI(src) {
-  hush(); if (!imp || imp.step !== 'review' || src && src !== imp.src) dropImp(imp), imp = { step: 'pick', src: src || '', fixed: !!src, errs: [], items: [], asks: [], miss: [], anh: [] };
+  hush(); if (!imp || imp.step !== 'review') newImp(src); else if (src && src !== imp.src) imp.next = src;
   show($('dI'), 'hI'); drawImp();
 }
 const cardChoices = () => { const L = live().filter(s => s.kind !== 'mat'); return [...L.filter(s => s.kind === 'the'), ...L.filter(s => s.kind !== 'the')]; };
 const swatch = s => { const [a, z] = (PAINT[bankOf(s.name)] || PLAINC[s.kind] || PLAINC.the).split(' '); return `<i class="mini" style="--a:#${a};--z:#${z}"></i>`; };
 function drawImp(keepY) {
-  const d = $('dI'), y = d.querySelector('.sc') ? d.querySelector('.sc').scrollTop : 0, p = imp, s = srcs.find(s => s.id === p.src); d.dataset.at = p.step;
+  const d = $('dI'), y = d.querySelector('.sc') ? d.querySelector('.sc').scrollTop : 0, p = imp, s = srcs.find(s => s.id === p.src); d.dataset.at = p.next ? 'clash' : p.step;
+  if (p.next) {
+    const n = p.items.filter(x => x.on).length, to = sn(p.next), same = p.next === p.src; $('hI').textContent = 'Còn lần nhập chưa lưu';
+    return $('imp').innerHTML = `<div class="mid left"><i class="tile">${ic('alert')}</i><b>${n} khoản của ${E(sn(p.src))} chưa lưu</b><p>${same ? 'Bỏ thì các khoản này và chỗ bạn đã sửa sẽ mất.' : `Muốn nhập cho ${E(to)}, bạn lưu xong hoặc bỏ lần này trước.`}</p></div><div class="clash"><button type="button" class="btn wide" data-i="keep">Giữ, xem tiếp ${n} khoản</button><button type="button" class="btn wide del" data-i="drop">${same ? 'Bỏ lần nhập này' : `Bỏ, nhập cho ${E(to)}`}</button></div>`;
+  }
   $('hI').textContent = p.step === 'review' ? 'Xem lại trước khi lưu' : 'Nhập giao dịch thẻ'; let h = '';
   if (p.step === 'pick') {
     const L = cardChoices();
@@ -650,20 +656,19 @@ function drawImp(keepY) {
 const openAsk = x => (x.ask || []).some(id => imp.asks.some(a => a.id === id && !a.done)), flagged = x => x.check && !x.side && !openAsk(x);
 const dm = d => realDate(d) ? +d.slice(8) + '/' + +d.slice(5, 7) + (d.slice(0, 4) === today().slice(0, 4) ? '' : '/' + d.slice(0, 4)) : 'chưa rõ ngày';
 const SIDE = { dup: 'Có thể trùng khoản đã ghi', pay: 'Trả nợ thẻ', bo: 'Đã bỏ qua' };
-const impRow = x => `<div class="ir${x.on ? '' : ' no'}" data-row="${x.k}"><button type="button" class="ck" role="checkbox" aria-checked="${x.on}" aria-label="Lưu khoản ${E(x.desc)}" data-ck="${x.k}"><i>${ic('check')}</i></button><button type="button" class="ci" data-icat="${x.k}" aria-label="Danh mục ${E(x.cat)}, chạm để đổi">${catIc(x.cat)}</button><button type="button" class="tx" data-iedit="${x.k}"><span class="t"><b>${E(x.desc)}</b><small>${x.side ? E(dm(x.date) + ', ' + SIDE[x.side].toLowerCase()) : (flagged(x) ? '<em class="tag">Xem lại</em>' : '') + E(x.cat)}</small></span>${amt(x)}</button></div>`;
-// iPhone hay đặt mọi ảnh tên image.jpg: thêm ký tự vô hình để biết ảnh nào là ảnh nào sau khi Statement xếp lại
-const TAG = '\u2060', noDay = x => x.on && !realDate(x.date);
+const dupText = x => { const t = all.find(t => t.id === x.dup); return `${dm(x.date)}. ` + (t ? `Giống “${t.desc}” ngày ${dm(t.date)}` : pairOld().some(t => t.id === x.dup) ? 'Đã để riêng lần trước vì mua rồi hủy' : x.dup === 'anh-cu' ? 'Ảnh này đã nhập trước đó' : SIDE.dup); };
+const dupsOf = p => p.items.filter(x => x.side === 'dup');
+const impRow = x => `<div class="ir${x.on ? '' : ' no'}${x.side === 'dup' ? ' du' : ''}" data-row="${x.k}"><button type="button" class="ck" role="checkbox" aria-checked="${x.on}" aria-label="Lưu khoản ${E(x.desc)}" data-ck="${x.k}"><i>${ic('check')}</i></button><button type="button" class="ci" data-icat="${x.k}" aria-label="Danh mục ${E(x.cat)}, chạm để đổi">${catIc(x.cat)}</button><button type="button" class="tx" data-iedit="${x.k}"><span class="t"><b>${E(x.desc)}</b><small>${x.side === 'dup' ? E(dupText(x)) : x.side ? E(dm(x.date) + ', ' + SIDE[x.side].toLowerCase()) : (flagged(x) ? '<em class="tag">Xem lại</em>' : '') + E(x.cat)}</small></span>${amt(x)}</button></div>`;
+const noDay = x => x.on && !realDate(x.date);
 function impCount() {
   const on = imp.items.filter(x => x.on), n = on.length, wait = on.filter(noDay).length, b = $('impSave');
-  b.disabled = !n; b.textContent = wait ? `Chọn ngày cho ${wait} khoản` : n ? `Lưu ${n} khoản` : 'Chưa chọn khoản nào';
+  const apart = !n && pairsApart(imp).length;
+  b.disabled = !n && !apart; b.textContent = wait ? `Chọn ngày cho ${wait} khoản` : n ? `Lưu ${n} khoản` : apart ? 'Xong, không có khoản mới' : 'Chưa chọn khoản nào';
+  const D = dupsOf(imp), skip = D.filter(x => !x.on).length, j = $('dupJ'); if (j) { j.hidden = !skip; j.querySelector('span').textContent = `${skip} khoản giống khoản đã ghi, chưa chọn`; $('dupA').textContent = skip ? 'Chọn tất cả' : 'Bỏ chọn'; }
   $('iC').textContent = vnd(sum(on, 'chi')) + 'đ'; $('iT').textContent = vnd(sum(on, 'thu')) + 'đ';
 }
 // Ảnh thứ i theo thứ tự Statement đã xếp là tệp nào trong các tệp đã chọn. Không chắc thì không hiện ảnh
-function shotOf(i) {
-  const p = imp, a = p.anh[i]; if (!a || !p.urls) return '';
-  if (Number.isInteger(a.pick)) return p.urls[a.pick] || '';
-  const at = p.names.reduce((l, n, k) => n === a.name ? [...l, k] : l, []); return at.length === 1 ? p.urls[at[0]] : '';
-}
+function shotOf(i) { const p = imp, a = p.anh[i]; return a && p.urls && Number.isInteger(a.pick) ? p.urls[a.pick] || '' : ''; }
 const thumbs = (list, top) => { const u = [...new Set(list)].filter(i => i >= 0 && shotOf(i)).slice(0, 2); return u.length ? `<div class="thumbs">${u.map((i, n) => `<button type="button" data-zoom="${i}" aria-label="Phóng to ảnh ${i + 1}"><img src="${shotOf(i)}" alt="" style="object-position:${top || n ? 'top' : u.length > 1 ? 'bottom' : 'center'}"><span>Ảnh ${i + 1}</span></button>`).join('')}</div>` : ''; };
 const askRows = a => imp.items.filter(x => (x.ask || []).includes(a.id));
 // Khoảng ngày hợp lệ của cụm. Không chặn trên thì chặn ở hôm nay
@@ -673,16 +678,16 @@ function askHtml(a) {
   const L = askRows(a), n = a.kind === 'ngay' ? L.length : a.n || L.length, id = E(a.id), guess = realDate(a.goi) ? a.goi : '';
   if (a.done) return `<div class="qdone" tabindex="-1" data-done="${id}">${ic('check')}<span>${E(a.done)}</span><button type="button" class="pill" data-redo="${id}">Đổi</button></div>`;
   if (a.kind === 'ngay' && !n) return '';
-  const these = n > 1 ? n + ' khoản này' : 'Khoản này', head = a.kind === 'ngay' ? guess ? `${these} là ngày ${dm(guess)}?` : `${these} là ngày nào?` : a.kind === 'chong' ? 'Một hay hai khoản?' : `${these} là gì?`;
+  const half = isTrung(a) && L.some(x => x.side === 'pair'), shot = a.id === 'ngay-chup' && (/“([^”]+)”/.exec(a.text) || [])[1], these = n > 1 ? n + ' khoản này' : 'Khoản này', head = shot && guess ? `“${shot}” trong ảnh là ${dm(guess)}?` : a.kind === 'ngay' ? guess ? `${these} là ngày ${dm(guess)}?` : `${these} là ngày nào?` : half ? 'Cùng một khoản đã ghi?' : isTrung(a) ? `${these} đã có trong sổ?` : a.kind === 'chong' ? 'Một hay hai khoản?' : `${these} là gì?`;
   // Câu hỏi đã lên tiêu đề thì bỏ câu hỏi cuối trong phần giải thích
-  const why = str(a.text).replace(/\s*[^.!?]*\?\s*$/, '').trim(), B = (v, l, soft) => `<button type="button" class="btn${soft ? ' soft' : ''}" data-ans="${E(v)}">${E(l)}</button>`;
+  const why = shot ? `Đúng nếu ảnh chụp hôm nay. Ảnh chụp hôm trước thì chọn lại ngày, các khoản khác ghi “Hôm nay”, “Hôm qua” tự dời theo.` : str(a.text).replace(/\s*[^.!?]*\?\s*$/, '').trim(), B = (v, l, soft) => `<button type="button" class="btn${soft ? ' soft' : ''}" data-ans="${E(v)}">${E(l)}</button>`;
   const opt = a.opts && a.opts.length ? a.opts : a.kind === 'chong' ? [{ v: 'giu', label: 'Hai khoản' }, { v: 'gop', label: 'Một khoản' }] : [{ v: 'hoan', label: 'Hoàn tiền' }, { v: 'no', label: 'Tôi trả nợ thẻ' }];
   const { lo, hi } = spanOf(a), few = guess ? [] : daysIn(a), val = a.val || '', bad = val && !inSpan(a, val);
   const btn = a.kind !== 'ngay' ? opt.map(o => B(o.v, o.label, 1)).join('') : a.free ? '' : guess ? B(guess, 'Đúng, ' + dm(guess)) + '<button type="button" class="btn soft" data-free-day>Chọn ngày khác</button>'
     : (few.length ? few.map(d => B(d, dm(d), 1)).join('') : '<button type="button" class="btn" data-free-day>Chọn ngày</button>') + `<button type="button" class="btn quiet" data-ans="bo">Bỏ ${n > 1 ? n + ' ' : ''}khoản này</button>`;
   // iPhone tự điền hôm nay khi mở bánh xe ngày, nên chọn xong phải bấm xác nhận mới tính
   const free = a.kind === 'ngay' && a.free ? `<div class="qday"><label class="cell row"><span>Ngày</span><input type="date" data-day${lo ? ` min="${lo}"` : ''} max="${hi}" value="${val}" aria-label="Ngày của ${n} khoản này"></label><p class="err"${bad ? '' : ' hidden'}>${spanText(a)}</p><div class="qb"><button type="button" class="btn" data-use${val && !bad ? '' : ' disabled'}>${val ? 'Dùng ngày ' + dm(val) : 'Chưa chọn ngày'}</button><button type="button" class="btn soft" data-back-day>Quay lại</button></div></div>` : '';
-  let h = `<section class="qa" data-ask="${id}" aria-label="${E(head)}"><div class="qh"><div><h3>${E(head)}</h3>${why ? `<p>${E(why)}</p>` : ''}</div>${thumbs(a.kind === 'ngay' ? L.map(x => x.anh).slice(0, 1) : L.map(x => x.anh), a.kind === 'ngay')}</div>${free || `<div class="qb${few.length ? ' many' : ''}">${btn}</div>`}</section>`;
+  let h = `<section class="qa" data-ask="${id}" aria-label="${E(head)}"><div class="qh"><div><h3>${E(head)}</h3>${why ? `<p>${E(why)}</p>` : ''}</div>${thumbs(a.kind === 'ngay' ? L.map(x => x.anh).slice(0, 1) : L.map(x => x.anh), a.kind === 'ngay')}</div>${free || `<div class="qb${few.length ? ' many' : a.kind !== 'ngay' && opt.some(o => o.label.length > 15) ? ' tower' : ''}">${btn}</div>`}</section>`;
   if (a.kind === 'ngay') {
     const main = L.filter(x => !x.side), cut = a.all || main.length < 5 ? main : main.slice(0, 3), off = L.length - main.length;
     if (main.length) h += `<section class="day wait"><h3><span>${guess ? `Tạm xếp ${dm(guess)}` : 'Chưa có ngày'}</span></h3><div class="group">${cut.map(impRow).join('')}${cut.length < main.length ? `<button type="button" class="cell link" data-all-of="${id}">Xem cả ${main.length} khoản</button>` : ''}</div></section>`;
@@ -700,19 +705,19 @@ function pairHtml(p) {
 const missHtml = p => p.miss.map((m, i) => { if (m.done) return ''; const a = p.anh[m.anh], near = [m.truoc, m.sau].map(str).filter(Boolean).map(t => `“${t.slice(0, 60)}”`);
   return `<section class="qa"><div class="qh"><div><h3>Thiếu 1 khoản${a ? ` ở ảnh ${m.anh + 1}` : ''}</h3><p>${a && a.dem > a.doc ? `Ảnh có ${a.dem} khoản, đọc được ${a.doc}. ` : ''}${near.length > 1 ? `Khoản thiếu nằm giữa ${E(near[0])} và ${E(near[1])}.` : near.length ? `Khoản thiếu nằm ${m.truoc ? 'dưới' : 'trên'} ${E(near[0])}.` : 'Có số tiền đọc không ra.'}</p></div>${thumbs([m.anh])}</div><div class="qb"><button type="button" class="btn soft" data-miss="${i}">Thêm tay</button><button type="button" class="btn quiet" data-nomiss="${i}">Bỏ qua</button></div></section>`; }).join('');
 function reviewHtml(p, s) {
-  const held = new Set(p.asks.filter(a => a.kind === 'ngay' && !a.done).flatMap(askRows)), main = p.items.filter(x => !x.side && !held.has(x)), side = p.items.filter(x => x.side && x.side !== 'pair'), days = new Map(), chk = p.items.filter(flagged).length;
+  const held = new Set(p.asks.filter(a => a.kind === 'ngay' && !a.done).flatMap(askRows)), main = p.items.filter(x => !x.side && !held.has(x)), D = dupsOf(p), side = p.items.filter(x => x.side && x.side !== 'pair' && x.side !== 'dup'), days = new Map(), chk = p.items.filter(flagged).length;
   for (const x of [...main].sort((a, b) => b.date.localeCompare(a.date))) days.has(x.date) ? days.get(x.date).push(x) : days.set(x.date, [x]);
   const lost = days.get(''); days.delete('');
   const seen = p.total, full = p.pics && seen && !p.errs.length && !p.miss.some(m => !m.done) && p.anh.every(a => a.dem > 0 && a.dem === a.doc), bySuy = a => a.filter(x => x.dateBy === 'suy').length;
-  return `<div class="sc">${full ? `<p class="found ok">${ic('check')}<span>Đã đọc đủ ${seen} khoản trong ${p.anh.length} ảnh</span></p>` : `<p class="found">Tìm thấy ${p.items.length} khoản</p>`}<p class="into">${s ? swatch(s) + E(s.name) : ''}</p>`
+  return `<div class="sc">${full ? `<p class="found ok">${ic('check')}<span>Đã đọc đủ ${seen} khoản trong ${p.anh.length} ảnh</span></p>` : `<p class="found">Tìm thấy ${p.items.length} khoản</p>`}${D.length ? `<button type="button" class="dupj" id="dupJ"><span></span>${ic('down')}</button>` : ''}<p class="into">${s ? swatch(s) + E(s.name) : ''}</p>`
     + '<div class="duo2" aria-live="polite" aria-label="Tổng các khoản đang chọn"><div><span>Chi</span><b class="n" id="iC"></b></div><div><span>Thu</span><b class="n" id="iT"></b></div></div>'
     + (p.errs.length ? `<div class="alert">${ic('alert')}<div>${p.errs.map(e => `<p>${E(e)}</p>`).join('')}</div></div>` : '')
     + p.asks.map(askHtml).join('') + missHtml(p)
     + (lost ? `<section class="day wait"><h3><span>Chưa có ngày, chạm từng khoản để chọn</span></h3><div class="group">${lost.map(impRow).join('')}</div></section>` : '')
     + (chk ? `<button type="button" class="hintw" data-next>${ic('alert')}<span>${chk} khoản đọc chưa chắc, chạm để xem</span>${ic('down')}</button>` : '')
     + [...days].map(([d, a]) => { const n = bySuy(a); return `<section class="day"><h3><span>${E(dayName(d))}</span><span class="n">${sum(a, 'chi') ? vnd(sum(a, 'chi')) : sum(a, 'thu') ? '+' + vnd(sum(a, 'thu')) : ''}</span></h3>${n ? `<p class="suy">${n < a.length ? n + ' khoản: ngày' : 'Ngày'} suy từ ảnh trước và sau</p>` : ''}<div class="group">${a.map(impRow).join('')}</div></section>`; }).join('')
-    + pairHtml(p) + (side.length ? `<section class="day"><h3 class="sideh"><span>Có thể không cần lưu</span></h3><div class="group">${side.map(impRow).join('')}</div></section>` : '')
-    + (p.skipped ? `<p class="foot">Bỏ qua ${p.skipped} dòng không phải giao dịch.</p>` : '') + '</div><div class="dock"><button type="button" class="btn wide" id="impSave"></button></div>';
+    + pairHtml(p) + (D.length ? `<section class="day" id="dupS"><div class="duph"><h3 class="sideh">Giống khoản đã ghi</h3><button type="button" class="pill" id="dupA"></button></div><div class="group">${D.map(impRow).join('')}</div></section>` : '') + (side.length ? `<section class="day"><h3 class="sideh"><span>Có thể không cần lưu</span></h3><div class="group">${side.map(impRow).join('')}</div></section>` : '')
+    + (p.skipped ? `<p class="foot">Bỏ qua ${p.skipped} dòng không phải giao dịch.</p>` : '') + '<button type="button" class="btn quiet" data-i="again">Bỏ lần nhập này</button></div><div class="dock"><button type="button" class="btn wide" id="impSave"></button></div>';
 }
 // Làm sạch khoản nhận từ Statement. Khoản không rõ ngày để trống, không bao giờ tự thay bằng hôm nay
 function tidy(list, p, first) {
@@ -723,37 +728,38 @@ function tidy(list, p, first) {
       k: first || x.k === undefined ? p.seq++ : x.k, on: was && !!was.off === off ? was.on : !off, side: x.pair !== undefined && x.pair !== null && x.pair !== '' ? 'pair' : x.dup ? 'dup' : off ? x.type === 'chuyen' || x.kind === 'pay' ? 'pay' : 'bo' : '', cat0: was ? was.cat0 : x.cat, type0: was ? was.type0 : x.type };
   });
 }
-// Ngày vừa được chọn: giờ mới so được với sổ để thấy khoản đã ghi từ trước
-function dupAgain(list) {
-  const used = new Set(imp.items.map(x => x.dup).filter(Boolean));
-  for (const x of list) { if (x.side || !x.date) continue; const t = all.find(t => !used.has(t.id) && t.type === x.type && t.amount === x.amount && t.date === x.date && t.src === x.src); if (t) { used.add(t.id); Object.assign(x, { dup: t.id, side: 'dup', off: true, on: false, why: `Giống khoản ${t.desc} đã có trong sổ` }); } }
+// Câu hỏi trùng sổ (trung-N) được Statement tính lại sau mỗi lần trả lời: thay các câu chưa trả lời bằng bộ mới. Đọc .asks trước tidy vì tidy tạo mảng khác
+const isTrung = a => /^trung-/.test(a.id);
+function take(list, p, first) {
+  const ask = (list.asks || []).map(a => ({ ...a, id: str(a.id) })); p.items = tidy(list, p, first);
+  p.asks = [...p.asks.filter(a => a.done || !isTrung(a)), ...ask.filter(a => askRows(a).length)];
 }
 // mine: những gì người dùng tự sửa trên một khoản, giữ lại khi đổi câu trả lời
 const mark = (x, o) => { Object.assign(x, o); x.mine = { ...x.mine, ...o }; };
 function reply(a, v, quiet) {
   const p = imp, L = askRows(a), ks = new Set(L.map(x => x.k)), isDay = a.kind === 'ngay' && v !== 'bo'; if (isDay && !inSpan(a, v)) return;
   a.snap = p.items.map(x => ({ ...x })); a.v = v; p.log = p.log.filter(x => x !== a); p.log.push(a);
-  // Cụm vừa có ngày phải đứng đúng chỗ theo ngày thì Statement mới ghép được cặp mua rồi hủy; cùng ngày thì khoản hoàn coi như mới hơn khoản mua. Khoản chưa rõ ngày khác vẫn ở cuối
-  const day = x => isDay && ks.has(x.k) ? v : x.date || '', list = isDay ? [...p.items].sort((x, y) => day(y).localeCompare(day(x)) || (x.type === 'thu' ? 0 : 1) - (y.type === 'thu' ? 0 : 1)) : p.items;
-  if (Statement.answer) p.items = tidy(Statement.answer(list, a.id, v), p);
+  a.done = '…'; if (Statement.answer) take(Statement.answer(p.items, a.id, v), p);
   const hit = p.items.filter(x => ks.has(x.k));
-  if (isDay) { hit.forEach(x => Object.assign(x, { date: v, dateBy: 'tay' })); dupAgain(hit); }
+  if (isDay) { hit.forEach(x => Object.assign(x, { date: v, dateBy: 'tay' })); }
   else if (v === 'bo') hit.forEach(x => { if (x.side !== 'pair') Object.assign(x, { off: true, on: false, side: x.side || 'bo' }); });
   const o = (a.opts || []).find(o => o.v === v), name = { giu: 'Hai khoản', gop: 'Một khoản', hoan: 'Hoàn tiền', no: 'Trả nợ thẻ' };
-  a.done = isDay ? `${L.length} khoản: ngày ${dm(v)}` : v === 'bo' ? `Đã bỏ ${L.length} khoản không rõ ngày` : (a.kind === 'chong' && L[0] ? L[0].desc + ': ' : `${a.n || L.length} khoản: `) + (o ? o.label : name[v] || v).toLowerCase();
+  a.done = isDay ? `${L.length} khoản: ngày ${dm(v)}` : v === 'bo' ? `Đã bỏ ${L.length} khoản không rõ ngày` : (isTrung(a) ? `${L.length} khoản giống sổ: ` : a.kind === 'chong' && L[0] ? L[0].desc + ': ' : `${a.n || L.length} khoản: `) + (o ? o.label : name[v] || v).toLowerCase();
   a.free = false; if (quiet) return; drawImp(); const d = document.querySelector(`[data-done="${CSS.escape(a.id)}"]`); if (d) d.focus({ preventScroll: true });
 }
 // Đổi câu trả lời: quay về trước lúc trả lời, rồi làm lại các câu trả lời và chỗ tự sửa sau đó
 function redo(a) {
-  const p = imp, now = p.items, at = p.log.indexOf(a), later = p.log.slice(at + 1).map(x => [x, x.v]), ks = new Set(a.snap.map(x => x.k)); p.log = p.log.slice(0, at);
-  p.items = [...a.snap, ...now.filter(x => !ks.has(x.k))]; a.done = ''; later.forEach(([x]) => x.done = '');
-  later.forEach(([x, v]) => askRows(x).length && reply(x, v, true));
+  const p = imp, now = p.items, at = p.log.indexOf(a), later = p.log.slice(at + 1), ks = new Set(a.snap.map(x => x.k)); p.log = p.log.slice(0, at);
+  [a, ...later].forEach(x => x.done = ''); p.items = [...a.snap, ...now.filter(x => !ks.has(x.k))];
+  if (Statement.answer) take(Statement.answer(p.items, ''), p); else p.asks = p.asks.filter(x => !isTrung(x));
+  // Câu trùng sổ có thể đã khác sau khi đổi: chỉ trả lời lại khi vẫn là đúng câu đó
+  for (const x of later) { const y = p.asks.find(y => y.id === x.id && y.text === x.text && !y.done); if (y && askRows(y).length) reply(y, x.v, true); }
   const mine = new Map(now.filter(x => x.mine).map(x => [x.k, x.mine])); p.items.forEach(x => { if (mine.has(x.k)) mark(x, mine.get(x.k)); }); drawImp();
 }
 // Nút cuối khi còn khoản thiếu ngày: đưa tới câu hỏi, không có câu hỏi thì mở chính khoản đó
 function askDay() {
   const x = imp.items.find(noDay), a = imp.asks.find(a => !a.done && a.kind === 'ngay' && askRows(a).some(noDay)), el = a && $('imp').querySelector(`[data-ask="${CSS.escape(a.id)}"]`);
-  if (el) { el.scrollIntoView({ block: 'start', behavior: smooth() }); el.classList.remove('hey'); void el.offsetWidth; el.classList.add('hey'); } else if (x) openTx({ ...x, id: null, imp: x });
+  if (el) { el.scrollIntoView({ block: 'start', behavior: smooth() }); el.classList.remove('hey'); void el.offsetWidth; el.classList.add('hey'); } else if (x) openTx({ ...x, id: null, row: x });
 }
 const dropImp = p => { if (p && p.urls) { p.urls.forEach(u => u && URL.revokeObjectURL(u)); p.urls = null; } };
 const impProg = () => { const b = $('impL'); if (!b) return; b.textContent = (imp.files.length > 1 ? `${imp.pics ? 'Ảnh' : 'Tệp'} ${Math.min(imp.i + 1, imp.files.length)}/${imp.files.length}: ` : '') + (imp.label || 'Đang mở…'); $('imp').querySelector('.track i').style.width = imp.p * 100 + '%'; };
@@ -767,7 +773,7 @@ async function runImp(files, pics) {
       const f = files[p.i]; let pw, tried = false;
       for (; ;) try {
         const r = await Promise.race([Statement.read(f, { password: pw, signal: ac.signal, today: today(), pick: p.i, onProgress: (q, l) => { if (imp !== p || ac.signal.aborted) return; p.p = (p.i + Math.max(0, Math.min(1, q || 0))) / files.length; p.label = l; impProg(); } }), halt]);
-        if (r.meta && r.meta.file) r.meta.file.name = f.name + TAG.repeat(p.i); p.res.push(r); break;
+        p.res.push(r); break;
       } catch (e) {
         const c = e && e.code; if (c === 'abort' || ac.signal.aborted) throw { code: 'abort' };
         if (c === 'password') {
@@ -782,8 +788,8 @@ async function runImp(files, pics) {
     const m = p.res.length ? Statement.merge(p.res) : null, rows = m ? m.rows : [], M = m && m.meta || {};
     if (!rows.length) { if (m && !p.errs.length) p.errs.push('Không thấy giao dịch nào. Chụp rõ phần có ngày và số tiền rồi thử lại.'); p.step = 'pick'; p.fixed = !!p.src; return drawImp(); }
     p.skipped = (m.skipped || []).length;
-    Object.assign(p, { items: [], seq: 0, pairs: false, log: [], asks: (M.ask || []).map(a => ({ ...a, id: str(a.id) })), miss: (M.miss || []).map(x => ({ ...x })), anh: M.anh || [], names: files.map((f, i) => f.name + TAG.repeat(i)), urls: pics ? files.map(f => URL.createObjectURL(f)) : null });
-    p.items = tidy(Statement.toItems(rows, { srcId: p.src, rules, existing: all, today: today() }), p, true);
+    Object.assign(p, { items: [], seq: 0, pairs: false, log: [], asks: (M.ask || []).map(a => ({ ...a, id: str(a.id) })), miss: (M.miss || []).map(x => ({ ...x })), anh: M.anh || [], urls: pics ? files.map(f => URL.createObjectURL(f)) : null });
+    take(Statement.toItems(rows, { srcId: p.src, rules, existing: [...all, ...pairOld()], today: today() }), p, true);
     p.total = p.items.length; p.asks = p.asks.filter(a => askRows(a).length);
     p.step = 'review'; p.res = p.files = null; drawImp(false);
   } catch (e) { if (imp !== p) return; p.step = 'pick'; p.errs = e && e.code === 'abort' ? [] : ['Có lỗi khi đọc, bạn thử lại nhé.']; p.fixed = !!p.src; drawImp(); }
@@ -797,8 +803,10 @@ $('imp').onclick = e => {
   if (s) { imp.src = s.dataset.isrc; return drawImp(); }
   if (c) { const x = it(c.dataset.ck); mark(x, { on: !x.on }); c.setAttribute('aria-checked', String(x.on)); c.parentNode.classList.toggle('no', !x.on); return impCount(); }
   if (k) { pickK = it(k.dataset.icat); $('cGrid').innerHTML = catGrid(pickK.type, pickK.cat); return show($('dC'), 'hC'); }
-  if (ed) { const x = it(ed.dataset.iedit); return openTx({ ...x, id: null, imp: x }); }
+  if (ed) { const x = it(ed.dataset.iedit); return openTx({ ...x, id: null, row: x }); }
   if (q('#impSave')) return saveImp();
+  if (q('#dupJ')) return $('dupS').scrollIntoView({ block: 'start', behavior: smooth() });
+  if (q('#dupA')) { const D = dupsOf(imp), on = D.some(x => !x.on); D.forEach(x => mark(x, { on })); return drawImp(); }
   if (at('zoom')) { $('bigP').src = shotOf(+at('zoom').dataset.zoom); $('hP').textContent = 'Ảnh ' + (+at('zoom').dataset.zoom + 1); return show($('dP'), 'hP'); }
   if (A && at('ans')) return reply(A, at('ans').dataset.ans);
   if (A && at('free-day')) { A.free = true; return drawImp(); }
@@ -808,28 +816,49 @@ $('imp').onclick = e => {
   if (at('redo')) return redo(imp.asks.find(a => a.id === at('redo').dataset.redo));
   if (at('pairs')) { imp.pairs = !imp.pairs; return drawImp(); }
   if (at('ckp') || at('pall')) { const id = at('ckp') && at('ckp').dataset.ckp, L = imp.items.filter(x => x.side === 'pair' && (!id || String(x.pair) === id)), on = id ? !L[0].on : !!at('pall').dataset.pall; L.forEach(x => mark(x, { on })); return drawImp(); }
-  if (at('miss')) { const m = imp.miss[+at('miss').dataset.miss], x = { type: 'chi', amount: 0, desc: '', cat: VN.OTHER.chi, date: '', src: imp.src, to: '', cand: [], said: '', ask: [], anh: m.anh, side: '', cat0: VN.OTHER.chi, type0: 'chi', miss: m }; return openTx({ ...x, id: null, imp: x, shot: shotOf(m.anh) }, 'Nhìn ảnh rồi điền khoản còn thiếu.'); }
+  if (at('miss')) { const m = imp.miss[+at('miss').dataset.miss], x = { type: 'chi', amount: 0, desc: '', cat: VN.OTHER.chi, date: '', src: imp.src, to: '', cand: [], said: '', ask: [], anh: m.anh, side: '', cat0: VN.OTHER.chi, type0: 'chi', miss: m }; return openTx({ ...x, id: null, row: x, shot: shotOf(m.anh) }, 'Nhìn ảnh rồi điền khoản còn thiếu.'); }
   if (at('nomiss')) { imp.miss[+at('nomiss').dataset.nomiss].done = true; return drawImp(); }
-  if (at('next')) { const x = imp.items.find(flagged), el = x && $('imp').querySelector(`[data-row="${x.k}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: smooth() }); openTx({ ...x, id: null, imp: x }); } return; }
-  if (a) ({ other: () => { imp.fixed = false; drawImp(); }, new: () => openS(null, id => { imp.src = id; imp.fixed = true; drawImp(); }), pics: () => $('impP').click(), file: () => { $('impF').accept = (window.Statement && Statement.accept) || ''; $('impF').click(); }, stop: () => imp.ac.abort(), skip: () => imp.answer && imp.answer('') })[a.dataset.i]();
+  if (at('next')) { const x = imp.items.find(flagged), el = x && $('imp').querySelector(`[data-row="${x.k}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: smooth() }); openTx({ ...x, id: null, row: x }); } return; }
+  if (a) ({ other: () => { imp.fixed = false; drawImp(); }, new: () => openS(null, id => { imp.src = id; imp.fixed = true; drawImp(); }), pics: () => $('impP').click(), file: () => { $('impF').accept = (window.Statement && Statement.accept) || ''; $('impF').click(); }, stop: () => imp.ac.abort(), again: () => { imp.next = imp.src; drawImp(); }, keep: () => { imp.next = ''; drawImp(); }, drop: () => { newImp(imp.next); drawImp(); }, skip: () => imp.answer && imp.answer('') })[a.dataset.i]();
 };
 // Ngày gõ ở thẻ hỏi chỉ là nháp cho tới khi chạm "Dùng ngày"
 $('imp').addEventListener('change', e => { if (!e.target.matches('[data-day]')) return; const g = e.target.closest('[data-ask]'), a = imp.asks.find(a => a.id === g.dataset.ask), v = a.val = realDate(e.target.value) ? e.target.value : '', ok = !!v && inSpan(a, v), b = g.querySelector('[data-use]'); b.disabled = !ok; b.textContent = v ? 'Dùng ngày ' + dm(v) : 'Chưa chọn ngày'; g.querySelector('.err').hidden = !v || ok; });
 $('dP').addEventListener('close', () => $('bigP').removeAttribute('src'));
 // Đổi danh mục một nơi bán thì các khoản cùng tên trong lần nhập này đổi theo
 $('cGrid').onclick = e => { const b = e.target.closest('[data-c]'); if (!b || !pickK) return; const n = imp.items.filter(x => x.type === pickK.type && x.desc === pickK.desc && !mark(x, { cat: b.dataset.c })).length; $('dC').close(); drawImp(); if (n > 1) toast(`Đã đổi ${n} khoản ${pickK.desc} sang ${b.dataset.c}`); };
+// Cặp mua rồi hủy không vào sổ, nhưng phải nhớ để lần nhập sau không coi một nửa là khoản mới.
+// Khóa riêng sothuchi.pair: [[ngày, tiền, loại, tên, nguồn], …]. Hỏng hay hết chỗ thì coi như không có, không cản việc lưu.
+const PAIRS = 400, okPair = e => Array.isArray(e) && realDate(e[0]) && Number.isSafeInteger(e[1]) && e[1] > 0 && (e[2] === 'chi' || e[2] === 'thu') && typeof e[3] === 'string' && typeof e[4] === 'string';
+function pairRead() { try { const a = JSON.parse(localStorage.getItem(PRE + 'pair') || '[]'); return Array.isArray(a) ? a.filter(okPair).map(e => [e[0], e[1], e[2], e[3].slice(0, 200), e[4].slice(0, 100)]) : []; } catch (e) { return []; } }
+function pairWrite(a) { try { a.length ? localStorage.setItem(PRE + 'pair', JSON.stringify(a.slice(-PAIRS))) : localStorage.removeItem(PRE + 'pair'); return true; } catch (e) { return false; } }
+const pairOld = () => pairRead().map(([date, amount, type, desc, src], i) => ({ id: 'de-rieng-' + i, date, amount, type, desc, src, to: '', said: '', imp: true }));
+// Những dòng chưa có trong a, tính cả số lần lặp
+function pairNew(a, list) { const n = new Map(); a.forEach(e => { const k = JSON.stringify(e); n.set(k, (n.get(k) || 0) + 1); }); return list.filter(e => { const k = JSON.stringify(e), c = n.get(k) || 0; if (c) n.set(k, c - 1); return !c; }); }
+function pairAdd(list, all) { const a = pairRead(), add = all ? list : pairNew(a, list.filter(okPair)); return add.length && pairWrite([...a, ...add]) ? add : []; }
+function pairDrop(list) { if (!list.length) return; const a = pairRead(); for (const e of list) { const k = JSON.stringify(e), i = a.findLastIndex(x => JSON.stringify(x) === k); if (i >= 0) a.splice(i, 1); } pairWrite(a); }
+// Các cặp để riêng trong lần nhập này mà sổ và phần đã nhớ chưa có đủ CẢ HAI nửa. Khoản cũ đã khớp với dòng khác thì không tính lại
+function pairsApart(p) {
+  const used = new Set(p.items.map(x => x.dup).filter(Boolean)), left = new Map(), key = (d, a, t, s) => [d, a, t, s].join('|'), P = new Map(), out = [];
+  for (const x of [...all, ...pairOld()]) if (!used.has(x.id)) { const k = key(x.date, x.amount, x.type, x.src); left.set(k, (left.get(k) || 0) + 1); }
+  p.items.forEach(x => { if (x.side === 'pair' && !x.on && realDate(x.date)) P.has(x.pair) ? P.get(x.pair).push(x) : P.set(x.pair, [x]); });
+  for (const c of P.values()) { const ks = c.map(x => key(x.date, x.amount, x.type, x.src)); if (ks.every(k => left.get(k) > 0)) ks.forEach(k => left.set(k, left.get(k) - 1)); else c.forEach(x => out.push([x.date, x.amount, x.type, x.desc, x.src])); }
+  return out.filter(okPair);
+}
+const backLot = (ch, lot) => () => { try { if (ch.length) revert(ch); pairDrop(lot); } catch (e) { fail(e); } };
 function saveImp() {
-  const p = imp, pick = p.items.filter(x => x.on); if (!pick.length || p.step !== 'review') return; if (pick.some(noDay)) return askDay();
+  const p = imp, pick = p.items.filter(x => x.on), apart = pairsApart(p); if (p.step !== 'review') return;
+  if (!pick.length) { const lot = pairAdd(apart, true); dropImp(p); imp = null; $('dI').close(); return toast('Không có khoản mới. Đã nhớ các cặp mua rồi hủy', lot.length ? backLot([], lot) : null); }
+  if (pick.some(noDay)) return askDay();
   const at = Date.now(), ids = pick.map(uid), learn = new Map(); pick.forEach(x => { const r = learned({ type: x.type0, cat: x.cat0 }, x); if (r) learn.set(r.id, r.d); });
   try {
-    const ch = commit(m => { pick.forEach((x, i) => { if (!realDate(x.date)) throw { code: 'ngay' }; put(m, 'tx', ids[i], body({ ...x, xem: x.check ? 1 : 0, at: at - i })); }); learn.forEach((d, id) => put(m, 'rule', id, d)); }); last = ch;
-    const n = pick.filter(x => x.check).length; dropImp(p); imp = null; $('dI').close(); flt = { ...FREE }; $('q').value = '';
+    const ch = commit(m => { pick.forEach((x, i) => { if (!realDate(x.date)) throw { code: 'ngay' }; put(m, 'tx', ids[i], body({ ...x, xem: x.check ? 1 : 0, imp: 1, at: at - i })); }); learn.forEach((d, id) => put(m, 'rule', id, d)); }), lot = pairAdd(apart, true); last = ch;
+    const n = pick.filter(x => x.check).length, skip = dupsOf(p).filter(x => !x.on).length; dropImp(p); imp = null; $('dI').close(); flt = { ...FREE }; $('q').value = '';
     const ms = months(pick); if (!ms.includes(ym)) { ym = [...ms].sort().pop(); pull(); } cardId = p.src; go('card', true);
-    toast(`Đã lưu ${pick.length} khoản${n ? `, ${n} khoản cần xem lại` : ''}`, back(ch));
+    toast(`Đã lưu ${pick.length} khoản${skip ? `, bỏ qua ${skip} khoản giống khoản đã ghi` : ''}${n ? `, ${n} khoản cần xem lại` : ''}`, backLot(ch, lot));
   } catch (e) { fail(e); }
 }
 $('dI').addEventListener('close', () => {
-  if ($('dI').open) return; const p = imp;
+  if ($('dI').open) return; const p = imp; if (p) p.next = '';
   if (p && p.ac && (p.step === 'run' || p.step === 'pass')) { p.ac.abort(); dropImp(p); imp = null; }
   else if (p && p.step === 'review') toast(`Còn ${p.items.filter(x => x.on).length} khoản chưa lưu`, () => openI(''), 'Mở lại');
   pump();
@@ -854,7 +883,7 @@ $('csvAll').onclick = () => csv(all, 'thu-chi-tat-ca-' + today() + '.csv');
 function bkText() { let t = 0; try { t = +localStorage.getItem(PRE + 'bk'); } catch (e) { } $('bkNote').textContent = (t ? 'Gần nhất: ' + new Date(t).toLocaleDateString('vi-VN') : 'Chưa có bản sao nào'); }
 $('bk').onclick = async () => {
   try { mem = read(); } catch (e) { }
-  if (!await give('so-thu-chi-' + today() + '.json', 'application/json', JSON.stringify({ v: 2, tx: [...mem.tx], src: [...mem.src], rule: [...mem.rule], del: [...mem.del] }))) return;
+  if (!await give('so-thu-chi-' + today() + '.json', 'application/json', JSON.stringify({ v: 2, tx: [...mem.tx], src: [...mem.src], rule: [...mem.rule], del: [...mem.del], pair: pairRead() }))) return;
   try { localStorage.setItem(PRE + 'bk', Date.now()); } catch (e) { toast('Đã lưu bản sao, nhưng máy hết chỗ nên không ghi được ngày sao lưu.'); } bkText();
 };
 // Kiểm một mục trong bản sao: đúng kiểu thì trả về bản sạch, không thì null
@@ -897,7 +926,7 @@ function merge(m, d) {
   const to = i => same.get(i) || i, fix = x => ({ ...x, src: to(x.src), to: to(x.to), cand: [...new Set((Array.isArray(x.cand) ? x.cand : []).map(to))] });
   if (same.size) for (const [id, x] of [...m.tx]) if (same.has(x.src) || same.has(x.to)) m.tx.set(id, fix(x));
   each('tx', (id, x) => take('tx')(id, fix(x))); each('rule', take('rule'));
-  return n;
+  n.to = to; return n;
 }
 $('rs').onclick = () => $('rsF').click();
 $('rsF').onchange = async e => {
@@ -905,9 +934,9 @@ $('rsF').onchange = async e => {
   let d = null; try { d = JSON.parse(await f.text()); } catch (e) { }
   if (!d || typeof d !== 'object' || !['tx', 'src', 'rule'].some(k => Array.isArray(d[k]))) return toast('Tệp này không phải bản sao của sổ thu chi.');
   try {
-    let n; const ch = commit(m => { n = merge(m, d); });
+    let n; const ch = commit(m => { n = merge(m, d); }), lot = pairAdd((Array.isArray(d.pair) ? d.pair : []).filter(okPair).map(e => [e[0], e[1], e[2], e[3].slice(0, 200), n.to(e[4])]));
     const say = [[n.add, 'thêm'], [n.up, 'cập nhật'], [n.del, 'xóa'], [n.keep, 'giữ bản đang có'], [n.gone, 'đã xóa trước đó nên không thêm lại'], [n.bad, 'bỏ qua vì hỏng']].filter(x => x[0]).map(([a, b]) => b + ' ' + a + ' mục').join(', ').replace(/đã xóa trước đó nên không thêm lại (\d+) mục/, 'không thêm lại $1 mục đã xóa').replace(/bỏ qua vì hỏng (\d+) mục/, 'bỏ qua $1 mục hỏng');
-    toast((ch.length ? 'Đã nạp bản sao: ' : 'Không có gì mới để nạp: ') + (say || 'tệp trống') + '.', ch.length ? back(ch, true) : null);
+    toast((ch.length ? 'Đã nạp bản sao: ' : 'Không có gì mới để nạp: ') + (say || 'tệp trống') + '.', ch.length ? () => { try { revert(ch, true); pairDrop(lot); } catch (e) { fail(e); } } : null);
   } catch (e) { fail(e); }
 };
 

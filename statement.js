@@ -271,7 +271,7 @@
     });
     // đánh dấu dòng tổng hợp; nhãn và số có thể nằm ở hai dòng liền nhau
     info.forEach((x, i) => {
-      const payish = PAY.test(x.t) || BACK.test(x.t);
+      const payish = (PAY.test(x.t) || BACK.test(x.t)) && !/(so du|han muc|kha dung|balance)[^\d]{0,12}\d/.test(x.t);
       if (isHeader(x.t) && !x.v.length || CHROME.test(x.t.trim()) && !x.v.length) x.noise = true;
       else if (SUM.test(x.t) && !payish) { x.noise = true; const n = info[i + 1], p = info[i - 1], only = q => q && (q.v.length || q.ts.length) && !q.name && !q.ds.length && !q.time;
         if (!x.v.length) { if (only(n)) n.noise = true; else if (only(p) && !p.v.some(t => t.sign) && !info.slice(Math.max(0, i - 3), i - 1).some(q => q.name && !q.noise)) p.noise = true; } }
@@ -317,9 +317,9 @@
       if (x.name && desc === x.name && x.l.cells) { let p = x.l; for (const i of mine.filter(i => i > a)) { const q = info[i], z = q.l.cells && q.l.cells[0]; if (!z || !q.name || q.ds.length || q.time || q.f.length || Math.abs(z.x - x.l.cells[0].x) > z.h * .7 || q.l.y - p.y > Math.max(p.h, z.h) * 2 || x.l.cells[0].x2 < right * .5 || DULL.test(strip(q.name))) break; desc += ' ' + q.name; p = q.l; } }
       if (x.l.amt && x.l.amt.bad) { extra && extra.miss.push({ i: a, y: Math.round(x.l.y), desc, edge: x.l.amt.edge || '', page: x.l.amt.page }); continue; }
       const fx = [...x.f, ...mine.flatMap(i => info[i].f)], ts = [...x.v.map(t => ({ ...t, cur: t.cur || 'VND' })), ...fx];
-      out.push({ i: a, raw: text, desc, ts, D: Dt, time: x.time || (mine.map(i => info[i].time).find(Boolean) || ''), conf: x.conf, note, tag: T, wait: WAIT.test(T) });
+      out.push({ i: a, rel: Dt.date && dd ? dd.rel : undefined, raw: text, desc, ts, D: Dt, time: x.time || (mine.map(i => info[i].time).find(Boolean) || ''), conf: x.conf, note, tag: T, wait: WAIT.test(T) });
     }
-    if (extra) extra.heads = [...head].filter(i => !info[i].noise || info[i].ds.length).map(i => { const d = info[i].l.badDay ? '' : fix(info[i].ds[0], c).date; return { i, d: d > c.today ? '' : d }; });
+    if (extra) extra.heads = [...head].filter(i => !info[i].noise || info[i].ds.length).map(i => { const d = info[i].l.badDay ? '' : fix(info[i].ds[0], c).date; return { i, d: d > c.today ? '' : d, rel: info[i].ds[0] && info[i].ds[0].rel }; });
     return out;
   }
 
@@ -336,7 +336,7 @@
       if (letters(desc) < 2 && !ocr) { skipped.push({ raw, why: 'Không có diễn giải' }); continue; }
       const amount = Math.round(p.pick.v), low = x.conf < 55 && ocr, tiny = amount < 1000;
       const sure = (x.D.sure || !x.D.date) && p.sure && !p.pick.odd && !p.pick.note && !low && !tiny && letters(desc) >= 2 && !x.wait;
-      list.push({ date: x.D.date, dateBy: x.D.date ? 'doc' : 'thieu', amount, dir: 'out', desc: desc || raw.slice(0, 60), raw, sure, fx: p.fx, time: x.time || '', i: x.i, green: !!p.pick.green, sign: p.pick.sign, cr: p.pick.cr, side: p.side,
+      list.push({ ...(x.rel === undefined ? {} : { rel: x.rel }), date: x.D.date, dateBy: x.D.date ? 'doc' : 'thieu', amount, dir: 'out', desc: desc || raw.slice(0, 60), raw, sure, fx: p.fx, time: x.time || '', i: x.i, green: !!p.pick.green, sign: p.pick.sign, cr: p.pick.cr, side: p.side,
         note: x.note || p.note || p.pick.note || (x.D.date && !x.D.sure ? 'Ngày nằm ngoài kỳ, kiểm tra lại' : p.pick.odd || low ? 'Số tiền đọc từ ảnh chưa rõ' : tiny ? 'Số tiền rất nhỏ, kiểm tra lại' : x.wait ? 'Đang chờ ghi nhận, số tiền có thể đổi' : letters(desc) < 2 ? 'Không đọc được tên' : '') });
     }
     const was = list.map(e => [e.sure, e.note]); direct(list);
@@ -355,7 +355,7 @@
     const extra = { miss: [], heads: [] }, grid = T && T >= N * .5 && !lines.some(l => l.amt), tx = grid ? table(lines, c, skipped, ocr) : screen(lines, c, skipped, ocr, extra);
     const rows = finish(tx, Object.assign(m, { today }), skipped, ocr);
     // seq: ngày, khoản và ô không đọc được, từ trên xuống
-    const seq = ocr ? [...rows.map((r, k) => ({ i: r._.i ?? k, r: k })), ...extra.heads.map(h => ({ i: h.i, d: h.d })), ...extra.miss.map(q => ({ i: q.i, miss: q }))].sort((a, b) => a.i - b.i).map(({ i, ...e }) => e) : rows.map((_, k) => ({ r: k }));
+    const seq = ocr ? [...rows.map((r, k) => ({ i: r._.i ?? k, r: k })), ...extra.heads.map(h => ({ i: h.i, d: h.d, ...(h.rel === undefined ? {} : { rel: h.rel }) })), ...extra.miss.map(q => ({ i: q.i, miss: q }))].sort((a, b) => a.i - b.i).map(({ i, ...e }) => e) : rows.map((_, k) => ({ r: k }));
     return { rows, skipped: skipped.slice(0, 80), seq, meta: { kind: o.kind || 'pdf', bank: m.bank, from: m.from, to: m.to, total: m.total, grid } };
   }
 
@@ -495,14 +495,16 @@
     return -1;
   }
   // Khoảng ngày [lo, hi] của từng khoản không ngày theo một thứ tự ảnh. Một ngày chỉ có một tiêu đề, nên tiêu đề phía sau là chặn KHÔNG gồm.
+  const isRel = e => e.h ? !!e.rel : !!e.row && e.row.rel !== undefined;
   function bounds(ps, o, D, today) {
-    const f = o.flatMap(i => ps[i].seq.filter(e => !e.miss)), out = new Map(); let t = '', bad = false, after = []; let n = { d: '', h: false }; // chặn phía dưới, quét ngược
-    for (let i = f.length - 1; i >= 0; i--) { after[i] = n; const d = dOf(f[i]); if (d) n = { d, h: !!f[i].h }; }
+    const f = o.flatMap(i => ps[i].seq.filter(e => !e.miss)), out = new Map(); let t = '', tr = false, bad = false, after = []; let n = { d: '', h: false }; // chặn phía dưới, quét ngược
+    for (let i = f.length - 1; i >= 0; i--) { after[i] = n; const d = dOf(f[i]); if (d) n = { d, h: !!f[i].h, rel: isRel(f[i]) }; }
     f.forEach((e, i) => {
-      const d = dOf(e); if (e.h && !d) { bad = true; return; } if (d) { t = d; bad = false; return; } if (!e.row) return;
+      const d = dOf(e); if (e.h && !d) { bad = true; return; } if (d) { t = d; tr = isRel(e); bad = false; return; } if (!e.row) return;
       const S = after[i]; let lo, hi; if (D < 0) { hi = t ? iso(num(t) - (bad ? 1 : 0)) : today; lo = S.d ? iso(num(S.d) + (S.h ? 1 : 0)) : ''; } else { lo = t ? iso(num(t) + (bad ? 1 : 0)) : ''; hi = S.d ? iso(num(S.d) - (S.h ? 1 : 0)) : today; }
+      const rel = t && tr || S.d && S.rel; if (rel) { if (S.d && S.rel && D < 0 || t && tr && D > 0) lo = ''; } // chặn tính theo "Hôm nay" có thể lùi lại
       if (hi > today) hi = today; if (lo && lo > hi) { lo = ''; hi = today; out.set(e.row, { lo, hi, go: '', bad: true, S: '' }); return; }
-      out.set(e.row, { lo, hi, go: t && !bad && t <= hi && (!lo || t >= lo) ? t : '', bad, S: S.d, sh: S.h });
+      out.set(e.row, { lo, hi, go: t && !bad && t <= hi && (!lo || t >= lo) ? t : '', bad, rel, S: S.d, sh: S.h });
     });
     return out;
   }
@@ -522,7 +524,7 @@
     const set = new Set(g.res.map(o => o.join())), h = cand.find(o => set.has(o.join())); return { main: h || g.res[0], all: h ? [h, ...g.res] : g.res, strong: false, hint: !!h };
   }
   function mergeImages(list, today) {
-    const ps = list.map((r, n) => { const rows = r.rows.map(x => ({ ...x, dateBy: x.dateBy || (x.date ? 'doc' : 'thieu') })), f = r.meta.file || {}; return { name: f.name || '', mod: f.mod, pick: f.pick ?? n, clock: r.meta.clock || '', seq: (r.seq || rows.map((_, k) => ({ r: k }))).map(e => e.miss ? { miss: e.miss } : e.r !== undefined ? { row: rows[e.r] } : { h: true, d: e.d || '' }) }; });
+    const ps = list.map((r, n) => { const rows = r.rows.map(x => ({ ...x, dateBy: x.dateBy || (x.date ? 'doc' : 'thieu') })), f = r.meta.file || {}; return { name: f.name || '', mod: f.mod, pick: f.pick ?? n, clock: r.meta.clock || '', seq: (r.seq || rows.map((_, k) => ({ r: k }))).map(e => e.miss ? { miss: e.miss } : e.r !== undefined ? { row: rows[e.r] } : { h: true, d: e.d || '', rel: e.rel !== undefined }) }; });
     // chiều tiền: số đông của cả lô, không phải của từng ảnh
     const raw = ps.flatMap(rowsOf).filter(x => x._); if (raw.length) { const L = raw.map(x => ({ ...x._, desc: x.desc, row: x })); direct(L); L.forEach(e => { e.row.dir = e.dir; e.row.sure = e.sure; if (e.note) e.row.why = e.note; else delete e.row.why; delete e.row._; }); }
     const D = trend(ps) || -1;
@@ -538,10 +540,11 @@
     for (const row of o.flatMap(i => rowsOf(Q[i]))) {
       if (row.date) { row.dateBy = row.dateBy === 'suy' ? 'suy' : 'doc'; row.lo = row.hi = row.date; continue; }
       let lo = '', hi = today, k0 = { go: '', bad: true, S: '' };
-      if (ks) { k0 = ks[0].get(row); lo = k0.lo; hi = k0.hi; let bad = k0.bad; for (const k of ks) { const b = k.get(row); lo = !lo || !b.lo ? '' : b.lo < lo ? b.lo : lo; if (b.hi > hi) hi = b.hi; bad = bad || b.bad; } k0 = { ...k0, bad }; }
-      const by = !ks || k0.bad ? 'thieu' : lo && lo === hi && (!ord.strong || nDated > 1) ? 'suy' : k0.go && (ord.hint || ks.length === 1) ? 'doan' : 'thieu';
+      if (ks) { k0 = ks[0].get(row); lo = k0.lo; hi = k0.hi; let bad = k0.bad, rel = k0.rel; for (const k of ks) { const b = k.get(row); lo = !lo || !b.lo ? '' : b.lo < lo ? b.lo : lo; if (b.hi > hi) hi = b.hi; bad = bad || b.bad; rel = rel || b.rel; } k0 = { ...k0, bad, rel }; }
+      const by = !ks || k0.bad ? 'thieu' : lo && lo === hi && !k0.rel && (!ord.strong || nDated > 1) ? 'suy' : k0.go && (ord.hint || ks.length === 1) ? 'doan' : 'thieu';
       Object.assign(row, { dateBy: by, date: by === 'suy' ? hi : by === 'doan' ? k0.go : '', lo, hi }); info.set(row, k0);
     }
+    for (const p of Q) p.seq.forEach((e, i) => { if (e.row && e.row.date && p.seq.slice(0, i).some(q => q.h && q.d === e.row.date) && p.seq.slice(i).some(q => q.h && q.d !== e.row.date) && !p.seq.some(q => q.miss)) e.row.full = true; });
     // chồng yếu: một dòng giống nhau ở hai mép. So cân bằng mua / hoàn; không quyết được thì giữ cả hai và hỏi
     const id = x => key(x.desc) + '|' + x.amount; const total = x => o.flatMap(i => rowsOf(Q[i])).reduce((t, y) => id(y) === id(x) ? t + (y.dir === 'in' ? 1 : -1) : t, 0);
     for (let q = 1; q < o.length; q++) {
@@ -554,7 +557,7 @@
       p.seq.forEach((e, j) => { if (!e.miss) return; const m = e.miss, nb = m.edge === 'duoi' ? ps[pos[at + 1]] : m.edge === 'tren' ? ps[pos[at - 1]] : null, side = nb && (m.edge === 'duoi' ? rowsOf(nb)[0] : rowsOf(nb).slice(-1)[0]), pair = nb && (m.edge === 'duoi' ? laps[o[at]][o[at + 1]] : laps[o[at - 1]][o[at]]);
         if (nb && (pair.strong || side && letters(m.desc) > 2 && alike(m.desc, side.desc))) return; // dòng bị cắt ở mép đã có đủ ở ảnh kề
         const back = p.seq.slice(0, j).reverse().find(e => e.row || e.h), next = p.seq.slice(j + 1).find(e => e.row || e.h); miss.push({ anh: at, y: m.y, desc: m.desc, edge: m.edge, truoc: title(back), sau: title(next) }); }); });
-    return { rows: pos.flatMap(i => rowsOf(ps[i])), src: anh, info, asks, miss, one: ps.length === 1, D, linked: !!(ord.strong || ord.hint), anh: anh.map((i, at) => ({ name: ps[i].name, dem: dem[i].rows + miss.filter(m => m.anh === at).length, doc: dem[i].rows })), meta: {} };
+    return { rows: pos.flatMap(i => rowsOf(ps[i])), src: anh, info, asks, miss, one: ps.length === 1, D, linked: !!(ord.strong || ord.hint), anh: anh.map((i, at) => ({ name: ps[i].name, pick: (list[i].meta.file || {}).pick, dem: dem[i].rows + miss.filter(m => m.anh === at).length, doc: dem[i].rows })), meta: {} };
   }
   // Câu hỏi cho chủ app: gom các khoản liền nhau có cùng khả năng vào một câu
   function questions(rows, g) {
@@ -567,6 +570,10 @@
       const why = x.lo && x.hi && x.lo === x.hi ? ` Có thể là ${dm(x.lo)}.` : x.lo && i.S && i.sh && x.lo === iso(num(i.S) + 1) ? ` Chúng nằm trên dòng ${dm(i.S)} nên phải sau ${dm(i.S)}.` : x.lo ? ` Trong khoảng ${dm(x.lo)} đến ${dm(x.hi)}.` : '';
       return { id: q.id, kind: 'ngay', n, anh: x.anh ?? 0, text: `${plural(n)}${where} không có dòng ngày.${why} Là ngày nào?`, goi: '', lo: x.lo || '', hi: x.hi || '', opts: [{ v: 'bo', label: `Bỏ ${plural(n)} này` }] }; });
     for (const a of g ? g.asks : []) { const n = rows.filter(r => (r.ask || []).includes(a.id)).length, at = i => g.pos(i) + 1; if (n) asks.push({ id: a.id, kind: 'chong', n, anh: g.pos(a.B), text: `Cuối ảnh ${at(a.A)} và đầu ảnh ${at(a.B)} cùng có ${nameOf(a.x.desc).name} ${a.x.dir === 'in' ? '+' : '-'}${a.x.amount.toLocaleString('vi-VN')}. Là một hay hai khoản?`, goi: 'giu', lo: '', hi: '', opts: [{ v: 'giu', label: 'Hai khoản' }, { v: 'gop', label: 'Một khoản' }] }); }
+    const rel = rows.filter(x => x.rel !== undefined && x.date); if (rel.length) { // một câu cho cả lô; các khoản "Hôm qua" dời theo
+      const m = Math.min(...rel.map(x => x.rel)), L = rel.filter(x => x.rel === m), word = ['Hôm nay', 'Hôm qua', 'Hôm kia'][m], d = L[0].date; rel.forEach(x => { x.doi = 'ngay-chup'; }); L.forEach(x => (x.ask = x.ask || []).push('ngay-chup'));
+      asks.unshift({ id: 'ngay-chup', kind: 'ngay', n: L.length, anh: L[0].anh ?? 0, text: `Ảnh ghi “${word}”, đúng là ${dm(d)} nếu ảnh chụp hôm nay. Ảnh chụp hôm trước thì chọn lại ngày của nhóm này, các khoản khác ghi theo “Hôm nay”, “Hôm qua” sẽ dời theo. Ngày nào?`, goi: d, lo: '', hi: d, opts: [{ v: d, label: `Đúng, ${dm(d)}` }] });
+    }
     const by = {}; rows.forEach(x => { if (x.dir === 'in' && vague(x.desc)) (by[key(x.desc)] = by[key(x.desc)] || []).push(x); });
     Object.values(by).forEach((l, i) => { const id = `mo-${i + 1}`; l.forEach(x => (x.ask = x.ask || []).push(id)); asks.push({ id, kind: 'mo', n: l.length, anh: l[0].anh ?? 0, text: `Ngân hàng ghi chung “${l[0].desc}”. ${l.length > 1 ? plural(l.length) : 'Khoản'} này là gì?`, goi: isDebt(l[0], rows) ? 'no' : 'hoan', lo: '', hi: '', opts: [{ v: 'hoan', label: 'Hoàn tiền' }, { v: 'no', label: 'Tôi trả nợ thẻ' }] }); });
     return asks;
@@ -672,7 +679,7 @@
   function toItems(rows, o) {
     o = o || {}; const src = o.srcId || '', rules = o.rules || [], existing = o.existing || [];
     const items = (rows || []).map(r => {
-      const t = strip(r.desc), all = strip(r.raw || r.desc), by = r.dateBy || (r.date ? 'doc' : 'thieu'), it = { type: 'chi', amount: r.amount, desc: '', cat: '', date: r.date, src, to: '', cand: [], said: r.desc, dup: '', off: false, check: !r.sure, why: r.why || (r.sure ? '' : 'Đọc chưa chắc, kiểm tra lại'), dateBy: by, lo: r.lo || '', hi: r.hi || '', anh: r.anh, ask: [...(r.ask || [])], pair: '', kind: '' };
+      const t = strip(r.desc), all = strip(r.raw || r.desc), by = r.dateBy || (r.date ? 'doc' : 'thieu'), it = { type: 'chi', amount: r.amount, desc: '', cat: '', date: r.date, src, to: '', cand: [], said: r.desc, dup: '', off: false, check: !r.sure, why: r.why || (r.sure ? '' : 'Đọc chưa chắc, kiểm tra lại'), dateBy: by, lo: r.lo || '', hi: r.hi || '', anh: r.anh, ask: [...(r.ask || [])], pair: '', kind: '', doi: r.doi || '', full: !!r.full };
       const mark = w => { it.check = true; it.why = it.why ? it.why + '. ' + w : w; };
       if (r.dir === 'in') {
         const refund = () => { const n = nameOf(r.desc.replace(/(giao dịch |gd )?(hoàn tiền|hoàn phí|hoan tien|hoan phi|refund|reversal|cash ?back)/gi, ' ').trim() || r.desc, []); it.name = n.name; Object.assign(it, { type: 'thu', cat: 'Hoàn tiền', desc: FEE.test(t) || /hoan phi/.test(t) ? 'Hoàn phí' : /^(hoan|refund|reversal|cash)/.test(strip(n.name)) || letters(n.name) < 3 ? 'Hoàn tiền' : 'Hoàn tiền ' + n.name }); if (PLAN.test(all)) mark('Chuyển sang trả góp'); return n; };
@@ -689,38 +696,68 @@
     });
     // Khoản trong sổ có thể là chính khoản này: cùng số tiền, cùng chiều, cùng thẻ hoặc chưa rõ thẻ
     const way = x => x.type === 'thu' || x.type === 'chuyen' && x.to === src && src && x.src !== src ? 'in' : 'out', mineOf = e => !e.src && e.type !== 'chuyen' || e.src === src || e.to === src && src, day = e => /^\d{4}-\d\d-\d\d/.test(e.date || '');
-    items.forEach(it => { for (const e of existing) if (e && Math.round(+e.amount) === it.amount && day(e) && mineOf(e) && way(e) === way(it)) it.old.push({ id: e.id, date: e.date.slice(0, 10), desc: e.desc || '', near: alike(e.desc || '', it.desc) || alike(e.said || '', it.said) }); });
-    const out = pairs(dups(items));
+    items.forEach(it => { for (const e of existing) if (e && Math.round(+e.amount) === it.amount && day(e) && mineOf(e) && way(e) === way(it)) it.old.push({ id: e.id, date: e.date.slice(0, 10), desc: e.desc || '', near: !!e.desc && alike(e.desc, it.desc) || !!e.said && alike(e.said, it.said), the: fromCard(e) }); });
+    const out = settle(items);
     // hoàn tiền mà khoản mua nằm trong sổ từ trước: vẫn ghi Hoàn tiền, nêu khoản gốc
     out.forEach(it => { if (it.type !== 'thu' || it.pair || !it.name) return; const e = existing.filter(e => e && e.type === 'chi' && Math.round(+e.amount) === it.amount && day(e) && mineOf(e) && (!it.date || e.date.slice(0, 10) <= it.date && num(it.date) - num(e.date) < 120) && alike(e.desc || '', it.name)).sort((a, b) => a.date < b.date ? 1 : -1)[0]; if (e && !it.dup) it.why = (it.why ? it.why + '. ' : '') + `Hoàn của khoản ${e.desc} ngày ${dm(e.date)}`; });
     return out;
   }
-  // Trùng với sổ: lệch tối đa 3 ngày, mỗi khoản cũ chỉ ghép một lần, ưu tiên gần ngày nhất
-  function dups(items) {
-    const all = [], a = new Set(), b = new Set(); items.forEach((it, i) => { if (it.dup) { it.dup = ''; it.off = it.kind === 'pay'; it.why = it.was || ''; } if (it.date) for (const e of it.old || []) { const d = Math.abs(num(e.date) - num(it.date)); if (d <= 3) all.push({ i, e, d: d + (e.near ? 0 : .5) }); } });
-    all.sort((x, y) => x.d - y.d || x.i - y.i).forEach(({ i, e }) => { if (a.has(i) || b.has(e.id)) return; a.add(i); b.add(e.id); const it = items[i]; it.was = it.why; it.dup = e.id; it.off = true; it.why = `Có thể đã ghi: ${e.desc || 'khoản'} ngày ${dm(e.date)}`; });
-    return items;
+  // Khoản cũ từng nhập từ thẻ (ngày đã rõ) hay ghi tay / nói? Câu nói luôn có số tiền, chữ trên sao kê thì không
+  const fromCard = e => !!e.imp || !!e.said && !VN.amounts(e.said).some(a => a.v === Math.round(+e.amount));
+  const sum = x => `${(x.name || x.desc)} ${x.type === 'thu' || x.kind === 'pay' ? '+' : '-'}${x.amount.toLocaleString('vi-VN')}`, sig = x => [x.amount, x.type === 'chi' ? 'out' : x.type === 'thu' || x.kind === 'pay' ? 'in' : 'out', x.name || x.desc].join('|');
+  // Khớp với sổ: khoản cũ từ thẻ thì đòi đúng ngày, đúng tên; khoản ghi tay được lệch 3 ngày
+  function match(L, used, strict) {
+    const all = [], got = new Map(); L.forEach((it, i) => { if (it.date) for (const e of it.old || []) { if (used.has(e.id)) continue; const d = Math.abs(num(e.date) - num(it.date)); if (e.the ? !d && e.near : d <= 3 && (e.near || !strict)) all.push({ it, i, e, d: d + (e.near ? 0 : .5) }); } });
+    all.sort((x, y) => x.d - y.d || x.i - y.i).forEach(({ it, e }) => { if (!got.has(it) && !used.has(e.id)) { got.set(it, e); used.add(e.id); } }); return got;
+  }
+  const asDup = (it, id, why) => { it.was = it.why; it.dup = id; it.off = true; it.why = why; }, again = e => `Có thể đã ghi: ${e.desc || 'khoản'} ngày ${dm(e.date)}`;
+  // Ghép cặp mua / hoàn trước, rồi mới so với sổ. Không phân biệt được thì để off và hỏi một câu gộp (items.asks), không lặng lẽ.
+  function settle(items) {
+    for (const x of items) { if (x.pair || x.dup && x.chot !== 'cu') { x.why = x.was || ''; x.off = x.kind === 'pay'; x.dup = ''; if (x.pair) { x.pair = ''; x.kind = ''; } } x.ask = x.ask.filter(q => !/^trung-/.test(q)); }
+    const keep = new Set(items.filter(x => x.chot === 'cu').map(x => x.dup)), free = x => !x.chot, asks = []; let nth = Math.max(0, ...items.map(x => x.hoi || 0));
+    const unpair = x => { if (x.pair) { x.why = x.was || ''; x.off = false; x.pair = x.kind = ''; } }, work = L => { L.forEach(unpair); pairs(L); const used = new Set(keep), U = L.filter(x => !x.pair && free(x)), hit = match(U, used, false), cs = new Map(); L.forEach(x => { if (x.pair) cs.set(x.pair, [...(cs.get(x.pair) || []), x]); });
+      const P = [...cs.values()].filter(c => c.every(free)), hp = match(P.flat(), used, true), half = P.filter(c => c.filter(x => hp.has(x)).length === 1); return { U, hit, hp, half, used }; };
+    const live = items.filter(x => x.chot !== 'cu'); let w = work(live);
+    if (w.half.length) { // cặp trùng một nửa: có ảnh nào đã nhập từ lần trước không? Khi đó khoản mua rồi hủy được để riêng nên sổ không có
+      const seen = new Set(), used = new Set(keep), shots = [...new Set(live.map(x => x.anh))].filter(a => a !== undefined);
+      for (const a of shots) { const L = live.filter(x => x.anh === a && free(x)), u = new Set(used), m = match(L, u, true), rest = L.filter(x => !m.has(x)); if (m.size < L.length * .6 || new Set([...m.keys()].map(sig)).size < 2) continue;
+        if (!rest.every(x => live.some(y => y !== x && y.amount === x.amount && y.name === x.name && (y.type === 'thu') !== (x.type === 'thu')))) continue; L.forEach(x => seen.add(x)); u.forEach(id => used.add(id));
+        L.forEach(unpair); m.forEach((e, x) => asDup(x, e.id, again(e))); rest.forEach(x => asDup(x, 'anh-cu', 'Ảnh này đã nhập trước đó, khi ấy khoản này được để riêng vì mua rồi hủy')); }
+      if (seen.size) { used.forEach(id => keep.add(id)); w = work(live.filter(x => !seen.has(x))); }
+    }
+    const { U, hit, hp, half } = w, seq = U.filter(x => x.anh !== undefined), card = x => hit.has(x) && hit.get(x).the, ok = new Set();
+    // Trùng chắc: sao kê đủ kỳ; ngày có đủ trong ảnh; hoặc một đoạn liền ở đầu / cuối lô có từ 2 số tiền khác nhau
+    for (let i = 0; i < seq.length;) { if (!card(seq[i])) { i++; continue; } let j = i; while (j < seq.length && card(seq[j])) j++; const run = seq.slice(i, j); if ((!i || j === seq.length) && new Set(run.map(sig)).size > 1) run.forEach(x => ok.add(x)); i = j; }
+    const doubt = []; hit.forEach((e, x) => { asDup(x, e.id, again(e)); if (e.the ? x.anh !== undefined && !x.full && !ok.has(x) : !e.near && e.date !== x.date) doubt.push(x); });
+    const list = L => { const m = new Map(); L.forEach(x => { const k = sum(x) + (x.date ? ` ngày ${dm(x.date)}` : ''); m.set(k, (m.get(k) || 0) + 1); }); const a = [...m].map(([k, n]) => k + (n > 1 ? ` (${n} khoản)` : '')); return a.slice(0, 3).join(', ') + (a.length > 3 ? ` và ${a.length - 3} khoản khác` : ''); };
+    if (doubt.length) { const id = `trung-${++nth}`; doubt.forEach(x => { x.ask.push(id); x.check = true; }); asks.push({ id, kind: 'chong', n: doubt.length, anh: doubt[0].anh ?? 0, text: `${doubt.length} khoản giống khoản đã có trong sổ: ${list(doubt)}. Đang tạm không ghi. Là khoản cũ hay khoản mới?`, goi: 'gop', lo: '', hi: '', opts: [{ v: 'giu', label: 'Khoản mới, ghi thêm' }, { v: 'gop', label: 'Khoản cũ, đã ghi rồi' }] }); }
+    if (half.length) { const id = `trung-${++nth}`, one = half.map(c => c.find(x => hp.has(x))); one.forEach(x => { x.ask.push(id); x.nua = hp.get(x).id; }); asks.push({ id, kind: 'chong', n: one.length, anh: one[0].anh ?? 0, text: `Sổ đã có ${list(one)}, giống một nửa của ${half.length} cặp mua rồi hủy trong lần nhập này. Nếu là cùng khoản thì cần ghi nốt nửa còn lại. Có phải cùng khoản?`, goi: 'giu', lo: '', hi: '', opts: [{ v: 'gop', label: 'Cùng khoản, ghi nốt nửa kia' }, { v: 'giu', label: 'Cặp khác, để riêng cả hai' }] }); }
+    items.asks = asks; items.dup = items.filter(x => x.dup).length; return items;
   }
   // Mua rồi hủy: khoản vào ghép với khoản mua CŨ hơn gần nhất, cùng tên, đúng cùng số tiền. Cả hai mặc định không chọn.
   function pairs(items) {
-    let s = 0, last = ''; items.forEach(x => { if (x.pair) Object.assign(x, { pair: '', kind: '', off: false, why: x.was || '' }); if (x.date) { if (last) s += Math.sign(num(x.date) - num(last)); last = x.date; } });
+    let s = 0, last = ''; items.forEach(x => { if (x.date) { if (last) s += Math.sign(num(x.date) - num(last)); last = x.date; } });
     const L = s > 0 ? [...items].reverse() : items, used = new Set(); let n = 0;
-    L.forEach((h, i) => { if (h.type !== 'thu' || h.dup || h.off || !h.name) return; for (let j = i + 1; j < L.length; j++) { const m = L[j]; if (m.type !== 'chi' || m.dup || m.off || used.has(m) || m.amount !== h.amount || m.name !== h.name || m.date && h.date && m.date > h.date) continue;
-      used.add(m); const id = 'cap-' + (++n); for (const x of [m, h]) { x.was = x.why; Object.assign(x, { pair: id, kind: 'pair', off: true, why: 'Mua rồi hủy, tổng bằng 0' }); } return; } });
+    L.forEach((h, i) => { if (h.type !== 'thu' || h.dup || h.off || !h.name) return; let best = null, bd = 1e9;
+      L.forEach((m, j) => { if (m.type !== 'chi' || m.dup || m.off || used.has(m) || m.amount !== h.amount || m.name !== h.name) return; const both = m.date && h.date, gap = both ? num(h.date) - num(m.date) : 0; if (gap < 0) return;
+        if (!gap && j < i && !(both && m.anh !== h.anh)) return; const d = gap * 1e4 + Math.abs(j - i); if (d < bd) { bd = d; best = m; } }); // cùng ngày, cùng ảnh: khoản mua phải nằm ở phía cũ hơn
+      if (!best) return; used.add(best); const id = 'cap-' + (++n); for (const x of [best, h]) { x.was = x.why; Object.assign(x, { pair: id, kind: 'pair', off: true, why: 'Mua rồi hủy, tổng bằng 0' }); } });
     return items;
   }
   // Trả lời một câu hỏi. v: ngày 'YYYY-MM-DD' | 'bo' | 'giu' | 'gop' | 'hoan' | 'no'. Trả mảng mới, không sửa mảng cũ.
   function answer(items, id, v) {
-    let out = items.map(x => ({ ...x, ask: [...(x.ask || [])] })); const hit = out.filter(x => x.ask.includes(id)); if (!hit.length) return out;
+    let out = items.map(x => ({ ...x, ask: [...(x.ask || [])] })); const hit = out.filter(x => x.ask.includes(id)); if (!hit.length) return settle(out);
     const drop = (x, re) => { const f = w => (w || '').split('. ').filter(p => !re.test(p)).join('. '); x.why = f(x.why); x.was = f(x.was); if (!(x.pair || x.dup ? x.was : x.why)) x.check = false; };
-    if (v === 'bo' || v === 'gop') out = out.filter(x => !x.ask.includes(id));
+    if (/^trung-/.test(id)) hit.forEach(x => { x.hoi = +id.slice(6); if (x.pair) { if (v === 'gop') { const e = x.nua; x.why = x.was || ''; x.pair = x.kind = ''; asDup(x, e, 'Đã ghi trong sổ'); x.chot = 'cu'; } else out.filter(y => y.pair === x.pair).forEach(y => { y.chot = 'cap'; }); }
+      else if (v === 'gop') { x.chot = 'cu'; x.check = false; } else { x.why = x.was || ''; x.dup = ''; x.off = x.kind === 'pay'; x.chot = 'moi'; x.check = !!x.why; } });
+    else if (v === 'bo' || v === 'gop') out = out.filter(x => !x.ask.includes(id));
     else for (const x of hit) {
-      if (/^\d{4}-\d\d-\d\d$/.test(v)) { x.date = v; x.dateBy = 'doc'; x.lo = x.hi = v; drop(x, /^(Ngày là phỏng đoán|Chưa có ngày)$/); }
+      if (/^\d{4}-\d\d-\d\d$/.test(v)) { if (id === 'ngay-chup' && x === hit[0]) { const k = num(v) - num(x.date); if (k) out.forEach(y => { if (y.doi === id && !hit.includes(y) && y.date) y.date = iso(num(y.date) + k); }); } x.date = v; x.dateBy = 'doc'; x.lo = x.hi = v; drop(x, /^(Ngày là phỏng đoán|Chưa có ngày)$/); }
       else if (v === 'hoan') { const c = x.src || x.to; Object.assign(x, { type: 'thu', cat: 'Hoàn tiền', desc: 'Hoàn tiền thẻ', src: c, to: '', kind: '', off: !!x.dup }); drop(x, /^(Ngân hàng ghi chung|Trả nợ thẻ)/); }
       else if (v === 'no') { const c = x.to || x.src; setPay(x, c); x.was = x.why; x.check = false; }
       else if (v !== 'giu') continue; x.ask = x.ask.filter(q => q !== id);
     }
-    return pairs(dups(out));
+    return settle(out);
   }
 
   // ---------- tải thư viện và mở tệp ----------
