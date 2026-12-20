@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head><body>
 
 <div id="warn" role="alert" hidden><p id="warnT"></p><div id="warnB"><button type="button" id="warnD">Tải dữ liệu gốc</button><button type="button" id="warnR">Nạp bản sao</button><button type="button" id="warnX">Đã hiểu, ẩn đi</button></div></div>
@@ -80,7 +80,7 @@
 <div id="toast" role="status" hidden><span id="toastT"></span><button type="button" id="toastU">Hoàn tác</button></div>
 
 <!-- Ghi khoản mới -->
-<dialog id="dG" aria-labelledby="hG"><div class="head"><h2 id="hG" tabindex="-1">Ghi khoản mới</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
+<dialog id="dG" aria-labelledby="hG"><div class="head"><h2 id="hG" tabindex="-1">Ghi hoặc hỏi sổ</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
 <form id="say">
   <div class="seg" role="tablist" aria-label="Cách ghi"><button type="button" role="tab" data-way="noi"><i data-ic="mic"></i>Nói</button><button type="button" role="tab" data-way="go"><i data-ic="keys"></i>Gõ</button><button type="button" role="tab" data-way="chup"><i data-ic="camera"></i>Chụp</button></div>
   <div id="pNoi" class="pane">
@@ -118,6 +118,7 @@
     <label class="cell row" id="lTo"><span>Chuyển đến</span><select id="eTo"></select></label>
     <label class="cell row"><span>Ngày</span><input id="eDate" type="date"></label>
     <label class="cell row" id="lCho"><span>Đang chờ hoàn tiền</span><input id="eCho" type="checkbox"></label>
+    <label class="cell row" id="lGop"><span>Trả góp</span><select id="eGop"></select></label>
   </div>
   <button type="button" class="btn quiet" id="eLot" hidden>Xem các khoản nhập cùng lần này</button>
   <div class="acts"><button type="button" class="btn del" id="eDel" aria-label="Xóa khoản này" data-ic="trash"></button><button class="btn wide">Lưu</button></div>
@@ -131,7 +132,7 @@
   <div id="sug" role="listbox" aria-label="Gợi ý" hidden></div><p class="foot" id="sugN" role="status"></p>
   <label class="fld"><span>Cách gọi khác, ngăn bằng dấu phẩy</span><input id="nAlias" maxlength="200" autocomplete="off" aria-describedby="nAliasN" placeholder="Ví dụ: ăn uống, thẻ đen"></label>
   <p class="hint" id="nAliasN">Khi ghi, nói “thẻ ăn uống” hoặc tên ngân hàng kèm cách gọi.</p>
-  <div id="nKy" hidden><div class="group"><label class="cell row"><span>Ngày sao kê</span><select id="nChot"></select></label><label class="cell row"><span>Hạn trả</span><select id="nHan"></select></label></div><p class="hint">Không bắt buộc. Có hai ngày này, sổ tính được số phải trả và nhắc trước hạn.</p></div>
+  <div id="nKy" hidden><div class="group"><label class="cell row"><span>Ngày sao kê</span><select id="nChot"></select></label><label class="cell row"><span>Hạn trả</span><select id="nHan"></select></label><label class="cell row"><span>Thu phí thường niên</span><select id="nPnT"></select></label><label class="cell row"><span>Mức phí</span><input id="nPnN" inputmode="numeric" autocomplete="off" placeholder="Ví dụ: 499.000"></label></div><p class="hint">Không bắt buộc. Có ngày sao kê và hạn trả, sổ tính được số phải trả và nhắc trước hạn. Phí thường niên được nhắc trước 45 ngày để bạn kịp xin miễn.</p></div>
   <p class="err" id="nErr" role="alert" hidden></p>
   <button class="btn wide">Lưu</button><button type="button" class="btn quiet" id="nHide">Ẩn nguồn này</button>
 </form></dialog>
@@ -167,16 +168,20 @@
 <dialog id="dQ" class="tall" aria-labelledby="hQ"><div class="head"><h2 id="hQ" tabindex="-1">Quẹt thẻ nào?</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
 <div class="qsc"><label class="fld"><span>Mua ở đâu</span><input id="qShop" maxlength="80" autocomplete="off" placeholder="Ví dụ: Shopee, Highlands"></label><p class="lb">Hoặc chọn danh mục</p><div class="chipw" id="qCat"></div><div id="qOut" aria-live="polite"></div></div></dialog>
 
+<!-- Báo cáo -->
+<dialog id="dB" class="tall" aria-labelledby="hB"><div class="head"><h2 id="hB" tabindex="-1">Báo cáo</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div><div class="qsc" id="bao"></div></dialog>
+
 <dialog id="dP" class="tall" aria-labelledby="hP"><div class="head"><h2 id="hP" tabindex="-1">Ảnh</h2><button type="button" class="x" data-x aria-label="Đóng ảnh" data-ic="close"></button></div><div class="pic"><img id="bigP" alt="Ảnh chụp màn hình bạn đã chọn"></div></dialog>
 
 <dialog id="dC" aria-labelledby="hC"><div class="head"><h2 id="hC" tabindex="-1">Đổi danh mục</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div><div id="cGrid" class="grid"></div></dialog>
 
-<script src="parse.js?v=12"></script>
-<script src="receipt.js?v=12"></script>
-<script src="cards.js?v=12"></script>
-<script src="the.js?v=12"></script>
-<script src="uu-dai.js?v=12"></script>
-<script src="voice.js?v=12"></script>
-<script src="ocr.js?v=12"></script>
-<script src="statement.js?v=12"></script>
-<script src="app.js?v=12"></script></body></html>
+<script src="parse.js?v=13"></script>
+<script src="receipt.js?v=13"></script>
+<script src="cards.js?v=13"></script>
+<script src="the.js?v=13"></script>
+<script src="bao.js?v=13"></script>
+<script src="uu-dai.js?v=13"></script>
+<script src="voice.js?v=13"></script>
+<script src="ocr.js?v=13"></script>
+<script src="statement.js?v=13"></script>
+<script src="app.js?v=13"></script></body></html>

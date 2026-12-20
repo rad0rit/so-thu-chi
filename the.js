@@ -20,24 +20,40 @@
   const isReward = x => isBack(x) && REWARD.test(text(x)); // ngân hàng thưởng, không phải đơn hàng bị trả lại
   const inside = (x, p) => x.date >= p.from && x.date <= p.to;
   const owed = x => x.type === 'chi' || x.type === 'chuyen' ? x.amount : isBack(x) ? -x.amount : 0; // chuyển đi từ thẻ: rút tiền mặt, nạp ví, vẫn phải trả
-  const spent = (txs, id, p) => txs.reduce((n, x) => n + (x.src !== id || !inside(x, p) ? 0 : owed(x)), 0);
+  // Trả góp: sổ ghi đủ giá ngày mua, nhưng sao kê mỗi kỳ chỉ đòi một phần. Đổi danh sách thành phần phải trả trong kỳ p. Kỳ chứa ngày mua là kỳ 1.
+  const step = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + +b.slice(5, 7) - +a.slice(5, 7);
+  const isGop = x => x.type === 'chi' && Number.isInteger(x.gop) && x.gop > 1;
+  // ref: khoản hoàn đủ tiền của món này. Kỳ có khoản hoàn thì tính nốt phần còn lại rồi trừ đi, các kỳ sau không còn
+  function gopAt(x, chot, to, ref) {
+    const t0 = cycle(chot, x.date).to, k = step(t0, to), base = Math.floor(x.amount / x.gop), end = ref ? Math.min(x.gop - 1, Math.max(0, step(t0, cycle(chot, ref.date).to))) : x.gop - 1;
+    return { k: k + 1, n: x.gop, base, pay: k < 0 || k > end ? 0 : k === end ? x.amount - base * end : base, left: k < 0 ? x.amount : k >= end ? 0 : x.amount - base * (k + 1), done: k > end };
+  }
+  // Một khoản hoàn chỉ đóng một khoản góp: trùng tên trước, rồi tới khoản mua sớm hơn
+  function refOf(x, txs) {
+    const same = y => y.src === x.src && y.amount === x.amount, G = txs.filter(y => isGop(y) && same(y)).sort((a, b) => a.date.localeCompare(b.date)), B = txs.filter(y => isBack(y) && same(y)).sort((a, b) => a.date.localeCompare(b.date)); if (!B.length) return undefined;
+    const w = y => VN.strip(y.desc || '').split(/[^a-z0-9]+/).filter(v => v.length > 2), can = []; B.forEach((r, i) => G.forEach((g, j) => { if (r.date >= g.date) can.push({ i, j, n: (w(g).some(v => w(r).includes(v)) ? 0 : 1e6) + i * 1e3 + j }); }));
+    const ub = new Map(), ug = new Set(); for (const c of can.sort((a, b) => a.n - b.n)) if (!ub.has(c.i) && !ug.has(c.j)) { ub.set(c.i, c.j); ug.add(c.j); }
+    for (const [i, j] of ub) if (G[j].id === x.id) return B[i]; return undefined;
+  }
+  const perCycle = (txs, p, chot) => txs.some(isGop) ? txs.flatMap(x => { if (!isGop(x)) return [x]; const g = gopAt(x, chot, p.to, refOf(x, txs)); return g.pay ? [{ ...x, gop: 0, amount: g.pay, date: inside(x, p) ? x.date : p.from }] : []; }) : txs;
+  const spent = (txs, id, p, chot) => perCycle(txs, p, chot).reduce((n, x) => n + (x.src !== id || !inside(x, p) ? 0 : owed(x)), 0);
 
   // Kỳ đã chốt gần nhất và kỳ đang chạy
   function status(card, txs, today) {
     if (!okDay(card.chot)) return null;
     const cur = cycle(card.chot, today), old = cycle(card.chot, today, 1), id = card.id;
-    const book = spent(txs, id, old), bank = card.sk && Number.isSafeInteger(card.sk[old.to]) ? card.sk[old.to] : null;
+    const book = spent(txs, id, old, card.chot), bank = card.sk && Number.isSafeInteger(card.sk[old.to]) ? card.sk[old.to] : null;
     const pays = (a, b) => txs.reduce((n, x) => n + (x.type === 'chuyen' && x.to === id && x.date >= a && x.date <= b ? x.amount : 0), 0), paid = pays(iso(num(old.to) + 1), today), owe = bank === null ? book : bank;
     // Trả trước ngày chốt: chỉ trừ phần dư khi biết chắc kỳ trước nữa phải trả bao nhiêu (ngân hàng báo). Không chắc thì chỉ nhắc, không trừ: thà báo dư nợ còn hơn báo thiếu
     const pre = cycle(card.chot, today, 2), preBank = card.sk && Number.isSafeInteger(card.sk[pre.to]) ? card.sk[pre.to] : null, early = bank === null ? pays(old.from, old.to) : 0;
     const extra = preBank !== null ? Math.max(0, early - preBank) : 0, maybe = preBank === null && early > 0 ? early : 0, left = Math.max(0, owe - paid - extra);
     const han = okDay(card.han) ? due(old.to, card.han) : '';
-    return { cur: { ...cur, sum: spent(txs, id, cur) }, old: { ...old, book, bank, paid, extra, maybe, owe, left, due: han, days: han ? num(han) - num(today) : null }, n: txs.filter(x => x.src === id && inside(x, old)).length };
+    return { cur: { ...cur, sum: spent(txs, id, cur, card.chot) }, old: { ...old, book, bank, paid, extra, maybe, owe, left, due: han, days: han ? num(han) - num(today) : null }, n: perCycle(txs, old, card.chot).filter(x => x.src === id && inside(x, old)).length };
   }
 
   // Ngân hàng báo bank, sổ có book: gợi ý chỗ lệch, không tự thêm hay bớt khoản nào
-  function diff(card, txs, p, bank) {
-    const id = card.id, rows = txs.filter(x => x.src === id && owed(x)), ins = rows.filter(x => inside(x, p)).sort((a, b) => a.date.localeCompare(b.date)), gap = bank - spent(txs, id, p), v = owed, hints = [];
+  function diff(card, all, p, bank) {
+    const id = card.id, txs = perCycle(all, p, card.chot), rows = txs.filter(x => x.src === id && owed(x)), ins = rows.filter(x => inside(x, p)).sort((a, b) => a.date.localeCompare(b.date)), gap = bank - spent(txs, id, p), v = owed, hints = [];
     if (!gap) return { gap, hints };
     const near = rows.filter(x => !inside(x, p) && num(x.date) >= num(p.from) - 4 && num(x.date) <= num(p.to) + 4 && v(x) === gap); // nằm ngoài kỳ sát mép
     near.forEach(x => hints.push({ k: 'ngoai', x }));
@@ -56,7 +72,7 @@
   const alive = (u, today) => !u.het || u.het >= today;
   const order = list => list.slice().sort((a, b) => wide(a) - wide(b) || b.pt - a.pt); // mỗi khoản chỉ hưởng một ưu đãi: cụ thể trước, rồi % cao
   function perks(card, txs, today) {
-    const list = card.uu || [], mine = txs.filter(x => x.src === card.id), out = new Map();
+    const list = card.uu || [], mine = txs.filter(x => x.src === card.id && !isGop(x)), out = new Map();
     for (const u of list) { const byCycle = u.ky !== 'thang' && okDay(card.chot), p = byCycle ? cycle(card.chot, today) : month(today); out.set(u, { u, ...p, byCycle, sum: 0, all: 0, live: alive(u, today) }); }
     const rank = order(list.filter(u => alive(u, today)));
     for (const x of mine) {
@@ -83,5 +99,5 @@
     }
     return out.sort((a, b) => a.full - b.full || !!a.need - !!b.need || b.u.pt - a.u.pt || a.need - b.need);
   }
-  root.THE = { cycle, month, due, status, diff, perks, best, spent, isReward, okDay, num };
+  root.THE = { isGop, gopAt, refOf, cycle, month, due, status, diff, perks, best, spent, isReward, okDay, num };
 })(typeof window === 'undefined' ? globalThis : window);

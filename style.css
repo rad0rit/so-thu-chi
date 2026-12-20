@@ -208,3 +208,8 @@ dialog[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)}dialog::backdrop{backgro
 #eCho{width:24px;height:24px;flex:none;margin-left:auto;accent-color:var(--btn)}.qsc{flex:1;min-height:0;overflow-y:auto;margin-inline:-20px;padding:0 20px 24px}#qOut{margin-top:20px}#qOut .off{opacity:.6}.into.hot{display:block}
 #eCho{-webkit-appearance:auto;appearance:auto}
 .kyt>b{overflow-wrap:anywhere}.bt b{min-width:0;flex:1}.bt i{flex:none}
+
+/* hỏi sổ, báo cáo, trả góp */
+.ans{background:var(--card);border-radius:20px;padding:16px 18px;margin-bottom:12px}.ans p{font-size:15px;color:var(--mute)}.ans>b{display:block;font-size:30px;line-height:1.2;margin:4px 0;overflow-wrap:anywhere}.ans>b small{font-size:17px;color:var(--mute);margin-left:3px}.ans .btn{margin-top:12px}
+.bars{display:flex;gap:8px;height:190px;background:var(--card);border-radius:20px;padding:16px 12px 10px;margin-bottom:10px}.bars span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.bars b{font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}.bars i{display:block;width:100%;max-width:36px;border-radius:7px 7px 3px 3px;background:var(--soft);flex:0 1 auto;min-height:0}.bars em{font-style:normal;font-size:13px;color:var(--mute)}.bars .on i{background:var(--acc)}.bars .on b,.bars .on em{color:var(--ink);font-weight:700}
+#bao .q1{margin-top:26px}#bao .cell small{display:block}b.hot{color:var(--warn)}.rt{flex:none!important;text-align:right}.rt small{display:block}
