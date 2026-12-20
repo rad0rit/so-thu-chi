@@ -198,3 +198,13 @@ dialog[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)}dialog::backdrop{backgro
 .fresh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 4px 20px;font-size:14px;color:var(--mute)}.fresh.old p{color:var(--warn)}#where{font-weight:600}
 .bc:has(.ba em),.wallet:has(.ba em) .bc{aspect-ratio:1.36}.ba em{line-height:1.3}
 .lock>i,.lock>svg{flex:none;display:block;width:18px}.lock>span{flex:1;min-width:0}
+
+/* kỳ sao kê, ưu đãi, quẹt thẻ nào */
+.which{margin:16px 0}.kyt{padding:16px}.kyt>span{font-size:14px;color:var(--mute)}.kyt>b{display:block;font-size:26px;line-height:1.25;margin:2px 0 4px}.kyt>b small{font-size:15px;font-weight:500;color:var(--mute);margin-left:4px}.kyt p{font-size:15px;color:var(--mute)}.kyt .done{display:flex;align-items:center;gap:8px;font-size:20px}.done svg{width:22px;height:22px;color:var(--in);stroke-width:2.6}.kyt em{font-style:normal}.hot,.kyt em,.kyt .hot,small.hot{color:var(--warn)!important}.kyt .hot{font-weight:600}
+.kyb{display:flex;flex-wrap:wrap;gap:10px 8px;margin-top:14px}a.pill{display:inline-flex;align-items:center;text-decoration:none}.kyn{border-top:1px solid var(--line)}
+.uu b{font-weight:600}.uu i.track{display:block;margin:8px 0 4px;height:6px}.uu.no{opacity:.6}.uu+.cell::before{left:16px!important}
+.two2{display:flex;gap:10px}.two2 .fld{flex:1;min-width:0}.lb{font-size:14px;color:var(--mute);margin:16px 4px 8px}.chipw{display:flex;flex-wrap:wrap;gap:8px}.chipw .chip{height:36px;background:var(--card)}.chipw .chip.on{background:var(--btn);color:#fff}
+#uMau{display:grid;gap:10px;margin-bottom:14px}#uMau:empty{display:none}#uMau .cell{background:var(--card);border-radius:14px}.ug{margin-top:16px}#nKy{margin-top:16px}#dU .acts{margin-top:20px}#fK .btn{margin-top:14px}#kOut .found{margin-top:22px}
+#eCho{width:24px;height:24px;flex:none;margin-left:auto;accent-color:var(--btn)}.qsc{flex:1;min-height:0;overflow-y:auto;margin-inline:-20px;padding:0 20px 24px}#qOut{margin-top:20px}#qOut .off{opacity:.6}.into.hot{display:block}
+#eCho{-webkit-appearance:auto;appearance:auto}
+.kyt>b{overflow-wrap:anywhere}.bt b{min-width:0;flex:1}.bt i{flex:none}
