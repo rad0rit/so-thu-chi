@@ -58,10 +58,14 @@
     return c.length ? VN.iso(c[0].x) : '';
   }
 
-  const nice = s => { s = s.replace(/[^\p{L}\p{N}&.'()\- ]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s.\-']+|[\s.\-']+$/g, ''); return s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s(\-])\p{L}/gu, c => c.toUpperCase()) : s; };
+  // Chữ in không dấu thì giữ nguyên, kể cả khi bộ đọc chữ tự thêm dấu (Statement._.unmark)
+  const unmark = s => { const S = (typeof window === 'undefined' ? globalThis : window).Statement; return S && S._ ? S._.unmark(s) : s; }, marked = s => strip(s) !== s.normalize('NFC').toLowerCase();
+  const nice = s => { s = unmark(s).replace(/[^\p{L}\p{N}&.'()\- ]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s.\-']+|[\s.\-']+$/g, ''); return marked(s) && s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s(\-])\p{L}/gu, c => c.toUpperCase()) : s; };
   function shop(lines) {
     const flat = ' ' + strip(lines.join(' ')).replace(/[^a-z0-9]+/g, ' ') + ' ', top = ' ' + strip(lines.slice(0, 8).join(' ')).replace(/[^a-z0-9]+/g, ' ') + ' ';
-    for (const hay of [top, flat]) { const b = BRANDS.filter(b => hay.includes(' ' + strip(b).replace(/[^a-z0-9]+/g, ' ').trim() + ' ') && strip(b).length > 3).sort((x, y) => y.length - x.length)[0]; if (b) return b; }
+    for (const hay of [top, flat]) { const b = BRANDS.filter(b => hay.includes(' ' + strip(b).replace(/[^a-z0-9]+/g, ' ').trim() + ' ') && strip(b).length > 3).sort((x, y) => y.length - x.length)[0]; if (!b) continue;
+      const l = marked(b) && lines.map(unmark).find(l => strip(l).replace(/[^a-z0-9]+/g, ' ').includes(strip(b).replace(/[^a-z0-9]+/g, ' ').trim())); if (!l || marked(l)) return b;
+      const p = b.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'); return l === l.toUpperCase() ? p.toUpperCase() : p; }
     const no = /hoa don|phieu|bien lai|receipt|invoice|bill|dia chi|duong|phuong|quan \d|tp\.|ngay|thoi gian|so hd|ban:|ban so|thu ngan|nhan vien|cashier|hotline|\bsdt|dien thoai|\btel|mst|ma so thue|www|http|thanh cong|giao dich|wifi|xin chao|cam on|chi nhanh|\bcn\b/;
     for (const l of lines.slice(0, 7)) { const t = strip(l), n = (t.match(/[a-z]/g) || []).length, dg = (t.match(/\d/g) || []).length; if (n >= 4 && dg <= 2 && n / t.replace(/\s/g, '').length > .75 && !no.test(t)) return nice(l).slice(0, 60); }
     return '';
