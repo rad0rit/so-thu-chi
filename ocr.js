@@ -110,7 +110,9 @@
   // ---------- cột tiền và dòng ngày: cắt ô bằng điểm ảnh, không dựa vào chữ đọc được ----------
   const mid = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
   // Sửa chữ trong cụm toàn số: gói 'vie' hay đọc 6 thành ó, é
-  const fixNum = t => /^[\s+\-−–—~(]*[\dóéòôÓÉoOQ][\dóéòôÓÉoOQ.,:\/\-]*\)?(?:\s?(?:đ|₫|vnđ|vnd))?[.,]?$/i.test(t) && (t.match(/\d/g) || []).length >= 2 ? t.replace(/[óéòôÓÉ]/g, '6').replace(/[oOQ]/g, '0') : t;
+  // Vạch ngăn dính trước số ("l-12,000đ", "|345,000đ"): chỉ bỏ khi chắc không phải số 1, tức sau vạch là dấu hoặc đã đủ 3 chữ số
+  const unbar = t => t.replace(/^[l|I!¦¡]+(?=(?:[+\-−–—~]\d{1,3}|\d{3})(?:[.,]\d{3})+(?!\d{2}))/, '');
+  const fixNum = t => fix6(unbar(t)), fix6 = t => /^[\s+\-−–—~(]*[\dóéòôÓÉoOQ][\dóéòôÓÉoOQ.,:\/\-]*\)?(?:\s?(?:đ|₫|vnđ|vnd))?[.,]?$/i.test(t) && (t.match(/\d/g) || []).length >= 2 ? t.replace(/[óéòôÓÉ]/g, '6').replace(/[oOQ]/g, '0') : t;
   // Một dải dọc của ảnh: độ xám (đã đảo nếu nền tối) và điểm xanh lá
   function band(pic, x0, x1) {
     x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(pic.W, Math.ceil(x1)); const w = x1 - x0, h = pic.H, g = new Uint8Array(w * h), green = new Uint8Array(w * h), c = document.createElement('canvas'), S = Math.min(h, 2000); c.width = w; c.height = S;
@@ -131,7 +133,41 @@
     return n;
   }
   function left(B, x2, a, b) { let s = x2, gap = 0; for (let x = x2; x >= B.x0; x--) { if (B.col(x, a, b)) { s = x; gap = 0; } else if (++gap > (b - a) * .75) break; } return s; }
-  function findMoney(pic, ws) {
+  // Bỏ chữ đ / VND ở cuối ô, xem màu chữ
+  function trim(B, cells, h) {
+    const tailOf = t => /vn[dđ]\W*$/i.test(t) ? 3 : /[đ₫d]\W*$/i.test(t) ? 1 : 0, say = {}; for (const c of cells) if (/\d/.test(c.page)) { const t = tailOf(c.page); say[t] = (say[t] || 0) + 1; }
+    const usual = +(Object.entries(say).sort((a, b) => b[1] - a[1])[0] || [0])[0];
+    for (const c of cells) { // bỏ chữ đ / VND ở cuối
+      const z = c.b - c.a, cs = runs(c.x2 + 1, x => B.col(x, c.a, c.b), 1, 1, c.x), t = /\d/.test(c.page) ? tailOf(c.page) || usual : usual; c.end = c.x2 + 1; if (cs.length > 2) { let cutAt = -1, g = .2 * h; for (let i = cs.length - 1; i > 0 && cs[i][0] > c.x2 - h * (t === 3 ? 3.6 : 1.3); i--) { const q = cs[i][0] - cs[i - 1][1]; if (q >= g) { g = q + .01; cutAt = i; } } if (cutAt < 0 && t === 1 && cs[cs.length - 1][1] - cs[cs.length - 1][0] > z * .3) cutAt = cs.length - 1; if (cutAt > 0) c.end = cs[cutAt - 1][1]; }
+      let n = 0, gr = 0; for (let y = c.a; y < c.b; y++) for (let x = c.x; x < c.end; x++) if (B.ink(x, y)) { n++; if (B.green(x, y)) gr++; } c.green = gr > n * .3;
+    }
+  }
+  // Vạch ngăn đứng trước số: mảnh mực đầu tiên hẹp, đặc, cao gần bằng chữ, cách số một quãng rõ, và có mặt ở đa số các ô tại cùng chỗ
+  function barOf(B, s, x2, a, b) {
+    const cs = runs(Math.min(x2 + 1, s + (b - a) * 2), x => B.col(x, a, b), 1, 1, s), z = b - a; if (cs.length < 2) return 0; const [p, q] = cs[0]; if (q - p > z * .22 || cs[1][0] - q < z * .16) return 0;
+    let n = 0; for (let y = a; y < b; y++) for (let x = p; x < q; x++) n += B.ink(x, y); return n >= (q - p) * z * .72 ? cs[1][0] : 0;
+  }
+  // Cột tiền canh trái: các số chung mép trái, mép phải so le. Tìm mép bằng điểm ảnh vì chữ đọc được hay dính vạch, biểu tượng đứng trước.
+  function findLeft(pic, ws) {
+    const k = pic.W / 1170, W0 = ws.filter(w => /[\dóéoOBS]{1,3}[.,][\dóéoOB]{3}/.test(w.t) && (w.t.match(/\d/g) || []).length >= 3 && (w.t.match(/[^\d\W_đdvnlIóéoOBS]/giu) || []).length < 2 && w.h < 135 * k); if (W0.length < 2) return null;
+    const h = mid(W0.map(w => w.h)), B = band(pic, Math.min(...W0.map(w => w.x)) - 3 * h, Math.max(...W0.map(w => w.x2)) + 4 * h);
+    const edge = (x, a, b) => { while (x < B.x1 && !B.col(x, a, b)) x++; const s = left(B, x, a, b); return { s, bar: barOf(B, s, B.x1, a, b) }; };
+    const C = W0.map(w => { let a = Math.round(w.y), b = Math.round(w.y + w.h); const m = Math.round((w.x + w.x2) / 2); return { w, ...edge(m, a, b) }; }), nb = C.filter(c => c.bar).length, bars = nb >= 2 && nb >= C.length * .6; C.forEach(c => c.x = bars && c.bar || c.s);
+    let L = 0, n = 0; for (const c of C) { const q = C.filter(d => Math.abs(d.x - c.x) <= h * .3); if (q.length > n) { n = q.length; L = mid(q.map(d => d.x)); } }
+    const right = Math.max(...W0.map(w => W0.filter(v => Math.abs(v.x2 - w.x2) <= 14 * k).length)); if (n < 2 || n <= right) return null;
+    const top = Math.min(pic.H, pic.W * 2.3) * .06, cells = [], x9 = L + Math.round(h * 2.5);
+    for (const [a, b] of runs(pic.H, y => B.row(L - Math.round(h * .3), x9, y), Math.floor(h * .15), 5)) {
+      const z = b - a, low = z >= .25 * h && z <= .7 * h && b >= pic.H - 4; if (!(z > .7 * h && z < 1.45 * h || low) || (a + b) / 2 < top) continue;
+      const e = edge(L + Math.round(h * .5), a, b), x = bars && e.bar || e.s; if (Math.abs(x - L) > h * .4) continue;
+      let x2 = x, gap = 0; for (let q = x; q < B.x1; q++) { if (B.col(q, a, b)) { x2 = q; gap = 0; } else if (++gap > z * .75) break; } if (x2 - x < h * 1.5) continue;
+      const near = ws.filter(w => w.y + w.h / 2 > a - 3 && w.y + w.h / 2 < b + 3 && (w.x + w.x2) / 2 > x - 2 && w.x < x2).sort((p, q) => p.x - q.x), t = near.map(w => fixNum(w.t)).join(' '), cash = /[\dóéoOBS][.,][\dóéoOB]{3}/.test(t);
+      if (/\d\s?[\/:]\s?\d|%/.test(t) || !cash && near.some(w => w.conf >= 50 && (/\p{L}{2}/u.test(w.t) || /^[\p{L}\d]{4,}$/u.test(w.t)))) continue; // tên, ngày, giờ, mã ở cùng mép trái
+      cells.push({ a, b, x, x2, page: t, edge: b >= pic.H - 4 ? 'duoi' : '' });
+    }
+    if (cells.length < 2 || cells.length < n * .7) return null; trim(B, cells, h); return { cells, h, dark: B.dark, bg: B.bg, left: true };
+  }
+  function findMoney(pic, ws) { const L = findLeft(pic, ws); return L || findRight(pic, ws); }
+  function findRight(pic, ws) {
     const k = pic.W / 1170, M0 = ws.filter(w => /\d[.,]\d{3}/.test(fixNum(w.t)) && w.h < 90 * k * 1.5); if (M0.length < 2) return null;
     const xs = M0.map(w => w.x2); let best = 0, bn = 0; for (const x of xs) { const n = xs.filter(y => Math.abs(y - x) <= 14 * k).length; if (n > bn) { bn = n; best = x; } } if (bn < 2) return null;
     if (Math.max(...M0.map(a => M0.filter(b => Math.abs(a.x - b.x) <= 8 * k).length)) > bn) return null; // tiền canh trái: không phải cột phải
@@ -145,22 +181,20 @@
     // ô bị mép ảnh hoặc thanh tiêu đề cắt mất một phần
     const f = cells[0], l = cells[cells.length - 1]; for (const c of cells) if (c.b >= pic.H - 4) c.edge = 'duoi';
     for (const c of low) { if (c.b >= pic.H - 4 && c.a > l.b && good(c)) cells.push({ ...c, edge: 'duoi' }); else if (c.b < f.a && f.a - c.b < h * 7 && good(c) && c === low.filter(q => q.b < f.a).pop()) cells.unshift({ ...c, edge: 'tren' }); }
-    const tailOf = t => /vn[dđ]\W*$/i.test(t) ? 3 : /[đ₫d]\W*$/i.test(t) ? 1 : 0, say = {}; for (const c of cells) { let s = left(B, c.x2, c.a, c.b), near = ws.filter(w => w.y + w.h / 2 > c.a - 3 && w.y + w.h / 2 < c.b + 3 && w.x + w.x2 > 2 * s && w.x < c.x2).sort((p, q) => p.x - q.x);
+    for (const c of cells) { let s = left(B, c.x2, c.a, c.b), near = ws.filter(w => w.y + w.h / 2 > c.a - 3 && w.y + w.h / 2 < c.b + 3 && w.x + w.x2 > 2 * s && w.x < c.x2).sort((p, q) => p.x - q.x);
       const at = near.findIndex(w => /\d[.,]\d/.test(fixNum(w.t))); if (at > 0) { const from = /^[+\-−–—~]$/.test(near[at - 1].t) ? at - 1 : at; if (from) { s = Math.max(s, Math.round(near[from].x - h * .12)); near = near.slice(from); } } // "Tổng chi 518.000đ": bỏ phần chữ đứng trước
-      c.x = s; c.page = near.map(w => fixNum(w.t)).join(' '); if (/\d/.test(c.page)) { const t = tailOf(c.page); say[t] = (say[t] || 0) + 1; } }
-    const usual = +(Object.entries(say).sort((a, b) => b[1] - a[1])[0] || [0])[0];
-    for (const c of cells) { // bỏ chữ đ / VND ở cuối
-      const z = c.b - c.a, cs = runs(c.x2 + 1, x => B.col(x, c.a, c.b), 1, 1, c.x), t = /\d/.test(c.page) ? tailOf(c.page) || usual : usual; c.end = c.x2 + 1; if (cs.length > 2) { let cutAt = -1, g = .2 * h; for (let i = cs.length - 1; i > 0 && cs[i][0] > c.x2 - h * (t === 3 ? 3.6 : 1.3); i--) { const q = cs[i][0] - cs[i - 1][1]; if (q >= g) { g = q + .01; cutAt = i; } } if (cutAt < 0 && t === 1 && cs[cs.length - 1][1] - cs[cs.length - 1][0] > z * .3) cutAt = cs.length - 1; if (cutAt > 0) c.end = cs[cutAt - 1][1]; }
-      let n = 0, gr = 0; for (let y = c.a; y < c.b; y++) for (let x = c.x; x < c.end; x++) if (B.ink(x, y)) { n++; if (B.green(x, y)) gr++; } c.green = gr > n * .3;
-    }
-    return { cells, h, dark: B.dark, bg: B.bg };
+      c.x = s; c.page = near.map(w => fixNum(w.t)).join(' '); }
+    trim(B, cells, h); return { cells, h, dark: B.dark, bg: B.bg };
   }
   const DATE = /^\d{1,2}[\/.\-]\d{1,2}[\/.\-](?:20\d\d|\d\d)$/;
   function findDays(pic, lines, m) {
     const out = []; lines.forEach((l, i) => { const c = l.cells; for (let a = 0; a < c.length; a++) for (let n = 1; n <= 3 && a + n <= c.length; n++) { const t = c.slice(a, a + n).map(q => fixNum(q.t)).join(''); if (!DATE.test(t)) continue; const z = c.slice(a, a + n), y = Math.min(...z.map(q => q.y)), h = Math.max(...z.map(q => q.h)); out.push({ line: i, at: a, n, page: t, x: z[0].x, x2: z[n - 1].x2, y, h, head: !a && c.length === n }); a += n - 1; break; } });
     // dòng ngày mà bước đọc trang bỏ sót: cụm mực ở lề trái, nơi chỉ tiêu đề ngày đứng
     const hd = out.filter(d => d.head); if (!m || !hd.length) return out;
-    const dx = mid(hd.map(d => d.x)), h = mid(hd.map(d => d.h)), nx = lines.filter(l => m.cells.some(c => Math.abs(l.y + l.h / 2 - (c.a + c.b) / 2) < h) && l.cells.length).map(l => l.cells[0].x), name = nx.length ? mid(nx) : dx; if (name - dx < h * .6) return out;
+    const dx = mid(hd.map(d => d.x)), h = mid(hd.map(d => d.h)), dw = mid(hd.map(d => d.x2 - d.x));
+    lines.forEach((l, i) => { const c = l.cells; if (!c.length || out.some(d => d.line === i) || m.cells.some(q => Math.abs(l.y + l.h / 2 - (q.a + q.b) / 2) < h * .6)) return; const x = c[0].x, x2 = c[c.length - 1].x2, t = c.map(q => q.t).join('');
+      if (Math.abs(x - dx) < h * .4 && Math.abs(x2 - x - dw) < dw * .12 && (t.match(/\d/g) || []).length >= 4 && (t.match(/\p{L}/gu) || []).length <= 3) out.push({ line: i, at: 0, n: c.length, page: '', x, x2, y: Math.min(...c.map(q => q.y)), h: Math.max(...c.map(q => q.h)), head: true }); });
+    const nx = lines.filter(l => m.cells.some(c => Math.abs(l.y + l.h / 2 - (c.a + c.b) / 2) < h) && l.cells.length).map(l => l.cells[0].x), name = nx.length ? mid(nx) : dx; if (name - dx < h * .6) return out;
     const B = band(pic, dx - h * .3, dx + h * 9), x1 = Math.round(Math.min(name - h * .2, dx + h * 2));
     for (const [a, b] of runs(pic.H, y => B.row(B.x0, x1, y), Math.floor(h * .15), 5)) {
       if (b - a < .7 * h || b - a > 1.45 * h || a < m.cells[0].a - h * 6 || out.some(d => d.y < b && d.y + d.h > a)) continue; const t = lines.filter(l => l.y + l.h / 2 > a - 3 && l.y + l.h / 2 < b + 3).map(l => l.text).join(' '); if ((t.match(/\p{L}/gu) || []).length >= 4) continue;
@@ -189,7 +223,7 @@
   }
   const MONEY = /^[+\-]?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d\d)?$/;
   async function table(x) {
-    const { pic } = x; x.job.span = .7; const lines = await page(x, true), ws = lines.flatMap(l => l.cells), m = findMoney(pic, ws), out = { lines, W: pic.W, H: pic.H, eng: false, cells: null, days: [] }; if (!m) return out;
+    const { pic } = x; x.job.span = .7; const lines = await page(x, true), ws = lines.flatMap(l => l.cells), m = findMoney(pic, ws), out = { lines, W: pic.W, H: pic.H, eng: false, cells: null, left: !!(m && m.left), days: [] }; if (!m) return out;
     x.say(.8, 'Đang kiểm tra lại số tiền'); x.job.base = .8; x.job.span = .2; const days = findDays(pic, lines, m), p = h => Math.max(1, h * .12);
     const bs = [...m.cells.map(c => ({ x: Math.max(0, c.x - 1), y: c.a, w: c.end - c.x + 2, h: c.b - c.a, m: 1 })), ...days.map(d => ({ x: Math.max(0, d.x - p(d.h)), y: Math.max(0, d.y - p(d.h) / 2), w: d.x2 - d.x + 2 * p(d.h), h: d.h + p(d.h) }))];
     const { res, eng } = await numbers(x, bs, m, (t, b) => (b.m ? MONEY : DATE).test(t)); out.eng = eng;

@@ -54,7 +54,8 @@
   const value = s => { s = s.replace(/\s/g, ''); const m = /^(.*)[.,](\d{1,2})$/.exec(s); return m ? { v: +(m[1].replace(/[.,]/g, '') + '.' + m[2]), dec: true } : { v: +s.replace(/[.,]/g, ''), dec: false }; };
   // Mọi số tiền trong dòng: [{ a, b, v, cur, sign, cr, odd }]
   function money(text, ocr) {
-    const s = String(text), out = []; let end = 0;
+    // vạch ngăn dính trước số ("l-12,000đ", "|345,000đ"). Vạch rồi chỉ 1-2 chữ số, không dấu: có thể là số 1, để dòng đó cho cột đọc lại
+    const s = String(text).replace(/(^|\s)[l|I!¦¡]+(?=(?:[+\-−–—~]\s?\d{1,3}|\d{3})(?:[.,]\d{3})+(?!\d{2}))/g, (m, a) => ' '.repeat(m.length)), out = []; let end = 0;
     for (const m of s.matchAll(NUM)) {
       let a = m.index, b = a + m[0].length, odd = /^0\d*[.,]\d{3}/.test(m[0]); const before = s.slice(end, a), p = PRE.exec(before);
       if (!p) continue;
@@ -121,9 +122,10 @@
       else if (e.green) { d = 'in'; if (e.sign === '-') { ok = false; e.note = e.note || 'Số màu xanh nhưng có dấu trừ'; d = 'out'; } }
       else if (e.sign === '+') { d = 'in'; if (n['+'] > 2 && !n['-'] && !known && n['+'] > n['']) { d = 'out'; ok = false; } }
       else if (e.sign === '-') { d = minusOut ? 'out' : 'in'; if (!minusOut && !known) ok = false; }
+      else if (e.cell && n['-'] > 1 && n['-'] > n['']) { d = 'in'; ok = known; if (!ok) e.note = e.note || 'Không có dấu trừ như các khoản khác nên coi là tiền vào'; } // ô tiền đọc lại rõ ràng không có dấu
       else d = known ? 'in' : 'out';
       if (known && d === 'out' && !e.green && !(FEE.test(t))) { if (pay || e.sign === '-' || !e.sign) { if (e.side || e.cr) ok = false; else { d = 'in'; ok = e.sign === '' || !minusOut; } } else ok = false; }
-      if (minusOut && n['-'] > 1 && !e.sign && !e.green && !e.cr && !e.side && !known) { ok = false; e.note = e.note || 'Không thấy dấu trừ, kiểm tra là chi hay thu'; }
+      if (minusOut && n['-'] > 1 && !e.sign && !e.green && !e.cell && !e.cr && !e.side && !known) { ok = false; e.note = e.note || 'Không thấy dấu trừ, kiểm tra là chi hay thu'; }
       e.dir = d; if (!ok) { e.sure = false; e.note = e.note || 'Chưa chắc là tiền ra hay tiền về thẻ'; }
     }
   }
@@ -256,7 +258,7 @@
   const MASK = /(?:[x*•·.]{2,}\s?)+\d{3,4}|\b\d{4}\s?[x*•]{2,}[\s\dx*•]*/i;
   const tidy = s => s.replace(new RegExp(MASK.source, 'gi'), ' ').replace(/[\s|•·>»›‹«]+/g, ' ').trim();
   // bỏ rác do biểu tượng cạnh tên cửa hàng: "@) Shopee", "Ó Highlands"
-  const unicon = s => { let t = s.trim(); for (let n = 0; n < 3; n++) { const m = /^(\S{1,3})\s+(?=\S{2})/u.exec(t); if (!m) break; const w = m[1]; if (/[^\p{L}\p{N}.&\-]/u.test(w) && !/^\(/.test(w) || /^[\p{L}]$/u.test(w) && letters(t) > 4 || /^\d$/.test(w) && letters(t) > 4 && !/^\d-/.test(t)) t = t.slice(m[0].length); else break; } return t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+[^\p{L}\p{N}\s]{1,2}$/u, '').trim(); };
+  const unicon = s => { let t = s.trim().replace(/^[\\\/|'"`~_“”‘’]+(?=[\p{L}\p{N}]{2})/u, ''); for (let n = 0; n < 3; n++) { const m = /^(\S{1,3})\s+(?=\S{2})/u.exec(t); if (!m) break; const w = m[1]; if (/[^\p{L}\p{N}.&\-]/u.test(w) && !/^\(/.test(w) || /^[\p{L}]$/u.test(w) && letters(t) > 4 || /^\d$/.test(w) && letters(t) > 4 && !/^\d-/.test(t)) t = t.slice(m[0].length); else break; } return t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+[^\p{L}\p{N}\s]{1,2}$/u, '').trim(); };
   // lines[i].amt: số tiền đã đọc lại từ ô cắt riêng ({ v, sign, green, bad }). Có cột tiền thì chỉ các ô đó là khoản.
   function screen(lines, c, skipped, ocr, extra) {
     const col = lines.some(l => l.amt), right = Math.max(...lines.map(l => l.cells ? Math.max(...l.cells.map(q => q.x2)) : 0));
@@ -285,7 +287,7 @@
     // dòng chỉ có ngày (không giờ, không tên): tiêu đề nhóm, trừ khi mỗi khoản đều có một dòng như vậy ngay dưới nó
     const D = info.map((x, i) => i).filter(i => info[i].ds.length && !info[i].noise && !isA.has(i)), near = i => { const p = info[i - 1], n = info[i + 1], q = info[i].l; if (q.y === undefined) return 0; if (!p) return 1; if (!n) return -1; const u = q.y - p.l.y - p.l.h, d = n.l.y - q.y - q.h; return u < d * .85 ? -1 : d < u * .85 ? 1 : 0; };
     const bare = D.filter(i => !info[i].time && !info[i].name && !info[i].f.length), low = bare.filter(i => near(i) < 0).length, per = bare.length > 1 && bare.length >= A.length * .8 && (low > bare.length / 2 || !low && bare.every(i => !near(i)) && bare[0] > A[0] && bare[bare.length - 1] > A[A.length - 1]);
-    const head = new Set([...info.keys()].filter(i => info[i].l.badDay)); (per ? [] : bare.filter(i => !(near(i) < 0 && bare.length >= A.length * .8))).forEach(i => head.add(i));
+    const head = new Set([...info.keys()].filter(i => info[i].l.badDay)); (per ? [] : bare.filter(i => i < A[0] || !(near(i) < 0 && bare.length >= A.length * .8))).forEach(i => head.add(i));
     const own = D.filter(i => !head.has(i)), odd = own.length && own[0] < A[0] && own[own.length - 1] < A[A.length - 1] && own.some(i => info[i].time) && own.every(i => !near(i)) && !!info[A[0]].name;
     const above = own.length ? own[0] < A[0] && own[own.length - 1] < A[A.length - 1] && !odd : false;       // ngày đứng trên khoản của nó
     const nameAbove = !info[A[0]].name && info.slice(0, A[0]).some(x => x.name && !x.noise);
@@ -328,6 +330,7 @@
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').normalize('NFC'), marked = s => plain(s) !== s.normalize('NFC');
   const SYL = /^(?:ngh?|[cgknpt]h|tr|gi|qu|[bcdghklmnprstvx])?[aeiouy]{1,3}(?:ng|nh|ch|[cmnpt])?$/, MUST = /^(?:ngh?|[cgknpt]h|tr|gi|[bcdghklmnprstvx])?(?:(?:ie|uo|uye)(?:ng|[cmnptu])|yen|yeu)$|^(?:cong|hang|dich|vu|banh|benh|kham|sieu|phe|xang|dau|toan|hoan|quan|phuc|duc|khach|trach|nhiem|buu|sach)$/;
   function unmark(s) {
+    s = s.replace(/(^|\s)C[OƠÔÓÒỞỚỜ]{1,3}(?=\.\s?OP)|(^|\s)C[ƠÔÓÒỞỚỜ](?=\s?OP(?:MART|FOOD|XTRA|SMILE))/gu, (m, a, b) => (a || b || '') + 'CO'); // "CO.OPXTRA" hay bị đọc thành "CƠO.OPXTRA"
     if (!marked(s)) return s; let a = 0, b = 0;
     for (const w of s.match(/[\p{L}\p{M}]+/gu) || []) { if (marked(w)) { a++; continue; } const t = w.toLowerCase(); if (MUST.test(t)) return plain(s); if (w.length > 1 && SYL.test(t)) b++; }
     return a / (a + b) < (s === s.toUpperCase() ? .5 : .3) ? plain(s) : s;
@@ -346,13 +349,13 @@
       if (letters(desc) < 2 && !ocr) { skipped.push({ raw, why: 'Không có diễn giải' }); continue; }
       const amount = Math.round(p.pick.v), low = x.conf < 55 && ocr, tiny = amount < 1000;
       const sure = (x.D.sure || !x.D.date) && p.sure && !p.pick.odd && !p.pick.note && !low && !tiny && letters(desc) >= 2 && !x.wait;
-      list.push({ ...(x.rel === undefined ? {} : { rel: x.rel }), date: x.D.date, dateBy: x.D.date ? 'doc' : 'thieu', amount, dir: 'out', desc: desc || raw.slice(0, 60), raw, sure, fx: p.fx, time: x.time || '', i: x.i, green: !!p.pick.green, sign: p.pick.sign, cr: p.pick.cr, side: p.side,
+      list.push({ ...(x.rel === undefined ? {} : { rel: x.rel }), date: x.D.date, dateBy: x.D.date ? 'doc' : 'thieu', amount, dir: 'out', desc: desc || raw.slice(0, 60), raw, sure, fx: p.fx, time: x.time || '', i: x.i, green: !!p.pick.green, cell: !!p.pick.cell, sign: p.pick.sign, cr: p.pick.cr, side: p.side,
         note: x.note || p.note || p.pick.note || (x.D.date && !x.D.sure ? 'Ngày nằm ngoài kỳ, kiểm tra lại' : p.pick.odd || low ? 'Số tiền đọc từ ảnh chưa rõ' : tiny ? 'Số tiền rất nhỏ, kiểm tra lại' : x.wait ? 'Đang chờ ghi nhận, số tiền có thể đổi' : letters(desc) < 2 ? 'Không đọc được tên' : '') });
     }
     const was = list.map(e => [e.sure, e.note]); direct(list);
     // "Tổng cộng" có thể là tổng chi trừ tổng thu: quy về tổng tiền ra khi khớp
     if (m.rank === 1 && m.total) { const sum = d => list.filter(e => e.dir === d).reduce((s, e) => s + e.amount, 0), O = sum('out'), I = sum('in'); if (I && Math.abs(O - I) === m.total) m.total = O; }
-    return list.map(({ sign, cr, side, note, green, i, ...r }, k) => ({ ...r, ...(note ? { why: note } : {}), ...(ocr ? { _: { sign, cr, side, green, i, sure: was[k][0], note: was[k][1] } } : {}) }));
+    return list.map(({ sign, cr, side, note, green, cell, i, ...r }, k) => ({ ...r, ...(note ? { why: note } : {}), ...(ocr ? { _: { sign, cr, side, green, cell, i, sure: was[k][0], note: was[k][1] } } : {}) }));
   }
 
   // lines: [chuỗi] hoặc [{ text, cells, y, h }]
@@ -381,9 +384,9 @@
       if (v && (a && b && a.slice(5) !== b.slice(5) || !a)) doubt.push(d.y + d.h / 2);
     }
     for (const c of T.cells) { // cột tiền
-      const val = t => { const q = money(t.replace(/[~—–−]/g, '-'), true).filter(isV)[0]; return q && !q.odd ? q : null; }, a = c.edge ? null : c.t ? val(c.t) : null, p = c.edge ? null : val(c.page || ''), q = a || p, m = { v: q ? q.v : 0, dec: false, cur: 'VND', sign: (a && a.sign) || (p && p.sign) || '', cr: '', green: c.green, bad: !q, edge: c.edge, page: c.page, y: c.y + c.h / 2 };
+      const val = t => { const q = money(t.replace(/[~—–−]/g, '-'), true).filter(isV)[0]; return q && !q.odd ? q : null; }, a = c.edge ? null : c.t ? val(c.t) : null, p = c.edge ? null : val(c.page || ''), q = a || p, m = { v: q ? q.v : 0, dec: false, cur: 'VND', sign: (a && a.sign) || (p && p.sign) || '', cr: '', green: c.green, cell: true, bad: !q, edge: c.edge, page: c.page, y: c.y + c.h / 2 };
       if (q) { if (a && p && a.v !== p.v) m.note = `Đọc hai lần ra hai số: ${a.v.toLocaleString('vi-VN')} và ${p.v.toLocaleString('vi-VN')}`; else if (!a || !p && c.conf < 80) m.note = 'Số tiền đọc từ ảnh chưa rõ'; }
-      ls.forEach(l => l.cells.forEach(z => { const k = (z.x + z.x2) / 2, y = z.y + z.h / 2; if (k > c.x - 4 && k < c.x2 + c.h * 2 && y > c.y - 3 && y < c.y + c.h + 3) z.t = ''; }));
+      ls.forEach(l => l.cells.forEach(z => { const k = (z.x + z.x2) / 2, y = z.y + z.h / 2; if (k > c.x - 4 && k < c.x2 + c.h * 2 && y > c.y - 3 && y < c.y + c.h + 3 || T.left && y > c.y - c.h * .4 && y < c.y + c.h * 1.4 && z.x2 <= c.x + c.h * .5 && (z.t.length <= 3 || letters(z.t) < 3)) z.t = ''; }));
       m.text = q ? `${m.sign}${q.v.toLocaleString('en-US')} đ` : '?'; add.push({ y: c.y, h: c.h, cells: [{ t: m.text, x: c.x, x2: c.x2, y: c.y, h: c.h, conf: 100 }] }); ms.push(m);
     }
     const rows = fromOCR([...ls.filter((l, i) => keep[i]).map(l => ({ ...l, cells: l.cells.filter(q => q.t) })).filter(l => l.cells.length), ...add]), near = y => rows.map(l => [Math.abs(l.y + l.h / 2 - y), l]).sort((a, b) => a[0] - b[0])[0];
@@ -642,8 +645,8 @@
   // [mẫu trên chữ không dấu, tên, danh mục, 1 nếu danh mục chỉ là đoán]
   const SHOPS = [
     [/shopee ?food|\bfoody\b|now\.vn/, 'ShopeeFood', EAT], [/shopee ?pay|airpay/, 'ShopeePay', SHOP, 1], [/shopee/, 'Shopee', SHOP], [/lazada/, 'Lazada', SHOP], [/\btiki\b|tiki\.vn/, 'Tiki', SHOP], [/tiktok ?shop/, 'TikTok Shop', SHOP], [/tiktok/, 'TikTok', BIZ, 1], [/sendo/, 'Sendo', SHOP], [/\btemu\b/, 'Temu', SHOP], [/\bshein\b/, 'Shein', WEAR], [/taobao|alipay|aliexpress|1688\.com/, 'Taobao / AliExpress', SHOP], [/amazon web|\baws\b/, 'Amazon Web Services', WORK], [/amazon ?prime|prime ?video/, 'Prime Video', FUN], [/amazon|amzn/, 'Amazon', SHOP],
-    [/grab ?food/, 'GrabFood', EAT], [/grab ?mart/, 'GrabMart', MKT], [/\bgrab/, 'Grab', GO], [/xanh ?sm|\bgsm\b/, 'Xanh SM', GO], [/\bbe ?(group|bike|car)\b/, 'Be', GO], [/mai linh|vinasun|taxi/, 'Taxi', GO], [/\bvetc\b/, 'VETC', GO], [/epass|\bvdtc\b/, 'ePass', GO], [/petrolimex/, 'Petrolimex', GO], [/pv ?oil/, 'PVOIL', GO], [/saigon petro/, 'Saigon Petro', GO], [/(cua hang |chxd|ch ?)?xang dau|\bchxd\b/, 'Xăng dầu', GO], [/vinfast/, 'VinFast', GO], [/futa|phuong trang/, 'Phương Trang', GO], [/vexere/, 'Vexere', GO], [/duong sat|\bdsvn\b/, 'Đường sắt Việt Nam', TRIP],
-    [/bach ?hoa ?xanh|\bbhx\b/, 'Bách Hóa Xanh', MKT], [/win ?mart|vin ?mart|wincommerce/, 'WinMart', MKT], [/co\.? ?op ?(mart|food|xtra|smile)|saigon co\.?op/, 'Co.opmart', MKT], [/lotte ?mart/, 'Lotte Mart', MKT], [/aeon/, 'AEON', MKT], [/\bemart\b/, 'Emart', MKT], [/mega ?market/, 'MM Mega Market', MKT], [/big ?c\b|\bgo! |go ?mall/, 'GO! / Big C', MKT], [/tops ?market/, 'Tops Market', MKT], [/circle ?k/, 'Circle K', MKT], [/family ?mart/, 'FamilyMart', MKT], [/\bgs ?25\b/, 'GS25', MKT], [/ministop/, 'MINISTOP', MKT], [/7 ?-? ?eleven/, '7-Eleven', MKT], [/annam gourmet/, 'Annam Gourmet', MKT], [/satra ?(food|mart)?/, 'Satra', MKT], [/kingfood/, 'Kingfoodmart', MKT],
+    [/grab ?food/, 'GrabFood', EAT], [/grab ?mart/, 'GrabMart', MKT], [/\bgrab/, 'Grab', GO], [/green ?sm/, 'Green SM', GO], [/xanh ?sm|\bgsm\b/, 'Xanh SM', GO], [/\bbe ?(group|bike|car)\b/, 'Be', GO], [/mai linh|vinasun|taxi/, 'Taxi', GO], [/\bvetc\b/, 'VETC', GO], [/epass|\bvdtc\b/, 'ePass', GO], [/petrolimex/, 'Petrolimex', GO], [/pv ?oil/, 'PVOIL', GO], [/saigon petro/, 'Saigon Petro', GO], [/(cua hang |chxd|ch ?)?xang dau|\bchxd\b/, 'Xăng dầu', GO], [/vinfast/, 'VinFast', GO], [/futa|phuong trang/, 'Phương Trang', GO], [/vexere/, 'Vexere', GO], [/duong sat|\bdsvn\b/, 'Đường sắt Việt Nam', TRIP],
+    [/bach ?hoa ?xanh|\bbhx\b/, 'Bách Hóa Xanh', MKT], [/win ?mart|vin ?mart|wincommerce|\bwm ?(vcc|\+|plus)|^wm\b/, 'WinMart', MKT], [/co\.? ?op ?xtra/, 'Co.opXtra', MKT], [/co\.? ?op ?(mart|food|xtra|smile)|saigon co\.?op/, 'Co.opmart', MKT], [/lotte ?mart/, 'Lotte Mart', MKT], [/aeon/, 'AEON', MKT], [/\bemart\b/, 'Emart', MKT], [/mega ?market/, 'MM Mega Market', MKT], [/big ?c\b|\bgo! |go ?mall/, 'GO! / Big C', MKT], [/tops ?market/, 'Tops Market', MKT], [/circle ?k/, 'Circle K', MKT], [/family ?mart/, 'FamilyMart', MKT], [/\bgs ?25\b/, 'GS25', MKT], [/ministop/, 'MINISTOP', MKT], [/(^|[^a-z0-9])[7z] ?-? ?eleven|seven ?eleven/, '7-Eleven', MKT], [/vinamilk/, 'Vinamilk', MKT], [/annam gourmet/, 'Annam Gourmet', MKT], [/satra ?(food|mart)?/, 'Satra', MKT], [/king ?food ?market/, 'King Food Market', MKT], [/king ?food/, 'Kingfoodmart', MKT],
     [/highlands/, 'Highlands Coffee', EAT], [/starbucks/, 'Starbucks', EAT], [/phuc long/, 'Phúc Long', EAT], [/(the )?coffee house/, 'The Coffee House', EAT], [/katinat/, 'Katinat', EAT], [/trung nguyen/, 'Trung Nguyên', EAT], [/cong ca ?phe|cong caphe/, 'Cộng Cà Phê', EAT], [/cheese ?coffee/, 'Cheese Coffee', EAT], [/gong ?cha/, 'Gong Cha', EAT], [/koi the/, 'KOI Thé', EAT], [/mixue/, 'Mixue', EAT], [/\bkfc\b/, 'KFC', EAT], [/lotteria/, 'Lotteria', EAT], [/jollibee/, 'Jollibee', EAT], [/mc ?donald/, "McDonald's", EAT], [/burger ?king/, 'Burger King', EAT], [/texas chicken/, 'Texas Chicken', EAT], [/pizza ?hut/, 'Pizza Hut', EAT], [/domino/, "Domino's Pizza", EAT], [/pizza ?4p/, "Pizza 4P's", EAT], [/pizza/, 'Pizza', EAT], [/haidilao/, 'Haidilao', EAT], [/golden ?gate/, 'Golden Gate', EAT], [/kichi/, 'Kichi Kichi', EAT], [/gogi/, 'GoGi House', EAT], [/manwah/, 'Manwah', EAT], [/vuvuzela/, 'Vuvuzela', EAT], [/hutong/, 'Hutong', EAT], [/dookki/, 'Dookki', EAT], [/king ?bbq/, 'King BBQ', EAT], [/be ?food/, 'beFood', EAT],
     [/apple\.com|itunes|apple ?services|\bapple bill/, 'Apple (App Store, iCloud)', FUN, 1], [/google ?(one|storage)/, 'Google One', WORK], [/google ?(ads|adwords)/, 'Google Ads', BIZ], [/google ?cloud/, 'Google Cloud', WORK], [/youtube/, 'YouTube Premium', FUN], [/google ?workspace|google ?gsuite/, 'Google Workspace', WORK], [/google/, 'Google Play', FUN, 1], [/facebk|facebook|\bmeta ?pl|\bfb\.me/, 'Facebook Ads', BIZ], [/netflix/, 'Netflix', FUN], [/spotify/, 'Spotify', FUN], [/steam ?(games|purchase|powered)?\b/, 'Steam', FUN], [/playstation|sony interactive/, 'PlayStation', FUN], [/nintendo/, 'Nintendo', FUN], [/garena|vng ?(game|corp)|zing/, 'Nạp game', FUN, 1], [/fpt ?play/, 'FPT Play', FUN], [/\bvie ?on\b/, 'VieON', FUN], [/\bcgv\b/, 'CGV', FUN], [/galaxy ?(cinema|cine|studio)/, 'Galaxy Cinema', FUN], [/bhd ?star/, 'BHD Star', FUN], [/lotte ?cinema/, 'Lotte Cinema', FUN], [/ticket ?box/, 'Ticketbox', FUN],
     [/openai|chatgpt/, 'ChatGPT (OpenAI)', WORK], [/anthropic|claude\.ai|claude/, 'Claude (Anthropic)', WORK], [/microsoft|msft|\bazure\b/, 'Microsoft', WORK], [/github/, 'GitHub', WORK], [/udemy/, 'Udemy', WORK], [/coursera/, 'Coursera', WORK], [/pearson|certiport|\bvue\b/, 'Pearson VUE', WORK], [/adobe/, 'Adobe', WORK], [/canva/, 'Canva', WORK], [/notion/, 'Notion', WORK], [/dropbox/, 'Dropbox', WORK], [/godaddy|namecheap|cloudflare|tenten|mat ?bao|p\.?a ?viet ?nam/, 'Tên miền, hosting', WORK], [/fahasa/, 'Fahasa', WORK], [/phuong nam book|nha sach|bookstore/, 'Nhà sách', WORK],
@@ -700,7 +703,7 @@
         else if (BACK.test(t) || FEE.test(t) && !PAY.test(t)) refund();
         else if (PAY.test(t)) setPay(it, src);
         else if (SHOPS.some(x => x[0].test(t))) refund();                        // tiền về từ một nơi bán quen: hoàn tiền
-        else { refund(); mark('Tiền về thẻ, chưa rõ là hoàn tiền hay trả nợ'); }
+        else { const n = refund(); if (letters(n.name) >= 2) Object.assign(it, { desc: show(n.name, r.desc), cat: VN.OTHER.thu }); mark('Tiền về thẻ, chưa rõ là hoàn tiền hay trả nợ'); }
       } else if (FEE.test(t) && !SHOPS.some(s => s[2] !== TAX && s[0].test(t))) { const f = FEES.slice(1).find(x => x[0].test(t)), k = VN.classify(r.desc, 'chi', rules); Object.assign(it, { desc: own('', r.desc) ? clean(r.desc).slice(0, 60) : f ? f[1] : nice(clean(r.desc)).slice(0, 60), cat: k.learned ? k.cat : TAX }); }
       else if (CASH.test(t)) { Object.assign(it, { type: 'chuyen', cat: VN.OTHER.chuyen, desc: own('Rút tiền mặt từ thẻ', r.desc) }); mark('Rút tiền mặt, chọn nơi nhận'); }
       else { const n = nameOf(r.desc, rules); it.name = n.name; Object.assign(it, { desc: show(n.name, r.desc), cat: n.cat }); if (!n.sure) mark(n.why); if (PLAN.test(all)) mark('Khoản trả góp'); }
