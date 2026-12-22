@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head><body>
 
 <div id="warn" role="alert" hidden><p id="warnT"></p><div id="warnB"><button type="button" id="warnD">Tải dữ liệu gốc</button><button type="button" id="warnR">Nạp bản sao</button><button type="button" id="warnX">Đã hiểu, ẩn đi</button></div></div>
@@ -68,6 +68,21 @@
   </div>
   <input type="file" id="rsF" accept=".json,application/json" hidden>
 </section>
+<section class="view" id="v-nhom" aria-label="Nhóm" hidden>
+  <header class="top hero"><div class="in">
+    <div class="bar"><h1>Chia tiền nhóm</h1><div class="step"><button type="button" id="gAdd" aria-label="Tạo nhóm" data-ic="plus"></button></div></div>
+    <div id="gHero"></div>
+  </div></header>
+  <div class="in body" id="nhom"></div>
+</section>
+
+<section class="view" id="v-grp" aria-label="Chi tiết nhóm" hidden>
+  <header class="top hero"><div class="in">
+    <div class="bar"><button type="button" class="back" id="grpBack"><i data-ic="left"></i>Nhóm</button><button type="button" class="pill hp" id="grpEd">Sửa nhóm</button></div>
+    <div id="grpHero"></div>
+  </div></header>
+  <div class="in body" id="grp"></div>
+</section>
 </main>
 
 <nav id="tabs" aria-label="Chính">
@@ -75,6 +90,7 @@
   <button type="button" data-tab="tx"><i data-ic="list"></i>Giao dịch</button>
   <button type="button" id="fab" aria-label="Ghi khoản mới" data-ic="plus"></button>
   <button type="button" data-tab="cards"><i data-ic="card"></i>Thẻ</button>
+  <button type="button" data-tab="nhom"><i data-ic="users"></i>Nhóm</button>
   <button type="button" data-tab="set"><i data-ic="gear"></i>Cài đặt</button>
 </nav>
 
@@ -124,7 +140,7 @@
     <label class="cell row" id="lCho"><span>Đang chờ hoàn tiền</span><input id="eCho" type="checkbox"></label>
     <label class="cell row" id="lGop"><span>Trả góp</span><select id="eGop"></select></label>
   </div>
-  <button type="button" class="btn quiet" id="eLot" hidden>Xem các khoản nhập cùng lần này</button>
+  <button type="button" class="btn quiet" id="eLot" hidden>Xem các khoản nhập cùng lần này</button><button type="button" class="btn quiet" id="eNhom" hidden>Sửa ở nhóm</button>
   <div class="acts"><button type="button" class="btn del" id="eDel" aria-label="Xóa khoản này" data-ic="trash"></button><button class="btn wide">Lưu</button></div>
 </form></dialog>
 
@@ -179,14 +195,56 @@
 
 <dialog id="dC" aria-labelledby="hC"><div class="head"><h2 id="hC" tabindex="-1">Đổi danh mục</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div><div id="cGrid" class="grid"></div></dialog>
 
-<script src="parse.js?v=14"></script>
-<script src="receipt.js?v=14"></script>
-<script src="cards.js?v=14"></script>
-<script src="the.js?v=14"></script>
-<script src="bao.js?v=14"></script>
-<script src="uu-dai.js?v=14"></script>
-<script src="voice.js?v=14"></script>
-<script src="ocr.js?v=14"></script>
-<script src="statement.js?v=14"></script>
-<script src="luu.js?v=14"></script>
-<script src="app.js?v=14"></script></body></html>
+<!-- Tạo, sửa nhóm -->
+<dialog id="dN" aria-labelledby="hN"><div class="head"><h2 id="hN" tabindex="-1">Tạo nhóm</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
+<form id="fN">
+  <div class="two2"><label class="fld gic"><span>Biểu tượng</span><input id="gIc" maxlength="16" autocomplete="off" placeholder="🍲" aria-describedby="gIcN"></label><label class="fld"><span>Tên nhóm</span><input id="gTen" maxlength="60" autocomplete="off" placeholder="Ví dụ: Đà Lạt 12/2026"></label></div>
+  <p class="hint" id="gIcN">Biểu tượng không bắt buộc, gõ một emoji từ bàn phím.</p>
+  <p class="lb" id="gTvL">Thành viên</p><div class="group" id="gTv" aria-labelledby="gTvL"></div>
+  <div class="addp"><input id="gNew" maxlength="200" autocomplete="off" placeholder="Thêm người: Nam, Lan, Bình" aria-label="Tên người mới, nhiều người thì ngăn bằng dấu phẩy" enterkeyhint="done"><button type="button" class="pill" id="gNewB">Thêm</button></div>
+  <div class="group ug"><label class="cell row"><span>Người giữ quỹ</span><select id="gGiu"></select></label></div>
+  <p class="err" id="gErr" role="alert" hidden></p>
+  <button class="btn wide" id="gOk">Lưu</button>
+</form></dialog>
+
+<!-- Khoản nhóm -->
+<dialog id="dX" aria-labelledby="hX"><div class="head"><h2 id="hX" tabindex="-1">Khoản nhóm</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
+<form id="fX">
+  <div class="seg" role="radiogroup" aria-label="Loại khoản" id="xLoai"><label><input type="radio" name="xl" value="chi"><span>Khoản chi</span></label><label><input type="radio" name="xl" value="tra"><span>Trả lại</span></label></div>
+  <label class="big"><span class="vh">Số tiền (VNĐ)</span><input id="xAmt" inputmode="numeric" autocomplete="off" aria-describedby="xErr" placeholder="0"><span aria-hidden="true">đ</span></label>
+  <p class="err" id="xErr" role="alert" hidden></p>
+  <div class="group">
+    <label class="cell row"><span>Nội dung</span><input id="xDesc" maxlength="200" autocomplete="off" placeholder="Ăn gì, ở đâu"></label>
+    <button type="button" class="cell row" id="xCat" aria-expanded="false" aria-controls="xGrid"></button>
+    <div id="xGrid" class="grid" hidden></div>
+    <label class="cell row"><span>Ngày</span><input id="xDate" type="date"></label>
+    <label class="cell row"><span>Ghi chú</span><input id="xSaid" maxlength="300" autocomplete="off" placeholder="Không bắt buộc"></label>
+  </div>
+  <p class="lb" id="xByL">Ai trả</p><div class="chipw" id="xBy" role="group" aria-labelledby="xByL"></div>
+  <div id="xDenW"><p class="lb" id="xDenL">Trả cho</p><div class="chipw" id="xDen" role="group" aria-labelledby="xDenL"></div></div>
+  <div class="group ug" id="xSrcW"><label class="cell row"><span id="xSrcL">Trả bằng</span><select id="xSrc"></select></label></div>
+  <div id="xChiaW">
+    <p class="lb" id="xForL">Chia cho</p><div class="chipw" id="xFor" role="group" aria-labelledby="xForL"></div>
+    <div class="seg xc" role="radiogroup" aria-label="Cách chia" id="xCach"><label><input type="radio" name="xc" value="deu"><span>Đều</span></label><label><input type="radio" name="xc" value="phan"><span>Theo phần</span></label><label><input type="radio" name="xc" value="tien"><span>Theo số tiền</span></label></div>
+    <div class="group xpre" id="xPre"></div>
+    <p class="xlech" id="xLech" role="status" aria-live="polite"></p>
+  </div>
+  <div class="xdq" id="xWarn" role="alert" hidden><p id="xWarnT"></p><button type="button" class="btn wide" id="xWarnOk">Vẫn lưu</button><button type="button" class="btn quiet" id="xWarnNo">Thôi, sửa lại</button></div>
+  <div class="xdq" id="xDelQ" hidden><p>Xóa luôn khoản trong sổ của bạn?</p><button type="button" class="btn del wide" id="xDelA">Xóa cả khoản trong sổ</button><button type="button" class="btn quiet" id="xDelB">Chỉ xóa ở nhóm, giữ khoản trong sổ</button></div>
+  <div class="acts"><button type="button" class="btn del" id="xDel" aria-label="Xóa khoản nhóm này" data-ic="trash"></button><button class="btn wide" id="xOk">Lưu</button></div>
+</form></dialog>
+
+<script src="parse.js?v=15"></script>
+<script src="chia.js?v=15"></script>
+<script src="receipt.js?v=15"></script>
+<script src="cards.js?v=15"></script>
+<script src="the.js?v=15"></script>
+<script src="bao.js?v=15"></script>
+<script src="uu-dai.js?v=15"></script>
+<script src="voice.js?v=15"></script>
+<script src="ocr.js?v=15"></script>
+<script src="statement.js?v=15"></script>
+<script src="luu.js?v=15"></script>
+<script src="nhom-so.js?v=15"></script>
+<script src="app.js?v=15"></script>
+<script src="nhom.js?v=15"></script></body></html>

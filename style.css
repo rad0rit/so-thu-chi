@@ -90,7 +90,7 @@ button.cell:active,.item .tx:active,.ir .tx:active{background:var(--line)}
 .empty .btn{display:inline-flex}
 
 /* Thanh tab */
-#tabs{position:fixed;inset:auto 0 0;z-index:3;display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;justify-content:center;padding:0 max(6px,calc(50vw - 300px)) var(--pad);background:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 -.5px 0 var(--line)}
+#tabs{position:fixed;inset:auto 0 0;z-index:3;display:grid;grid-template-columns:1fr 1fr 68px 1fr 1fr 1fr;justify-content:center;padding:0 max(6px,calc(50vw - 300px)) var(--pad);background:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 -.5px 0 var(--line)}
 #tabs button{height:var(--tab);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:var(--mute)}#tabs .on{color:var(--acc);font-weight:600}
 #tabs #fab{width:62px;height:62px;margin:-16px auto 0;border-radius:50%;background:var(--btn);color:#fff;box-shadow:0 0 0 5px var(--bg),0 6px 16px #0003;transition:transform .15s}#fab svg{width:30px;height:30px;stroke-width:2.2}#fab:active{transform:scale(.94)}
 body.kb #tabs{display:none}
@@ -224,3 +224,21 @@ dialog[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)}dialog::backdrop{backgro
 .tx>.amt,.cell>b.n,.cell>.rt{margin-left:auto;text-align:right}
 /* Nhãn cột báo cáo: xuống dòng giữa số và đơn vị, luu.js co chữ theo bề rộng cột */
 .bars b{white-space:normal;text-align:center;line-height:1.15;max-width:100%}
+/* Nhóm chia tiền (nhom.js) */
+#tabs button{white-space:nowrap;letter-spacing:-.01em}
+.hp{background:#ffffff21;color:var(--onhead);margin-right:-4px}.hp:active{background:#ffffff38}
+.gh1{overflow-wrap:anywhere;margin-top:2px}#grpHero .trio{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}.gxr .t small{white-space:normal}#grpHero .cmp{margin-top:4px}#grpHero .trio,#gHero .duo{margin-top:14px}
+.gface{font-size:22px;line-height:1;background:var(--soft)}
+.gin{color:var(--in);font-weight:600}.gout{color:var(--warn);font-weight:600}.gr small+small{margin-top:1px}
+.gnew{margin-top:14px}.gadd{margin-bottom:14px}.gseg{margin-bottom:16px}.gseg button{min-height:40px}
+.gbar{display:block;height:6px;border-radius:3px;background:var(--fill);margin-top:6px;overflow:hidden}.gbar i{display:block;height:100%;border-radius:3px;background:var(--in)}.gbar.neg i{background:var(--warn)}
+.gdu>span{padding-block:4px}.gpay{flex-wrap:wrap;gap:8px 12px}.gpay>span{flex:1 1 9em}.gpay>b.n{margin-left:auto}.gpay .pill{flex:none}
+.addp{display:flex;gap:8px;margin-top:10px}.addp input{flex:1;height:46px;border:0;outline:0;border-radius:14px;background:var(--card);padding:0 14px}.addp input:focus{outline:1.5px solid var(--acc);outline-offset:-1px}.addp .pill{min-height:46px;border-radius:14px}
+.gtv input{text-align:left;text-align-last:left}.gtv small{flex:none}.gtv .x{flex:none;margin-right:-10px}.gtv .x:disabled{opacity:.3}.gic{flex:0 0 96px!important}.gic input{text-align:center;font-size:22px;padding:0 8px}
+#dN .hint{margin:8px 4px 0;font-size:14px;color:var(--mute)}#fN>.wide{margin-top:20px}
+#fX .group{margin-top:14px;border-radius:16px}#fX .chipw .chip{min-height:38px}#xLoai{margin-bottom:4px}.xc{margin-top:14px}
+.xpre{margin-top:12px}.xp input{flex:0 1 8.5em;text-align:right;background:var(--fill);border-radius:10px;height:38px;padding:0 10px}.xp input:focus{outline:1.5px solid var(--acc)}.xp .xu{flex:none}.xp>b.n{flex:none;min-width:6.5em;text-align:right;margin-left:auto}.xnone{padding:12px 16px}
+.xlech{font-size:15px;color:var(--mute);padding:10px 4px 0;min-height:1.4em}.xlech em{font-weight:600}
+.xdq{background:var(--warnbg);border-radius:16px;padding:14px;margin-top:16px}.xdq p{font-weight:600;margin-bottom:10px}.xdq .quiet{margin-top:4px}
+.xp{flex-wrap:nowrap!important;gap:10px}.xp>span{flex:1 1 auto!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xp input{flex:0 0 6.6em;width:6.6em;font-size:16px}.xp>b.n{min-width:5.4em}
+@media(max-width:360px){#tabs{grid-template-columns:1fr 1fr 58px 1fr 1fr 1fr;padding-inline:2px}#tabs #fab{width:54px;height:54px}#tabs button{font-size:10px;letter-spacing:-.02em}.gic{flex-basis:80px!important}.xp input{flex-basis:5.8em;width:5.8em}.xp>b.n{min-width:4.8em;font-size:15px}.xp{gap:6px;padding-inline:12px}}

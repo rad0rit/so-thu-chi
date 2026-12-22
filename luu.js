@@ -4,7 +4,7 @@
 (function () {
   const PRE = 'sothuchi.', DB = 'sothuchi-luu', ST = 'ban', KEEP = 14, KEEP_TRUOC = 5;
   // Khóa dữ liệu chính: khôi phục chỉ đụng tới những khóa này. Khóa *.hong-* (dữ liệu hỏng được cất riêng), bk, hong-da-xem và khóa lạ giữ nguyên.
-  const MAIN = ['tx', 'src', 'rule', 'del', 'pair', 'lap', 'nhap'].map(k => PRE + k);
+  const MAIN = ['tx', 'src', 'rule', 'del', 'grp', 'gx', 'pair', 'lap', 'nhap'].map(k => PRE + k);
   const $ = i => document.getElementById(i), E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const day = (t = new Date()) => t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
   const later = f => setTimeout(() => (window.requestIdleCallback || (g => g()))(() => { try { f(); } catch (e) { } }), 0);
@@ -78,7 +78,7 @@
   function download(b) {
     const P = k => { try { const a = JSON.parse(b.data[PRE + k] || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
     // Cùng dạng với "Lưu bản sao" nên mở lại được bằng "Nạp bản sao"
-    const name = 'so-thu-chi-ban-chup-' + (isTruoc(b.ngay) ? day(new Date(b.at)) + '-truoc-' + hm(b.at).replace(':', 'h') : b.ngay) + '.json', s = JSON.stringify({ v: 2, tx: P('tx'), src: P('src'), rule: P('rule'), del: P('del'), pair: P('pair'), lap: P('lap') });
+    const name = 'so-thu-chi-ban-chup-' + (isTruoc(b.ngay) ? day(new Date(b.at)) + '-truoc-' + hm(b.at).replace(':', 'h') : b.ngay) + '.json', s = JSON.stringify({ v: 3, tx: P('tx'), src: P('src'), rule: P('rule'), del: P('del'), grp: P('grp'), gx: P('gx'), pair: P('pair'), lap: P('lap') });
     const f = new File([s], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer:coarse)').matches) return navigator.share({ files: [f] }).catch(() => { });
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
