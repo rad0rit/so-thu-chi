@@ -47,8 +47,9 @@
     // Trả trước ngày chốt: chỉ trừ phần dư khi biết chắc kỳ trước nữa phải trả bao nhiêu (ngân hàng báo). Không chắc thì chỉ nhắc, không trừ: thà báo dư nợ còn hơn báo thiếu
     const pre = cycle(card.chot, today, 2), preBank = card.sk && Number.isSafeInteger(card.sk[pre.to]) ? card.sk[pre.to] : null, early = bank === null ? pays(old.from, old.to) : 0;
     const extra = preBank !== null ? Math.max(0, early - preBank) : 0, maybe = preBank === null && early > 0 ? early : 0, left = Math.max(0, owe - paid - extra);
+    const du = owe < 0 ? paid + extra - owe : 0; // ngân hàng báo số âm: thẻ đang dư có, không phải trả
     const han = okDay(card.han) ? due(old.to, card.han) : '';
-    return { cur: { ...cur, sum: spent(txs, id, cur, card.chot) }, old: { ...old, book, bank, paid, extra, maybe, owe, left, due: han, days: han ? num(han) - num(today) : null }, n: perCycle(txs, old, card.chot).filter(x => x.src === id && inside(x, old)).length };
+    return { cur: { ...cur, sum: spent(txs, id, cur, card.chot) }, old: { ...old, book, bank, paid, extra, maybe, owe, left, du, due: han, days: han ? num(han) - num(today) : null }, n: perCycle(txs, old, card.chot).filter(x => x.src === id && inside(x, old)).length };
   }
 
   // Ngân hàng báo bank, sổ có book: gợi ý chỗ lệch, không tự thêm hay bớt khoản nào
@@ -71,6 +72,15 @@
   const fits = (u, x) => { if (wide(u)) return counts(x); const t = text(x); return (u.cats || []).includes(x.cat) || keys(u).some(k => has(t, k)); };
   const alive = (u, today) => !u.het || u.het >= today;
   const order = list => list.slice().sort((a, b) => wide(a) - wide(b) || b.pt - a.pt); // mỗi khoản chỉ hưởng một ưu đãi: cụ thể trước, rồi % cao
+  // Khóa trần chung: tên nhóm, đơn vị (đ: đồng, hoặc điểm chưa biết giá p), cách tính kỳ
+  const poolKey = u => 'n:' + VN.strip(u.nhom || '') + '/' + (u.kieu === 'diem' && !(u.gia > 0) ? 'p' : 'd') + '/' + (u.ky === 'thang' ? 'thang' : 'sk');
+  // Ưu đãi u cùng tên nhóm với ưu đãi khác của thẻ nhưng không gộp được: trả câu nhắc, gộp được thì ''
+  function nhomWarn(u, others) {
+    if (!VN.strip(u.nhom || '')) return '';
+    const same = (others || []).filter(v => v && v.id !== u.id && VN.strip(v.nhom || '') === VN.strip(u.nhom)), off = same.filter(v => poolKey(v) !== poolKey(u)); if (!off.length) return '';
+    const ky = off.some(v => (v.ky === 'thang') !== (u.ky === 'thang')), unit = off.some(v => (v.kieu === 'diem' && !(v.gia > 0)) !== (u.kieu === 'diem' && !(u.gia > 0)));
+    return `${ky ? 'Khác cách tính kỳ (kỳ sao kê với tháng)' : ''}${ky && unit ? ', ' : ''}${unit ? (ky ? 'chưa' : 'Chưa') + ' có giá trị một điểm để quy ra đồng' : ''} với ${off.map(v => '“' + (v.ten || 'Ưu đãi') + '”').slice(0, 2).join(', ')}, nên sổ chưa tính chung trần.`;
+  }
   function perks(card, txs, today) {
     const list = card.uu || [], mine = txs.filter(x => x.src === card.id && !isGop(x)), out = new Map();
     for (const u of list) { const byCycle = u.ky !== 'thang' && okDay(card.chot), p = byCycle ? cycle(card.chot, today) : month(today); out.set(u, { u, ...p, byCycle, sum: 0, all: 0, live: alive(u, today) }); }
@@ -83,11 +93,12 @@
       const u = rank.find(u => inside(x, out.get(u)) && fits(u, y)); if (u) out.get(u).sum += s * x.amount;
     }
     const per = u => u.kieu === 'diem' ? u.gia || 1 : 1, raw = u => Math.max(0, out.get(u).sum) * u.pt / 100 / per(u), used = new Map();
-    const pool = u => u.nhom ? 'n:' + VN.strip(u.nhom) + '/' + u.kieu + '/' + out.get(u).from + out.get(u).to : u; // cùng nhóm thì chung một trần
-    for (const u of list) if (alive(u, today)) used.set(pool(u), (used.get(pool(u)) || 0) + raw(u));
+    // Cùng nhóm thì chung một trần, tính bằng đồng (điểm × giá trị một điểm). Chỉ gộp khi cùng cách tính kỳ và quy được về cùng đơn vị
+    const mul = u => u.kieu === 'diem' && u.gia > 0 ? u.gia : 1, pool = u => u.nhom ? poolKey(u) + '/' + out.get(u).from + out.get(u).to : u;
+    for (const u of list) if (alive(u, today)) used.set(pool(u), (used.get(pool(u)) || 0) + raw(u) * mul(u));
     return list.map(u => {
-      const o = out.get(u), all = used.get(pool(u)) || 0, got = Math.floor((u.tran ? Math.min(raw(u), u.tran) : raw(u)) + 1e-6), allGot = Math.floor((u.tran ? Math.min(all, u.tran) : all) + 1e-6);
-      return { ...o, sum: Math.max(0, o.sum), got, allGot, full: !!u.tran && all >= u.tran - 1e-6, need: Math.max(0, (u.toi || 0) - Math.max(0, o.all)), room: u.tran && u.pt ? Math.max(0, Math.ceil((u.tran - all) * per(u) * 100 / u.pt - 1e-6)) : null };
+      const o = out.get(u), all = used.get(pool(u)) || 0, cap = u.tran * mul(u), got = Math.floor((u.tran ? Math.min(raw(u), u.tran) : raw(u)) + 1e-6), allGot = Math.floor((u.tran ? Math.min(all, cap) : all) / mul(u) + 1e-6);
+      return { ...o, sum: Math.max(0, o.sum), got, allGot, full: !!u.tran && all >= cap - 1e-6, need: Math.max(0, (u.toi || 0) - Math.max(0, o.all)), room: u.tran && u.pt ? Math.max(0, Math.ceil((cap - all) * 100 / u.pt - 1e-6)) : null };
     });
   }
   // Quẹt thẻ nào cho một danh mục (hoặc tên nơi bán)
@@ -99,5 +110,17 @@
     }
     return out.sort((a, b) => a.full - b.full || !!a.need - !!b.need || b.u.pt - a.u.pt || a.need - b.need);
   }
-  root.THE = { isGop, gopAt, refOf, cycle, month, due, status, diff, perks, best, spent, isReward, okDay, num };
+  // Mẫu ưu đãi hợp với tên thẻ người dùng đặt: phải khớp ngân hàng VÀ khớp đủ tên thẻ. Tên chỉ có ngân hàng hoặc chữ chung (Visa, thẻ…) thì không gợi ý
+  const GEN = new Set('the tin dung credit card visa mastercard master mc jcb amex american express napas cua toi chinh phu'.split(' '));
+  const words = t => VN.strip(t || '').replace(/[+]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean); // bỏ dấu +, gạch nối, dấu câu
+  function mauHit(name, list, banks) {
+    const q = words(name), B = (banks || []).map(b => ({ b, w: words(b.bank), a: words(b.find)[0] })).sort((x, y) => y.w.length - x.w.length);
+    const bankOf = w => B.find(o => o.w.length && o.w.every((v, i) => w[i] === v)), mine = (o, w) => w.filter(v => !o.w.includes(v) && v !== o.a && !GEN.has(v));
+    return (list || []).map(p => {
+      const o = bankOf(words(p.the)); if (!o || !(q.some(v => v === o.a) || o.w.every(v => q.includes(v)))) return false; // khớp ngân hàng: tên hoặc tên tắt đầu tiên
+      const us = mine(o, q), known = new Set(o.b.cards.flatMap(words)); if (!us.length) return false;
+      return [p.the, ...(p.find || [])].some(n => { const t = mine(o, words(n)); return t.length && (t.join('') === us.join('') || t.every(v => us.includes(v)) && us.every(v => t.includes(v) || !known.has(v))); }); // "m digi" = "mDigi"
+    });
+  }
+  root.THE = { mauHit, nhomWarn, poolKey, isGop, gopAt, refOf, cycle, month, due, status, diff, perks, best, spent, isReward, okDay, num };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -96,9 +96,9 @@ button.cell:active,.item .tx:active,.ir .tx:active{background:var(--line)}
 body.kb #tabs{display:none}
 
 /* Thông báo */
-#toast,#ocr{position:fixed;z-index:4;inset:auto 16px calc(var(--tab) + var(--pad) + 20px);max-width:560px;margin-inline:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;padding:6px 8px 6px 16px;border-radius:16px;background:#1e2b28;color:#fff;font-size:15px;box-shadow:0 8px 24px #0003}
-#toast button,#ocr button{flex:none;min-height:44px;padding:0 12px;font-weight:600;color:#7fdcc0}#toast:not([hidden])~#ocr{display:none}
-@media(prefers-color-scheme:dark){#toast,#ocr{background:#2b3734}}
+#toast,#ocr,#luuToast{position:fixed;z-index:4;inset:auto 16px calc(var(--tab) + var(--pad) + 20px);max-width:560px;margin-inline:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;padding:6px 8px 6px 16px;border-radius:16px;background:#1e2b28;color:#fff;font-size:15px;box-shadow:0 8px 24px #0003}
+#toast button,#ocr button,#luuToast button{flex:none;min-height:44px;padding:0 12px;font-weight:600;color:#7fdcc0}#toast:not([hidden])~#ocr{display:none}
+@media(prefers-color-scheme:dark){#toast,#ocr,#luuToast{background:#2b3734}}
 dialog #toast{position:static;margin:0 0 14px;box-shadow:none;max-width:none}
 #warn{background:var(--warnbg);color:var(--ink);padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 14px;font-size:15px}#warn div{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}#warn button{min-height:44px;color:var(--warn);font-weight:600}
 
@@ -213,3 +213,14 @@ dialog[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)}dialog::backdrop{backgro
 .ans{background:var(--card);border-radius:20px;padding:16px 18px;margin-bottom:12px}.ans p{font-size:15px;color:var(--mute)}.ans>b{display:block;font-size:30px;line-height:1.2;margin:4px 0;overflow-wrap:anywhere}.ans>b small{font-size:17px;color:var(--mute);margin-left:3px}.ans .btn{margin-top:12px}
 .bars{display:flex;gap:8px;height:190px;background:var(--card);border-radius:20px;padding:16px 12px 10px;margin-bottom:10px}.bars span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.bars b{font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}.bars i{display:block;width:100%;max-width:36px;border-radius:7px 7px 3px 3px;background:var(--soft);flex:0 1 auto;min-height:0}.bars em{font-style:normal;font-size:13px;color:var(--mute)}.bars .on i{background:var(--acc)}.bars .on b,.bars .on em{color:var(--ink);font-weight:700}
 #bao .q1{margin-top:26px}#bao .cell small{display:block}b.hot{color:var(--warn)}.rt{flex:none!important;text-align:right}.rt small{display:block}
+/* Bản chụp tự động (luu.js) */
+#luuToast{z-index:5}#luuToast button[hidden]{display:none}
+#banMoi{position:fixed;z-index:6;inset:auto 16px calc(var(--tab) + var(--pad) + 20px);max-width:560px;margin-inline:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;padding:6px 20px 6px 16px;border-radius:16px;background:var(--btn);color:#fff;font-size:15px;text-align:left;box-shadow:0 8px 24px #0003}#banMoi[hidden]{display:none}#banMoi b{flex:none;font-weight:700}
+#banMoi:not([hidden])~#toast,#banMoi:not([hidden])~#luuToast,#banMoi:not([hidden])~#ocr{bottom:calc(var(--tab) + var(--pad) + 84px)}body.kb #banMoi{display:none}dialog #banMoi{position:sticky;inset:8px 0 auto;margin:8px 0 6px;width:100%;max-width:none;box-shadow:none}
+.luu{flex-wrap:wrap;gap:8px 12px;padding-block:12px}.luu>span:first-child{flex:1 1 9em}.luuB{flex:none;display:flex;gap:8px}.luuB .pill{min-height:40px}.luuQ{flex:1 1 100%;font-size:14px;color:var(--mute)}.luu .luuOk{background:var(--btn);color:#fff}.luu+.luu::before,.group>.cell+.luu::before{left:16px}
+/* Số hàng tỷ ở màn hẹp hoặc khi phóng chữ: số tiền xuống dòng dưới tên, không ép tên thành cột chữ dọc */
+.tx,.cell:has(>b.n),.cell:has(>.rt){flex-wrap:wrap}
+.tx>.t,.cell:has(>b.n)>span:not(.rt),.cell:has(>.rt)>span:not(.rt){flex:1 1 6.5em}
+.tx>.amt,.cell>b.n,.cell>.rt{margin-left:auto;text-align:right}
+/* Nhãn cột báo cáo: xuống dòng giữa số và đơn vị, luu.js co chữ theo bề rộng cột */
+.bars b{white-space:normal;text-align:center;line-height:1.15;max-width:100%}

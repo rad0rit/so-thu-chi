@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; child-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sổ thu chi</title>
 <meta name="robots" content="noindex">
@@ -13,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head><body>
 
 <div id="warn" role="alert" hidden><p id="warnT"></p><div id="warnB"><button type="button" id="warnD">Tải dữ liệu gốc</button><button type="button" id="warnR">Nạp bản sao</button><button type="button" id="warnX">Đã hiểu, ẩn đi</button></div></div>
@@ -54,6 +55,7 @@
       <button type="button" class="cell" id="bk"><i class="tile" data-ic="save"></i><span>Lưu bản sao<small id="bkNote"></small></span></button>
       <button type="button" class="cell" id="rs"><i class="tile" data-ic="restore"></i><span>Nạp bản sao<small>Gộp vào sổ đang có, không ghi đè khoản mới hơn</small></span></button>
     </div>
+    <div id="luuD"><h2>Bản chụp tự động</h2><div class="group" id="luuL"></div><p class="foot">Mỗi ngày sổ tự chụp một bản trên máy này, giữ 14 ngày gần nhất. Bản chụp mất nếu xóa dữ liệu Safari, nên vẫn nên Lưu bản sao vào iCloud Drive.</p></div>
     <h2>Xuất ra Excel</h2>
     <div class="group">
       <button type="button" class="cell" id="csv"><i class="tile" data-ic="sheet"></i><span id="csvT">Xuất CSV</span></button>
@@ -76,7 +78,9 @@
   <button type="button" data-tab="set"><i data-ic="gear"></i>Cài đặt</button>
 </nav>
 
+<button type="button" id="banMoi" hidden><span>Có bản mới, chạm để tải lại.</span><b>Tải lại</b></button>
 <div id="ocr" role="status" hidden><span class="ocrT"></span><button type="button" class="ocrX">Hủy</button></div>
+<div id="luuToast" role="status" hidden><span></span><button type="button">Hoàn tác</button></div>
 <div id="toast" role="status" hidden><span id="toastT"></span><button type="button" id="toastU">Hoàn tác</button></div>
 
 <!-- Ghi khoản mới -->
@@ -175,13 +179,14 @@
 
 <dialog id="dC" aria-labelledby="hC"><div class="head"><h2 id="hC" tabindex="-1">Đổi danh mục</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div><div id="cGrid" class="grid"></div></dialog>
 
-<script src="parse.js?v=13"></script>
-<script src="receipt.js?v=13"></script>
-<script src="cards.js?v=13"></script>
-<script src="the.js?v=13"></script>
-<script src="bao.js?v=13"></script>
-<script src="uu-dai.js?v=13"></script>
-<script src="voice.js?v=13"></script>
-<script src="ocr.js?v=13"></script>
-<script src="statement.js?v=13"></script>
-<script src="app.js?v=13"></script></body></html>
+<script src="parse.js?v=14"></script>
+<script src="receipt.js?v=14"></script>
+<script src="cards.js?v=14"></script>
+<script src="the.js?v=14"></script>
+<script src="bao.js?v=14"></script>
+<script src="uu-dai.js?v=14"></script>
+<script src="voice.js?v=14"></script>
+<script src="ocr.js?v=14"></script>
+<script src="statement.js?v=14"></script>
+<script src="luu.js?v=14"></script>
+<script src="app.js?v=14"></script></body></html>
