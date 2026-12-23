@@ -654,9 +654,17 @@
     if (quy && !am.length && ((m = rx('(?:ban giao|giao|chuyen|doi|dua)\\s+(?:lai\\s+)?(?:quy|nguoi giu quy|viec giu quy)\\s+(?:lai\\s+)?(?:cho|sang|qua|thanh)\\s+(' + N1 + ')')) || (m = rx('(' + N1 + ')\\s+(?:se\\s+)?(?:giu|cam)\\s+quy')))) {
       const den = idOf(m[1]); return den ? { loai: 'giao', den, said: raw } : null;
     }
+    // kiểm quỹ: "kiểm quỹ còn 85 nghìn", "đếm quỹ được 85k" → { loai:'kiem', dem }
+    if (quy && am.length === 1 && rx(W('kiem quy|dem quy|dem lai quy|kiem lai quy|quy thuc te|quy dem duoc|quy con thuc'))) return { loai: 'kiem', dem: am[0].v, date: info().date, said: raw, ...(am[0].ask ? { ask: true, why: 'amount' } : {}) };
+    // thu vào quỹ: "thu vào quỹ 200 nghìn bán đồ cũ", "hoàn cọc 500k vào quỹ" → chia đều thành viên chưa rời (chốt C.6)
+    if (quy && am.length && !rx(W('gop|dong|nop|dong gop|gop them|dong them')) && (m = rx(W('thu vao quy|nhan vao quy|bo vao quy|cho vao quy|dua vao quy|cong vao quy|vao quy|quy nhan|quy thu')))) {
+      cut(m.index, m.index + m[0].length); const r = info(), x = r.x, a = am[0], ids = act.map(t => t.id);
+      return { loai: 'thu', tu: 'quy', amount: a.v, desc: x && x.desc && x.desc !== x.cat ? x.desc : 'Thu vào quỹ', cat: '', date: r.date, said: raw, by: giu, ids, cach: 'deu', nhap: {}, src: r.src, cand: r.cand, ...(a.ask ? { ask: true, why: 'amount' } : {}) };
+    }
     if (!quy && rx(W('gop|dong|nop')) && rx(W('quy'))) return null; // câu góp quỹ ở nhóm không có quỹ: không phải câu nhóm
     const GOP = W('gop|dong|nop') + '(?:\\s+(?:them|quy|vao quy|tien quy|lai|truoc))*';
-    const GROUP = rx(W('chia|share|hun|ca nhom|moi nguoi|tat ca moi nguoi|ung cho|con lai')) || rx(N1 + '\\s+(?:\\d+(?:[.,]\\d+)?|mot|hai|ba|bon|nam)\\s+phan');
+    const NN = names.length ? W(names.map(n => esc(n[0]).replace(/ /g, '\\s+')).join('|')) : '(?!)', HALF = '(' + NN + '|' + W('toi|minh') + ')\\s+(?:chi\\s+)?(?:tinh\\s+|an\\s+)?(?:nua|mot nua)\\s+(?:phan|suat)(?![a-z0-9])', KIDS = W('tre em|tre con|con nit|cac chau|cac be|tre nho|em be|con nho') + '\\s+(?:chi\\s+)?(?:tinh\\s+|an\\s+)?(?:nua|mot nua)\\s+(?:phan|suat)(?![a-z0-9])';
+    const GROUP = rx(W('chia|share|hun|ca nhom|moi nguoi|tat ca moi nguoi|ung cho|con lai')) || rx(N1 + '\\s+(?:\\d+(?:[.,]\\d+)?|mot|hai|ba|bon|nam)\\s+phan') || rx(HALF) || rx(KIDS);
     // góp quỹ
     if (quy && am.length && rx(GOP) && !GROUP || quy && am.length && rx(W('moi nguoi|mxi nguoi|ca nhom|tat ca') + '\\s+(?:\\S+\\s+){0,2}?' + W('gop|dong|nop')) || quy && am.length && rx(W('gop|dong|nop') + '\\s+(?:\\S+\\s+){0,3}?' + W('moi nguoi|mxi nguoi|ca nhom|moi thanh vien|mxi thanh vien|moi ban|mxi ban'))) {
       const okGop = rx(W('quy')) || rx(N1 + '\\s+(?:(?:da|vua|moi)\\s+)?' + W('gop|dong|nop')) || rx(W('moi nguoi|mxi nguoi|ca nhom|tat ca|moi thanh vien|mxi thanh vien'));
@@ -701,6 +709,10 @@
     // chia theo phần / theo số tiền
     const nhap = {}; let cach = 'deu', ids = [];
     for (const p of u.matchAll(new RegExp('(' + N1 + ')\\s+(\\d+(?:[.,]\\d+)?|mot|hai|ba|bon|nam|sau)\\s+phan(?![a-z0-9])', 'g'))) { const id = idOf(p[1]); if (!id) continue; nhap[id] = /\d/.test(p[2]) ? +p[2].replace(',', '.') : { mot: 1, hai: 2, ba: 3, bon: 4, nam: 5, sau: 6 }[p[2]]; if (!ids.includes(id)) ids.push(id); cut(p.index, p.index + p[0].length); cach = 'phan'; }
+    // "Na nửa phần", "trẻ em nửa phần": người đó 0,5; trẻ em = thành viên tên "bé/cháu/con…" hoặc có hệ số < 1. Người khác theo hệ số mặc định (tv[].he, 1)
+    const half = {}; for (const p of u.matchAll(new RegExp(HALF, 'g'))) { const id = idOf(p[1]); if (id) { half[id] = .5; cut(p.index, p.index + p[0].length); } }
+    let kidAsk = false; const kidM = rx(KIDS); if (kidM) { for (const t of act) { const h = +t.he; if (h > 0 && h < 1) half[t.id] = h; } if (!Object.keys(half).length) kidAsk = true; cut(kidM.index, kidM.index + kidM[0].length); } // trẻ em = thành viên có hệ số < 1; không ai thì hỏi lại
+    if (Object.keys(half).length) cach = 'phan';
     let total = null;
     if (cach === 'deu') am.forEach((a, i) => { const seg = u.slice(i ? am[i - 1].b : 0, a.a), p = new RegExp('(' + N1 + ')\\s*:?\\s*$').exec(seg); const id = p && idOf(p[1]); if (id && i > 0 && !(id in nhap)) { nhap[id] = a.v; if (!ids.includes(id)) ids.push(id); cut((i ? am[i - 1].b : 0) + p.index, a.b); cach = 'tien'; } else if (total === null) total = a; });
     else total = am[0];
@@ -709,14 +721,15 @@
     if (ungM) { for (const id of idsIn(ungM[2])) if (!ids.includes(id)) ids.push(id); cut(ungM.index, ungM.index + ungM[0].length); }
     if (choM && !ids.length) { ids = ids0; cut(choM.index, choM.index + choM[0].length); } else if (choM && cach === 'deu') cut(choM.index, choM.index + choM[0].length);
     if (!ids.length) ids = act.map(t => t.id);
+    if (cach === 'phan') for (const id of ids) if (!(id in nhap)) { const t = tv.find(t => t.id === id) || {}, h = +t.he; nhap[id] = id in half ? half[id] : t.he !== undefined && t.he !== null && t.he !== '' && h >= 0 ? h : 1; }
     const nM = rx('chia\\s+(?:deu\\s+)?(?:cho\\s+)?(\\d{1,2}|doi|hai|ba|bon|nam|sau|bay|tam|chin|muoi)(?:\\s+(?:nguoi|phan|dua))?(?![a-z0-9])'), n = nM ? /\d/.test(nM[1]) ? +nM[1] : { doi: 2, hai: 2, ba: 3, bon: 4, nam: 5, sau: 6, bay: 7, tam: 8, chin: 9, muoi: 10 }[nM[1]] : 0;
     for (const r of [nM && [nM.index, nM.index + nM[0].length], rx(W('chia deu|chia|deu|ca nhom|moi nguoi|tat ca moi nguoi|share|hun'))].filter(Boolean)) cut(r.index !== undefined ? r.index : r[0], r.index !== undefined ? r.index + r[0].length : r[1]);
     if (!total && cach === 'tien') total = { v: Object.values(nhap).reduce((s, v) => s + v, 0) };
     if (!total) return null;
     // cụm "tôi trả" còn sót (chủ ngữ là mình) cũng bỏ khỏi mô tả
     const self = rx(W(SELFW) + '\\s+(?:da\\s+|vua\\s+)?(?:tra|chi|thanh toan)(?:\\s+tien)?(?![a-z0-9])'); if (self) cut(self.index, self.index + self[0].length);
-    const r = info(), x = r.x, ask = !!total.ask || n && n !== ids.length;
-    return { loai: 'chi', amount: total.v, desc: x && x.desc && x.desc !== x.cat || x && x.amount ? x.desc : (x && x.cat) || 'Khác', cat: x ? x.cat : OTHER.chi, date: r.date, said: raw, by, ids, cach, nhap: cach === 'deu' ? {} : nhap, ...(tu ? { tu } : {}), src: r.src, cand: r.cand, ...(n ? { n } : {}), ...(ask ? { ask: true, why: total.ask ? 'amount' : 'nguoi' } : {}) };
+    const r = info(), x = r.x, ask = !!total.ask || n && n !== ids.length || kidAsk;
+    return { loai: 'chi', amount: total.v, desc: x && x.desc && x.desc !== x.cat || x && x.amount ? x.desc : (x && x.cat) || 'Khác', cat: x ? x.cat : OTHER.chi, date: r.date, said: raw, by, ids, cach, nhap: cach === 'deu' ? {} : nhap, ...(tu ? { tu } : {}), src: r.src, cand: r.cand, ...(n ? { n } : {}), ...(ask ? { ask: true, why: total.ask ? 'amount' : kidAsk && !(n && n !== ids.length) ? 'treem' : 'nguoi' } : {}) };
   }
   root.VN = { hear, cardSaid, parse, nhom, amounts, amount, findDate, findSource, catNames, catGuide, findCat, classify, ruleKey, strip, iso, OTHER };
 })(typeof window === 'undefined' ? globalThis : window);

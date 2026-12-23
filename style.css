@@ -261,3 +261,17 @@ dialog[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)}dialog::backdrop{backgro
 .row input.sw,.cell .sw{flex:0 0 51px;width:51px;height:31px;text-align:initial}
 .hpw{display:flex;gap:8px}#zBody .q1{margin-top:20px}#dZ .group .cell span small{display:block}
 .sw{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--mute) 35%,transparent)}.sw:checked{box-shadow:none}
+/* Đợt 3: thu, nhiều người trả, hệ số, tất toán */
+.amt.thu,.qdu .amt.thu{color:var(--in)}.xcalc{text-align:center;font-size:15px;color:var(--mute);margin:-6px 0 8px;min-height:0}.xcalc:empty{display:none}
+.xmb{margin-top:10px}#xTra{margin-top:10px}#xMau{margin:4px 0 0}
+.ghe{flex:none;display:flex;align-items:center;gap:2px;color:var(--mute);font-size:14px}.ghe input{width:3.2em!important;flex:none!important;text-align:center!important;text-align-last:center!important;background:var(--fill);border-radius:8px;height:32px!important;padding:0 4px}
+.gdu{flex-wrap:wrap}.gdu>.pill{flex:none;margin-left:auto}.qlist .pill{margin-top:8px}#gErr .pill{margin-top:8px;display:inline-flex;align-items:center}
+/* Tab Thêm: thống kê (nhom-bao.js), sổ quỹ, VietQR (qr.js), ảnh (anh-nhom.js) */
+.grnd{margin-bottom:6px}.grnd>.foot:first-child{padding-top:0}.grnd .q1{font-size:15px;color:var(--mute);margin:12px 4px 8px}
+.nbc,.nbp{align-items:center}.nbc .t,.nbp .t{flex:1;min-width:0}.nbc .t .cat{float:left;margin:2px 12px 0 0;width:32px;height:32px}.nbc .t .cat svg{width:18px;height:18px}.nbc .t b,.nbp .t b{display:block;font-weight:500}.nbc .t small,.nbp .t small{display:block}
+.nbbar{display:block;height:6px;border-radius:3px;background:var(--fill);margin-top:6px;overflow:hidden;clear:both}.nbbar i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+.grnd label.cell select{flex:1;text-align:right;text-align-last:right;border:0;background:none;outline:0;-webkit-appearance:none;appearance:none;height:44px}.grnd>.note{margin:8px 4px}
+.gqrb{flex:1 1 100%;text-align:center;padding:4px 0 8px}.gqr{max-width:220px;margin:0 auto;background:#fff;border-radius:12px;padding:10px}.gqr svg{width:100%;height:auto;stroke:none;display:block}
+.grnd .group[style] svg{width:100%;height:auto;stroke:none;background:#fff;border-radius:10px;padding:8px}
+.xanh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.xanh .pill svg{width:18px;height:18px;margin-right:6px;display:inline-block;vertical-align:-3px}#xAnhV{flex:1 1 100%}#xAnhV:empty{display:none}#xAnhV img{max-height:180px!important}
+.grnd>label.cell{background:var(--card);border-radius:16px;margin-bottom:10px}.grnd>label.cell>span{color:var(--mute)}

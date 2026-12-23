@@ -1,8 +1,8 @@
 // Mở sổ khi mất mạng. Chỉ lưu tệp của app và thư viện đọc ảnh/PDF/Excel, KHÔNG BAO GIỜ lưu dữ liệu sổ (dữ liệu nằm ở localStorage/IndexedDB).
 // Mỗi bản phát hành: tăng V ở đây CÙNG LÚC với ?v= trong index.html và thu.html. Bản mới tải nền vào bộ nhớ đệm riêng,
 // chỉ dùng khi mọi trang cũ đã đóng hoặc người dùng chạm "Tải lại", nên trang không bao giờ chạy lẫn tệp cũ và mới.
-const V = 16, APP = 'sothuchi-app-v' + V, LIB = 'sothuchi-lib-2';
-const JS = ['parse', 'chia', 'receipt', 'cards', 'the', 'bao', 'uu-dai', 'voice', 'ocr', 'statement', 'luu', 'nhom-so', 'tom-tat', 'app', 'nhom', 'nhom-xem', 'thu'];
+const V = 17, APP = 'sothuchi-app-v' + V, LIB = 'sothuchi-lib-2';
+const JS = ['parse', 'chia', 'nhom-bao', 'qr', 'anh-nhom', 'receipt', 'cards', 'the', 'bao', 'uu-dai', 'voice', 'ocr', 'statement', 'luu', 'nhom-so', 'tom-tat', 'app', 'nhom', 'nhom-xem', 'thu'];
 const FILES = ['./', 'index.html', 'thu.html', 'nhom.html', 'style.css?v=' + V, ...JS.map(f => f + '.js?v=' + V), 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   ...Array.from({ length: 31 }, (_, i) => 'lich/' + String(i + 1).padStart(2, '0') + '.ics'),
   'mau/anh.png', 'mau/khoa.pdf', 'mau/bang.xlsx', 'mau/vach.png', 'mau/IMG_0001.png', 'mau/IMG_0002.png', 'mau/IMG_0003.png'];
@@ -12,7 +12,7 @@ const CDN = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/(tesseract\.js@6\.0\.1|tessera
 // DATA: bản app thấp nhất đọc-ghi đúng định dạng dữ liệu hiện tại (v16: quỹ chung gop/tu/giao). Thẻ còn chạy bản cũ hơn mà sửa khoản quỹ
 // sẽ làm rơi trường mới (mất tu:'quy' → Quỹ còn sai). Khi máy đang có bản cũ hơn DATA thì ÉP: cài xong bật ngay và tải lại mọi thẻ đang mở
 // (dữ liệu ở localStorage không mất, chỉ mất chữ đang gõ dở). Chỉ tăng DATA khi đổi định dạng dữ liệu; bản thường vẫn chờ "Tải lại" như cũ.
-const DATA = 16, verOf = k => +(/^sothuchi-app-v(\d+)$/.exec(k) || [])[1] || 0;
+const DATA = 17, verOf = k => +(/^sothuchi-app-v(\d+)$/.exec(k) || [])[1] || 0;
 const stale = async () => (await caches.keys()).some(k => { const n = verOf(k); return n && n < DATA && k !== APP; });
 let force = false;
 

@@ -47,6 +47,8 @@
     } else {
       h += `<h2>${c.q ? 'Kết thúc quỹ, ai trả ai' : 'Ai trả ai'}</h2>` + (c.st.length ? `<div class="group">${c.st.map(t => `<div class="row"${t.from === me || t.to === me ? ' style="font-weight:600"' : ''}><span class="t"><b>${E(name(t.from))} → ${E(name(t.to))}</b></span><span class="n">${vnd(t.amount)}đ</span></div>`).join('')}</div><p class="note">Ít lần chuyển nhất: có thể bạn trả cho người không trực tiếp trả hộ bạn, tổng vẫn đúng.${c.q && c.q.con > 0 ? ` ${E(name(g.giu))} đang giữ ${vnd(c.q.con)}đ tiền quỹ nên trả từ đó trước.` : ''}</p>` : '<p class="note">Mọi người đã xong, không ai nợ ai.</p>');
     }
+    // Nhận nhóm vào sổ của mình (link v2 có mã thật): chỉ khi bấm mới chuyển sang Sổ thu chi (./index.html#nhan=<chuỗi link>)
+    if (D.v === 2) h += `<div class="group me" style="margin-top:22px"><p>Bạn cũng dùng Sổ thu chi? Nhận nhóm này vào sổ của bạn để tự ghi tiếp. Chỉ khi bạn bấm, nhóm mới được chép vào sổ.</p><button type="button" class="chip" data-nhan style="width:100%;background:var(--acc);color:#fff">Nhận nhóm vào Sổ thu chi của tôi</button></div>`;
     h += `<footer>Muốn ghi thu chi của riêng bạn?<br><a href="./">Mở Sổ thu chi</a></footer>`;
     app.innerHTML = h;
   }
@@ -55,11 +57,18 @@
     D = null; document.title = 'Link không đầy đủ — Sổ thu chi';
     app.innerHTML = `<div class="group err"><b>Link không đầy đủ</b><p class="sub">${E(why || 'Có thể tin nhắn bị cắt mất một đoạn. Hãy nhờ người gửi gửi lại link, hoặc gửi tóm tắt bằng chữ.')}</p></div><footer><a href="./">Mở Sổ thu chi</a></footer>`;
   }
-  async function load() {
+  // Link có mật khẩu (v2.p): hỏi mật khẩu, chỉ giữ trong biến, không lưu đâu cả
+  function askPass(sai) {
+    D = null; document.title = 'Nhập mật khẩu — Sổ thu chi';
+    app.innerHTML = `<h1>Nhóm có mật khẩu</h1><p class="sub">Người gửi đã đặt mật khẩu cho link này. Hỏi họ mật khẩu (đừng gửi chung tin nhắn với link).</p><form class="group me" id="fp" autocomplete="off"><label for="pw" style="display:block;margin-bottom:8px">Mật khẩu</label><input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="font:inherit;width:100%;min-height:48px;border:0;border-radius:12px;padding:0 14px;background:var(--fill);color:var(--ink)">${sai ? '<p class="down" role="alert" style="margin:10px 0 0">Sai mật khẩu, bạn thử lại.</p>' : ''}<button type="submit" class="chip" style="width:100%;margin-top:12px;background:var(--acc);color:#fff">Mở nhóm</button></form>`;
+    const f = $('fp'), pw = $('pw'); pw.focus();
+    f.onsubmit = async ev => { ev.preventDefault(); const v = pw.value; if (!v) return pw.focus(); f.querySelector('button').disabled = true; await load(v); };
+  }
+  async function load(pass) {
     const h = location.hash.slice(1);
     if (!h) return broken('Link này không có dữ liệu nhóm.');
     if (!window.Chia || !Chia.unpack || !window.DecompressionStream) return broken('Trình duyệt này chưa mở được link nhóm. Hãy cập nhật iOS/Safari hoặc nhờ người gửi gửi tóm tắt bằng chữ.');
-    try { D = await Chia.unpack(h); } catch (e) { return broken(e && e.code === 'link' && e.message !== 'Link không đầy đủ' ? e.message : ''); }
+    try { D = await Chia.unpack(h, pass); } catch (e) { if (e && e.code === 'pass') return askPass(!!pass && !e.need); return broken(e && e.code === 'link' && e.message !== 'Link không đầy đủ' ? e.message : ''); }
     if (me && !D.grp.tv.some(t => t.id === me)) me = '';
     document.title = (D.grp.ten || 'Nhóm') + ' — chia tiền'; draw();
   }
@@ -67,7 +76,9 @@
     const m = e.target.closest('[data-me]'), t = e.target.closest('[data-tab]');
     if (m) { me = me === m.dataset.me ? '' : m.dataset.me; draw(); }
     if (t) { tab = t.dataset.tab; draw(); }
+    // Nhận vào sổ: chuyển nguyên chuỗi link (không kèm mật khẩu) sang index.html#nhan=…; Sổ thu chi tự mở, hỏi lại mật khẩu nếu có
+    if (e.target.closest('[data-nhan]') && D) location.href = './index.html#nhan=' + encodeURIComponent(location.hash.slice(1));
   });
-  addEventListener('hashchange', load);
+  addEventListener('hashchange', () => load());
   load();
 })();

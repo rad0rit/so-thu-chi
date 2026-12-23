@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head><body>
 
 <div id="warn" role="alert" hidden><p id="warnT"></p><div id="warnB"><button type="button" id="warnD">Tải dữ liệu gốc</button><button type="button" id="warnR">Nạp bản sao</button><button type="button" id="warnX">Đã hiểu, ẩn đi</button></div></div>
@@ -56,6 +56,9 @@
       <button type="button" class="cell" id="rs"><i class="tile" data-ic="restore"></i><span>Nạp bản sao<small>Gộp vào sổ đang có, không ghi đè khoản mới hơn</small></span></button>
     </div>
     <div id="luuD"><h2>Bản chụp tự động</h2><div class="group" id="luuL"></div><p class="foot">Mỗi ngày sổ tự chụp một bản trên máy này, giữ 14 ngày gần nhất. Bản chụp mất nếu xóa dữ liệu Safari, nên vẫn nên Lưu bản sao vào iCloud Drive.</p></div>
+    <h2>Nhận tiền chia nhóm</h2>
+    <div class="group"><button type="button" class="cell" id="tkB"><i class="tile" data-ic="bank"></i><span>Tài khoản nhận tiền<small id="tkN">Chưa có. Dùng để bạn bè chuyển khoản cho bạn</small></span><i data-ic="right"></i></button></div>
+    <p class="foot">Chỉ lưu trên máy này, không vào bản sao, không vào link chia sẻ trừ khi bạn chọn in vào mã QR.</p>
     <h2>Xuất ra Excel</h2>
     <div class="group">
       <button type="button" class="cell" id="csv"><i class="tile" data-ic="sheet"></i><span id="csvT">Xuất CSV</span></button>
@@ -213,8 +216,9 @@
 <!-- Khoản nhóm -->
 <dialog id="dX" aria-labelledby="hX"><div class="head"><h2 id="hX" tabindex="-1">Khoản nhóm</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
 <form id="fX">
-  <div class="seg" role="radiogroup" aria-label="Loại khoản" id="xLoai"><label><input type="radio" name="xl" value="chi"><span>Khoản chi</span></label><label><input type="radio" name="xl" value="tra"><span>Trả lại</span></label></div>
-  <label class="big"><span class="vh">Số tiền (VNĐ)</span><input id="xAmt" inputmode="numeric" autocomplete="off" aria-describedby="xErr" placeholder="0"><span aria-hidden="true">đ</span></label>
+  <div class="seg" role="radiogroup" aria-label="Loại khoản" id="xLoai"><label><input type="radio" name="xl" value="chi"><span>Chi</span></label><label><input type="radio" name="xl" value="thu"><span>Thu</span></label><label><input type="radio" name="xl" value="tra"><span>Chuyển</span></label></div>
+  <label class="big"><span class="vh">Số tiền (VNĐ)</span><input id="xAmt" inputmode="text" autocomplete="off" aria-describedby="xErr xCalc" placeholder="0"><span aria-hidden="true">đ</span></label>
+  <p class="xcalc" id="xCalc" aria-live="polite"></p>
   <p class="err" id="xErr" role="alert" hidden></p>
   <div class="group">
     <label class="cell row"><span>Nội dung</span><input id="xDesc" maxlength="200" autocomplete="off" placeholder="Ăn gì, ở đâu"></label>
@@ -223,11 +227,14 @@
     <label class="cell row"><span>Ngày</span><input id="xDate" type="date"></label>
     <label class="cell row"><span>Ghi chú</span><input id="xSaid" maxlength="300" autocomplete="off" placeholder="Không bắt buộc"></label>
   </div>
+  <div class="xanh"><button type="button" class="pill" id="xAnhB" data-ic="camera">Ảnh hóa đơn</button><input type="file" id="xAnhF" accept="image/*" hidden><div id="xAnhV"></div></div>
   <p class="lb" id="xByL">Ai trả</p><div class="chipw" id="xBy" role="group" aria-labelledby="xByL"></div>
+  <div id="xMultiW"><button type="button" class="pill xmb" id="xMulti" aria-pressed="false">Nhiều người cùng trả</button><div class="group xpre" id="xTra" hidden></div><p class="xlech" id="xTraL" role="status" aria-live="polite"></p></div>
   <div id="xDenW"><p class="lb" id="xDenL">Trả cho</p><div class="chipw" id="xDen" role="group" aria-labelledby="xDenL"></div></div>
   <div class="qam" id="xQam" role="status" hidden><p id="xQamT"></p><button type="button" class="pill" id="xTach" aria-expanded="false">Tách khoản</button><div id="xTachW" hidden><p class="lb" id="xTachL">Ai trả phần quỹ thiếu?</p><div class="chipw" id="xTachBy" role="group" aria-labelledby="xTachL"></div><p class="foot" id="xTachT"></p></div></div>
   <div class="group ug" id="xSrcW"><label class="cell row"><span id="xSrcL">Trả bằng</span><select id="xSrc"></select></label></div>
   <div id="xChiaW">
+    <button type="button" class="pill xmb" id="xMau" hidden>Dùng cách chia lần trước</button>
     <p class="lb" id="xForL">Chia cho</p><div class="chipw" id="xFor" role="group" aria-labelledby="xForL"></div>
     <div class="seg xc" role="radiogroup" aria-label="Cách chia" id="xCach"><label><input type="radio" name="xc" value="deu"><span>Đều</span></label><label><input type="radio" name="xc" value="phan"><span>Theo phần</span></label><label><input type="radio" name="xc" value="tien"><span>Theo số tiền</span></label></div>
     <div class="group xpre" id="xPre"></div>
@@ -264,18 +271,42 @@
 <!-- Chia sẻ nhóm -->
 <dialog id="dZ" aria-labelledby="hZ"><div class="head"><h2 id="hZ" tabindex="-1">Chia sẻ nhóm</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div><div id="zBody"></div></dialog>
 
-<script src="parse.js?v=16"></script>
-<script src="chia.js?v=16"></script>
-<script src="receipt.js?v=16"></script>
-<script src="cards.js?v=16"></script>
-<script src="the.js?v=16"></script>
-<script src="bao.js?v=16"></script>
-<script src="uu-dai.js?v=16"></script>
-<script src="voice.js?v=16"></script>
-<script src="ocr.js?v=16"></script>
-<script src="statement.js?v=16"></script>
-<script src="luu.js?v=16"></script>
-<script src="nhom-so.js?v=16"></script>
-<script src="tom-tat.js?v=16"></script>
-<script src="app.js?v=16"></script>
-<script src="nhom.js?v=16"></script></body></html>
+<!-- Tài khoản nhận tiền (chỉ trên máy) -->
+<dialog id="dA" aria-labelledby="hA"><div class="head"><h2 id="hA" tabindex="-1">Tài khoản nhận tiền</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
+<form id="fA">
+  <label class="fld"><span>Ngân hàng</span><input id="aNh" maxlength="60" autocomplete="off" list="aNhL" placeholder="Ví dụ: Vietcombank"></label><datalist id="aNhL"></datalist>
+  <label class="fld"><span>Số tài khoản</span><input id="aSo" maxlength="19" inputmode="numeric" autocomplete="off" placeholder="Chỉ gồm chữ số"></label>
+  <label class="fld"><span>Tên chủ tài khoản</span><input id="aTen" maxlength="50" autocomplete="off" autocapitalize="characters" placeholder="NGUYEN VAN A"></label>
+  <p class="hint">Chỉ lưu trên máy này. Không vào bản sao, không vào link nhóm.</p>
+  <p class="err" id="aErr" role="alert" hidden></p>
+  <div class="acts"><button type="button" class="btn del" id="aDel" aria-label="Xóa tài khoản nhận tiền" data-ic="trash"></button><button class="btn wide">Lưu</button></div>
+</form></dialog>
+
+<!-- Nhận nhóm từ link vào sổ -->
+<dialog id="dR" aria-labelledby="hR"><div class="head"><h2 id="hR" tabindex="-1">Nhận nhóm vào sổ</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
+<form id="fR">
+  <p class="foot" id="rInfo"></p>
+  <label class="fld" id="rPassW" hidden><span>Mật khẩu của link</span><input id="rPass" type="password" autocomplete="off"></label>
+  <div id="rWhoW" hidden><p class="lb" id="rWhoL">Bạn là ai trong nhóm này?</p><div class="chipw" id="rWho" role="group" aria-labelledby="rWhoL"></div></div>
+  <p class="err" id="rErr" role="alert" hidden></p>
+  <button class="btn wide" id="rOk">Mở link</button>
+</form></dialog>
+
+<script src="parse.js?v=17"></script>
+<script src="chia.js?v=17"></script>
+<script src="nhom-bao.js?v=17"></script>
+<script src="receipt.js?v=17"></script>
+<script src="cards.js?v=17"></script>
+<script src="the.js?v=17"></script>
+<script src="bao.js?v=17"></script>
+<script src="uu-dai.js?v=17"></script>
+<script src="voice.js?v=17"></script>
+<script src="ocr.js?v=17"></script>
+<script src="statement.js?v=17"></script>
+<script src="luu.js?v=17"></script>
+<script src="nhom-so.js?v=17"></script>
+<script src="qr.js?v=17"></script>
+<script src="anh-nhom.js?v=17"></script>
+<script src="tom-tat.js?v=17"></script>
+<script src="app.js?v=17"></script>
+<script src="nhom.js?v=17"></script></body></html>

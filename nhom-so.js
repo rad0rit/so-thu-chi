@@ -17,7 +17,18 @@
   const vnd = n => Math.round(n).toLocaleString('vi-VN').replace('-', '−');
   const nameOf = (grp, id) => ((grp && grp.tv || []).find(t => t.id === id) || {}).ten || '';
   // Quỹ còn Q của nhóm g = Σgóp − Σchi từ quỹ − Σhoàn quỹ (bàn giao không đổi Q). skip: bỏ một khoản (khi sửa/xóa chính nó)
-  const dQ = x => !x ? 0 : x.loai === 'gop' ? int(x.amount) : x.tu === 'quy' && !x.giao && (x.loai === 'chi' || x.loai === 'tra') ? -int(x.amount) : 0;
+  const dQ = x => !x ? 0 : x.loai === 'gop' || x.loai === 'thu' && x.tu === 'quy' ? int(x.amount) : x.tu === 'quy' && !x.giao && (x.loai === 'chi' || x.loai === 'tra') ? -int(x.amount) : 0;
+  // Ai bỏ tiền ra (chi) / ai cầm tiền về (thu): gx.tra = {id: đồng} khi nhiều người (đợt 3), không thì by cả khoản. Từ quỹ: luôn by (người giữ)
+  const multi = x => x && x.tu !== 'quy' && x.tra && typeof x.tra === 'object' && !Array.isArray(x.tra) && Object.keys(x.tra).length > 0;
+  const payOf = x => multi(x) ? Object.entries(x.tra).map(([k, v]) => [k, int(v)]) : [[x.by, int(x.amount)]];
+  const payMe = (x, me) => payOf(x).reduce((n, [k, v]) => n + (k === me ? v : 0), 0);
+  // Số dư như Chia.balances (chi: người trả +, người hưởng −; thu đảo dấu; tra/gop: by +, den −)
+  function duOf(xs, grp) {
+    const du = {}; for (const t of (grp && grp.tv) || []) du[t.id] = 0; const add = (k, v) => { if (k) du[k] = (du[k] || 0) + v; };
+    for (const x of xs) { const A = int(x.amount); if (x.loai === 'tra' || x.loai === 'gop') { add(x.by, A); add(x.den, -A); continue; }
+      const sg = x.loai === 'thu' ? -1 : 1; for (const [k, v] of payOf(x)) add(k, sg * v); for (const [k, v] of Object.entries(x.chia || {})) add(k, -sg * int(v)); }
+    return du;
+  }
   // Khoản quỹ thuộc đời người giữ trước (trước lần bàn giao gần nhất, hoặc người giữ lúc đó không còn giữ): đổi số tiền / xóa
   // sẽ làm Q đổi trong khi tiền nằm ở người giữ cũ → du người giữ hiện tại sai. Chỉ cho sửa chữ, phần chia.
   function locked(m, x) {
@@ -34,16 +45,40 @@
   // Ghi giống put()/rm() của app.js: upd luôn tăng, xóa để lại dấu del để bản sao không làm sống lại
   function put(m, k, id, d, now) { const x = k + '/' + id; m[k].set(id, { ...d, upd: Math.max(now, (m.del.get(x) || 0) + 1, (+(m[k].get(id) || {}).upd || 0) + 1) }); m.del.delete(x); }
   function rm(m, k, id, now) { if (m[k].delete(id)) m.del.set(k + '/' + id, now); }
+  // ----- nhật ký thay đổi (T32): khóa gnk, ghi trong cùng commit nên hoàn tác xóa luôn dòng nhật ký; tối đa 500 dòng/nhóm -----
+  const MAXNK = 500;
+  const sumOf = x => !x ? null : { loai: x.loai || 'chi', desc: x.desc || '', amount: x.amount, date: x.date, by: x.by, ...(x.den ? { den: x.den } : {}), ...(x.tu ? { tu: x.tu } : {}), ...(x.giao ? { giao: 1 } : {}), ...(x.loai === 'chi' || x.loai === 'thu' || !x.loai ? { chia: x.chia || {} } : {}), ...(multi(x) ? { tra: x.tra } : {}), cat: x.cat || '' };
+  function logRaw(m, P, e) {
+    if (!m.gnk) return; P('gnk', uid(), e);
+    const L = [...m.gnk].filter(([, v]) => v && v.g === e.g); if (L.length <= MAXNK) return;
+    L.sort((p, q) => (+p[1].at || 0) - (+q[1].at || 0)); for (const [k] of L.slice(0, L.length - MAXNK)) m.gnk.delete(k); // dòng cũ nhất bỏ hẳn, không cần dấu xóa
+  }
+  // Dòng theo gnkBody của Dev 1: { g, x, loai: 'them'|'sua'|'xoa', at, t (chữ ≤ 300), truoc?, sau? }
+  function log(m, P, g, loai, id, a, b, now) {
+    const A = sumOf(a), B = sumOf(b); if (loai === 'sua' && JSON.stringify(A) === JSON.stringify(B)) return;
+    const e = { g, at: now, loai, x: id, ...(A ? { truoc: A } : {}), ...(B ? { sau: B } : {}) }, grp = m.grp && m.grp.get(g);
+    e.t = grp ? (nhatKy(grp, [e])[0] || {}).text.slice(0, 300) : ''; logRaw(m, P, e);
+  }
   // Bỏ các trường nhóm khỏi khoản cá nhân (khoản vẫn là chi tiêu thật, chỉ hết liên kết)
   const bare = t => { const o = { ...t }; delete o.nhom; delete o.phan; delete o.no; delete o.upd; return o; };
 
-  // Vai của tôi trong một khoản nhóm: 'tra' (tôi trả chi), 'no' (người khác trả, tôi có phần), 'ra' / 'vao' (trả lại, góp quỹ, hoàn quỹ, bàn giao), '' (không liên quan)
+  // Vai của tôi trong một khoản nhóm: 'tra' (tôi trả chi, kể cả một phần khi nhiều người trả), 'no' (người khác trả, tôi có phần),
+  // 'thu' (tôi cầm tiền thu về), 'duoc' (người khác cầm tiền thu, tôi có phần), 'ra' / 'vao' (trả lại, góp quỹ, hoàn quỹ, bàn giao, thu vào quỹ tôi giữ), '' (không liên quan)
   function role(gx, grp) {
     const me = meOf(grp); if (!me || !gx) return '';
     if (gx.loai === 'gop') return gx.by === me ? (gx.den === me ? '' : 'ra') : gx.den === me ? 'vao' : ''; // phải đứng trước nhánh chi
     if (gx.loai === 'tra') return gx.by === gx.den ? '' : gx.by === me ? 'ra' : gx.den === me ? 'vao' : ''; // hoàn quỹ cho chính người giữ (kết thúc quỹ): tiền không đi đâu, không có khoản sổ
-    if (gx.by === me) return 'tra';
+    if (gx.loai === 'thu') { if (gx.tu === 'quy') return gx.by === me ? 'vao' : ''; return payMe(gx, me) > 0 ? 'thu' : int((gx.chia || {})[me]) > 0 ? 'duoc' : ''; } // thu vào quỹ: không vào "Thu" (C.6)
+    if (payMe(gx, me) > 0) return 'tra';
     return int((gx.chia || {})[me]) > 0 ? 'no' : '';
+  }
+  // Phần của tôi lớn hơn số tôi bỏ ra / cầm về (nhiều người trả): phần thiếu thành khoản riêng "nợ nhóm" (chi) hoặc "được chia" (thu), gx.tx2
+  function txFor2(gx, grp, oldTx, gxId) {
+    const r = role(gx, grp); if (r !== 'tra' && r !== 'thu') return null;
+    const me = meOf(grp), thieu = int((gx.chia || {})[me]) - payMe(gx, me); if (thieu <= 0) return null;
+    const o = oldTx || {}, O = (root.VN && root.VN.OTHER) || {};
+    return { type: r === 'tra' ? 'chi' : 'thu', amount: thieu, desc: (gx.desc || o.desc || '') + (r === 'tra' ? ' (phần người khác trả)' : ' (phần người khác cầm)'), cat: gx.cat || (r === 'tra' ? O.chi : O.thu) || '',
+      date: gx.date, ym: String(gx.date || '').slice(0, 7), said: '', cand: [], at: o.at || gx.at || Date.now(), nhom: gxId || gx.id || o.nhom || '', src: '', to: '', no: 1 };
   }
 
   // Khoản cá nhân cho khoản nhóm gx (chưa có upd, chưa có id). null = tôi không liên quan.
@@ -51,7 +86,7 @@
   function txFor(gx, grp, oldTx, srcId, gxId) {
     const r = role(gx, grp); if (!r) return null;
     const me = meOf(grp), o = oldTx || {}, amount = int(gx.amount), id = gxId || gx.id || o.nhom || '';
-    const oldR = !oldTx ? '' : o.type === 'chuyen' ? (o.to && !o.src ? 'vao' : 'ra') : o.no ? 'no' : 'tra';
+    const oldR = !oldTx ? '' : o.type === 'chuyen' ? (o.to && !o.src ? 'vao' : 'ra') : o.type === 'thu' ? (o.no ? 'duoc' : 'thu') : o.no ? 'no' : 'tra';
     // tiền quỹ thường là tiền mặt: chi từ quỹ / nhận góp / giao, hoàn quỹ khi Tôi giữ mà chưa chọn nguồn thì mặc định Tiền mặt
     const cash = gx.tu === 'quy' || gx.giao || gx.loai === 'gop' && r === 'vao' ? CASH : '';
     const keep = srcId !== undefined ? String(srcId || '') || cash : oldR === r ? (r === 'vao' ? o.to : o.src) || cash : cash;
@@ -60,8 +95,13 @@
       cand: [], at: o.at || gx.at || Date.now(), nhom: id,
       ...(o.xem ? { xem: 1 } : {}), ...(o.nghi ? { nghi: o.nghi } : {}), ...(o.imp ? { imp: 1 } : {}), ...(o.imp && o.tep ? { tep: o.tep } : {}),
     };
-    if (r === 'tra') return { type: 'chi', amount, ...t, src: keep, to: '', phan: Math.min(amount, Math.max(0, int((gx.chia || {})[me]))), ...(o.cho && o.type === 'chi' ? { cho: 1 } : {}) };
-    if (r === 'no') return { type: 'chi', amount: int(gx.chia[me]), ...t, src: '', to: '', no: 1 };
+    const mine = Math.max(0, int((gx.chia || {})[me])), paid = payMe(gx, me), O = (root.VN && root.VN.OTHER) || {};
+    // tôi trả: amount = số tôi thật bỏ ra (quẹt thẻ), phan = min(phần, số đó); thiếu thì txFor2
+    if (r === 'tra') return { type: 'chi', amount: paid, ...t, src: keep, to: '', phan: Math.min(paid, mine), ...(o.cho && o.type === 'chi' ? { cho: 1 } : {}) };
+    if (r === 'no') return { type: 'chi', amount: mine, ...t, src: '', to: '', no: 1 };
+    // thu nhóm (Q2b): tôi cầm tiền về → thu amount = số tôi nhận thật (khớp sao kê), phan = phần của tôi; "Thu" chỉ cộng phan
+    if (r === 'thu') return { type: 'thu', amount: paid, ...t, cat: t.cat || O.thu || '', src: keep, to: '', phan: Math.min(paid, mine) };
+    if (r === 'duoc') return { type: 'thu', amount: mine, ...t, cat: t.cat || O.thu || '', src: '', to: '', no: 1 };
     // trả lại: số tiền đúng số chuyển; khoản cá nhân kiểu chuyển, một đầu là nguồn của tôi, đầu kia trống
     const nghi = t.nghi && oldR === r && o.amount === amount ? { nghi: t.nghi } : {}; delete t.nghi;
     return { type: 'chuyen', amount, ...t, ...nghi, cat: (root.VN && root.VN.OTHER && root.VN.OTHER.chuyen) || t.cat, src: r === 'ra' ? keep : '', to: r === 'vao' ? keep : '' };
@@ -90,8 +130,14 @@
       if (gx.tu === 'quy') { if (!holder()) bad('Hoàn quỹ phải do người đang giữ quỹ trả.'); const q = quyCon(m, gx.g, o.id); if (gx.amount > q) bad('Quỹ chỉ còn ' + vnd(Math.max(0, q)) + 'đ.'); }
       return;
     }
-    if (gx.loai !== 'chi') bad('Loại khoản không đúng.');
-    if (gx.tu === 'quy' && !holder()) bad('Chi từ quỹ thì người trả là người đang giữ quỹ.');
+    if (gx.loai !== 'chi' && gx.loai !== 'thu') bad('Loại khoản không đúng.');
+    if (gx.tu === 'quy' && !holder()) bad(gx.loai === 'thu' ? 'Thu vào quỹ thì người nhận là người đang giữ quỹ.' : 'Chi từ quỹ thì người trả là người đang giữ quỹ.');
+    if (gx.tra !== undefined && gx.tra !== null) { // nhiều người trả / cùng cầm tiền thu
+      if (typeof gx.tra !== 'object' || Array.isArray(gx.tra)) bad('Người trả không đúng.');
+      if (gx.tu === 'quy' && Object.keys(gx.tra).length) bad('Khoản từ quỹ chỉ có người giữ trả.');
+      let t = 0; for (const [k, v] of Object.entries(gx.tra)) { if (!ids.has(k) || !Number.isSafeInteger(v) || v < 0) bad('Số tiền từng người trả không đúng.'); t += v; }
+      if (Object.keys(gx.tra).length && t !== gx.amount) bad('Tiền từng người trả còn lệch ' + vnd(Math.abs(gx.amount - t)) + 'đ.');
+    }
     const c = Object.entries(gx.chia || {}); let s = 0;
     for (const [k, v] of c) { if (!ids.has(k) || !Number.isSafeInteger(v) || v < 0) bad('Phần chia không đúng.'); s += v; }
     for (const v of Object.values(gx.nhap || {})) if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) bad('Số nhập không được âm.'); // chia.js chưa chặn số âm (báo Dev 2)
@@ -109,12 +155,13 @@
   };
   // Khoản cá nhân đang liên kết với khoản nhóm id (còn trong sổ và còn trỏ về id)
   // Dòng sao kê hợp với vai của tôi: chi ↔ tôi trả; chuyển vào ↔ tôi nhận; chuyển ra ↔ tôi trả lại
-  const fits = (row, r) => row.type === 'chi' ? r === 'tra' : row.type === 'chuyen' ? (r === 'vao' && !!row.to) || (r === 'ra' && !!row.src) : false;
+  const fits = (row, r) => row.type === 'chi' ? r === 'tra' : row.type === 'thu' ? r === 'thu' : row.type === 'chuyen' ? (r === 'vao' && !!row.to) || (r === 'ra' && !!row.src) : false;
   const linked = (m, id, old) => old && old.tx && m.tx.has(old.tx) && (m.tx.get(old.tx).nhom || id) === id ? old.tx : '';
   function plan(m, d, id, opts) {
     const old = m.gx.get(id), grp = m.grp.get(d.g), r = role(d, grp), cur = linked(m, id, old);
     const want = opts.txId && m.tx.has(opts.txId) ? opts.txId : '', link = want || cur, row = link ? m.tx.get(link) : null;
-    const imp = !!(row && row.imp), warn = imp && !fits(row, r) ? 'tach' : imp && row.amount !== d.amount ? 'lech' : '';
+    const exp = r === 'tra' || r === 'thu' ? payMe(d, meOf(grp)) : d.amount;
+    const imp = !!(row && row.imp), warn = imp && !fits(row, r) ? 'tach' : imp && row.amount !== exp ? 'lech' : '';
     // người dùng đã xóa khoản sổ liên kết (boTx, hoặc khoản đó không còn): không tự tạo lại, trừ khi chọn rõ (txId / taoLai)
     const tach = !want && !opts.taoLai && !!old && (!!old.boTx || (!!old.tx && !m.tx.has(old.tx)));
     return { old, grp, r, cur, want, link, row, imp, warn, tach };
@@ -142,17 +189,25 @@
   // opts: { id: mã khoản nhóm khi sửa, src: nguồn tiền của tôi (undefined = giữ), txId: gắn vào khoản cá nhân có sẵn (ví dụ dòng sao kê),
   //         taoLai: tạo lại khoản sổ đã bị xóa, put/rm: hàm của app.js (mặc định bản giống hệt ở trên), now }
   // Nguyên tắc: khoản có imp (đọc từ sao kê/ảnh thẻ) không bao giờ bị đổi số tiền, nguồn, ngày hay bị xóa ở đây; chỉ gắn/bỏ liên kết.
+  // Giống nhau trừ upd (không phân biệt thứ tự khóa): lưu lại không đổi gì thì không ghi, để hoàn tác lần sửa trước vẫn được
+  const canon = v => Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.keys(v).filter(k => k !== 'upd').sort().reduce((o, k) => (o[k] = canon(v[k]), o), {}) : v;
+  const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
   function save(m, gx, opts) {
     opts = opts || {}; const now = opts.now || Date.now();
-    const P = (k, i, v) => opts.put ? opts.put(m, k, i, v) : put(m, k, i, v, now), R = (k, i) => opts.rm ? opts.rm(m, k, i) : rm(m, k, i, now);
-    const d = { ...gx }; delete d.id; delete d.upd; delete d.tx; delete d.boTx; d.loai = d.loai || 'chi';
+    const P0 = (k, i, v) => opts.put ? opts.put(m, k, i, v) : put(m, k, i, v, now), P = (k, i, v) => { const c = m[k].get(i); if (c && same(c, v)) return; P0(k, i, v); }, R = (k, i) => opts.rm ? opts.rm(m, k, i) : rm(m, k, i, now);
+    const d = { ...gx }; delete d.id; delete d.upd; delete d.tx; delete d.tx2; delete d.boTx; d.loai = d.loai || 'chi';
     if (!d.tu) delete d.tu; if (d.giao) d.giao = 1; else delete d.giao;
+    if (multi(d) && (d.loai === 'chi' || d.loai === 'thu')) { // như gxBody: bỏ ô 0; một người thì về by; by phải là một người trong tra
+      const e = Object.entries(d.tra).filter(([, v]) => v !== 0); d.tra = Object.fromEntries(e);
+      if (e.length === 1 && e[0][1] === d.amount) { d.by = e[0][0]; delete d.tra; } else if (e.length && !(d.by in d.tra)) d.by = e.slice().sort((p, q) => q[1] - p[1])[0][0];
+    }
+    if (!multi(d) || d.loai === 'tra' || d.loai === 'gop' || d.tu === 'quy' && !Object.keys(d.tra).length) delete d.tra;
     const id = opts.id || gx.id || uid();
     check(m, d, { id, giao: opts._giao, quaGiao: opts.quaGiao });
     const gw = giaoHit(m, m.gx.get(id), d);
     d.ym = d.date.slice(0, 7);
-    const O = (root.VN && root.VN.OTHER) || {}; d.said = d.said || ''; d.cat = d.cat || (d.loai === 'chi' ? O.chi : O.chuyen) || ''; d.desc = d.desc || (d.loai === 'gop' ? 'Góp quỹ' : d.cat); // mặc định như gxBody
-    if (d.loai !== 'chi') { d.chia = { [d.den]: d.amount }; d.cach = 'tien'; d.nhap = {}; } // như gxBody của app.js: số dư một công thức
+    const O = (root.VN && root.VN.OTHER) || {}; d.said = d.said || ''; d.cat = d.cat || (d.loai === 'chi' ? O.chi : d.loai === 'thu' ? O.thu : O.chuyen) || ''; d.desc = d.desc || (d.loai === 'gop' ? 'Góp quỹ' : d.cat); // mặc định như gxBody
+    if (d.loai === 'tra' || d.loai === 'gop') { d.chia = { [d.den]: d.amount }; d.cach = 'tien'; d.nhap = {}; } // như gxBody của app.js: số dư một công thức
     const q = quyAfter(m, d, id);
     const p = plan(m, d, id, opts), { old, grp, r, cur, want } = p;
     d.at = (old && old.at) || d.at || now;
@@ -170,7 +225,7 @@
     const out = tx => ({ id, tx, warn: p.warn || (gw ? 'giao' : '') || (q && q.quyAm ? 'quyAm' : ''), quyAm: q ? q.quyAm : 0 });
     if (p.tach && !link) { d.boTx = 1; P('gx', id, d); return out(undefined); }
     const first = !!want && link === want && (!row.nhom || !old);
-    const t = txFor(d, grp, row, opts.src !== undefined ? opts.src : first && row.type === 'chi' ? row.src : undefined, id);
+    const t = txFor(d, grp, row, opts.src !== undefined ? opts.src : first && (row.type === 'chi' || row.type === 'thu') ? row.src : undefined, id);
     if (t && row && !first && old) { // giữ mô tả/danh mục người dùng đã sửa ở khoản sổ
       if (row.desc !== old.desc) t.desc = row.desc;
       if (row.cat !== old.cat) t.cat = row.cat;
@@ -181,8 +236,14 @@
     }
     if (t) { const tid = link || uid(); P('tx', tid, t); d.tx = tid; }
     else if (link) { row.imp ? P('tx', link, bare(row)) : R('tx', link); }
-    P('gx', id, d);
+    side(m, d, id, old, P, R);
+    P('gx', id, d); log(m, P, d.g, old ? 'sua' : 'them', id, old, d, now);
     return out(d.tx);
+  }
+  // Khoản phụ gx.tx2 (phần của tôi mà người khác trả/cầm khi nhiều người trả). Luôn là khoản tự sinh, không bao giờ là dòng sao kê
+  function side(m, d, id, old, P, R) {
+    const o2 = old && old.tx2 && m.tx.has(old.tx2) && m.tx.get(old.tx2).nhom === id ? old.tx2 : '', t2 = txFor2(d, m.grp.get(d.g), o2 ? m.tx.get(o2) : null, id);
+    if (t2) { const k = o2 || uid(); P('tx', k, t2); d.tx2 = k; } else { if (o2) R('tx', o2); delete d.tx2; }
   }
 
   // Xóa khoản nhóm. withTx: xóa luôn khoản cá nhân (mặc định của BA: có); không thì khoản cá nhân giữ lại, bỏ liên kết.
@@ -193,9 +254,8 @@
     // bàn giao đã đổi người giữ: xóa riêng khoản đó làm quỹ nằm sai người. Muốn đổi lại thì bàn giao ngược
     if (old.giao && !opts.force) throw { code: 'nhom', msg: 'Khoản bàn giao không xóa riêng được. Muốn đổi lại, hãy đổi người giữ quỹ lần nữa.' };
     if (locked(m, old) && !opts.force && !opts.quaGiao) throw { code: 'nhom', msg: LOCK };
-    const t = old.tx && m.tx.get(old.tx);
-    if (t && (t.nhom || gxId) === gxId) opts.withTx && !t.imp ? R('tx', old.tx) : P('tx', old.tx, bare(t));
-    R('gx', gxId);
+    for (const k of [old.tx, old.tx2]) { const t = k && m.tx.get(k); if (t && (t.nhom || gxId) === gxId) opts.withTx && !t.imp ? R('tx', k) : P('tx', k, bare(t)); }
+    R('gx', gxId); log(m, P, old.g, 'xoa', gxId, old, null, now);
     return true;
   }
 
@@ -205,6 +265,7 @@
     const P = (k, i, v) => opts.put ? opts.put(m, k, i, v) : put(m, k, i, v, now), R = (k, i) => opts.rm ? opts.rm(m, k, i) : rm(m, k, i, now);
     const g = t.nhom && m.gx && m.gx.get(t.nhom);
     if (g && g.tx === txId) { const o = { ...g, boTx: 1 }; delete o.tx; P('gx', t.nhom, o); }
+    if (g && g.tx2 === txId) { const o = { ...g }; delete o.tx2; P('gx', t.nhom, o); }
     R('tx', txId);
     return true;
   }
@@ -237,6 +298,7 @@
     let id = '';
     if (q > 0) id = save(m, { g: grpId, loai: 'tra', giao: 1, by: grp.giu, den: toId, amount: q, date: o.date, desc: 'Bàn giao quỹ cho ' + to.ten, cat: '' }, { put: o.put, rm: o.rm, now: o.now, _giao: 1, ...(o.src !== undefined ? { src: o.src } : {}) }).id;
     P('grp', grpId, { ...m.grp.get(grpId), giu: toId });
+    logRaw(m, P, { g: grpId, at: now, loai: 'sua', x: id || '', truoc: { giu: grp.giu }, sau: { giu: toId }, t: `Đổi người giữ quỹ: ${nameOf(grp, grp.giu)} → ${nameOf(grp, toId)}` });
     return id;
   }
 
@@ -261,6 +323,53 @@
     return [id1, id2];
   }
 
+  // Chia đều tới đồng: đồng lẻ ưu tiên người first rồi theo thứ tự (như Chia.split 'deu')
+  function deu(A, ids, first) {
+    if (root.Chia && root.Chia.split) return root.Chia.split(A, ids, 'deu', {}, first).chia;
+    const n = ids.length, b = Math.floor(A / n); let r = A - b * n; const o = Object.fromEntries(ids.map(i => [i, b]));
+    for (const i of [first, ...ids.filter(i => i !== first)]) if (r > 0 && i in o) { o[i]++; r--; } return o;
+  }
+  // Kiểm quỹ (C.6: chênh lệch chia đều thành viên chưa rời, có ghi chú). dem: số đếm được thật. Thiếu → chi từ quỹ; dư → thu vào quỹ.
+  // o: { date, ghiChu, src, put, rm, now } → gxId | '' (khớp thì không ghi gì)
+  function kiemQuy(m, grpId, dem, o) {
+    o = o || {}; const grp = m.grp.get(grpId); if (!grp || !grp.quy) throw { code: 'nhom', msg: 'Nhóm này chưa bật quỹ chung.' };
+    if (!Number.isSafeInteger(dem) || dem < 0) throw { code: 'nhom', msg: 'Nhập số tiền đếm được.' };
+    const Q = quyCon(m, grpId), lech = dem - Q; if (!lech) return '';
+    const ids = (grp.tv || []).filter(t => !t.roi).map(t => t.id), A = Math.abs(lech);
+    return save(m, { g: grpId, loai: lech < 0 ? 'chi' : 'thu', tu: 'quy', kiem: 1, by: grp.giu, amount: A, date: o.date, desc: 'Chênh lệch kiểm quỹ', cat: '',
+      said: `Kiểm quỹ: sổ ${vnd(Q)}đ, đếm được ${vnd(dem)}đ${o.ghiChu ? '. ' + o.ghiChu : ''}`, cach: 'deu', nhap: {}, chia: deu(A, ids, grp.giu) }, { put: o.put, rm: o.rm, now: o.now, ...(o.src !== undefined ? { src: o.src } : {}) }).id;
+  }
+  // Số dư một nhóm (như Chia.balances)
+  const duNhom = (m, grpId) => { const g = m.grp.get(grpId), xs = [...m.gx.values()].filter(x => x && x.g === grpId); return root.Chia && root.Chia.balances ? root.Chia.balances({ ...g, id: grpId }, xs) : duOf(xs, g); };
+  // Tất toán riêng một người (C.2 #12, #36) để người đó rời nhóm được. Có quỹ: được nhận → hoàn quỹ tối đa Q, thiếu thì người giữ trả túi;
+  // còn phải trả → góp thêm cho người giữ. Không quỹ: chỉ người đó trả/nhận với những người còn lệch (nhiều nhất trước). → [gxId]
+  // o: { date, src, put, rm, now }
+  function tatToan(m, grpId, id, o) {
+    o = o || {}; const grp = m.grp.get(grpId); if (!grp) throw { code: 'nhom', msg: 'Không thấy nhóm.' };
+    if (!(grp.tv || []).some(t => t.id === id)) throw { code: 'nhom', msg: 'Người này không có trong nhóm.' };
+    if (grp.quy && id === grp.giu) throw { code: 'nhom', msg: 'Người đang giữ quỹ: đổi người giữ trước rồi mới tất toán.' };
+    const du = duNhom(m, grpId), d = du[id] || 0, base = { put: o.put, rm: o.rm, now: o.now, ...(o.src !== undefined ? { src: o.src } : {}) }, out = [];
+    const tra = (by, den, amount, extra) => out.push(save(m, { g: grpId, loai: 'tra', by, den, amount, date: o.date, desc: `Tất toán ${nameOf(grp, id)}`, ...extra }, base).id);
+    if (!d) return out;
+    if (grp.quy) {
+      if (d > 0) { const a = Math.min(d, Math.max(0, quyCon(m, grpId))); if (a) tra(grp.giu, id, a, { tu: 'quy' }); if (d - a) tra(grp.giu, id, d - a); }
+      else out.push(save(m, { g: grpId, loai: 'gop', by: id, den: grp.giu, amount: -d, date: o.date, desc: `Tất toán ${nameOf(grp, id)}` }, base).id);
+      return out;
+    }
+    const order = (grp.tv || []).map(t => t.id), oth = order.filter(k => k !== id && (d > 0 ? du[k] < 0 : du[k] > 0)).sort((p, q) => Math.abs(du[q]) - Math.abs(du[p]) || order.indexOf(p) - order.indexOf(q));
+    let left = Math.abs(d);
+    for (const k of oth) { if (!left) break; const x = Math.min(left, Math.abs(du[k])); d > 0 ? tra(k, id, x) : tra(id, k, x); left -= x; }
+    return out;
+  }
+
+  // Kết thúc quỹ: mọi người đã hết nợ (du = 0) mà quỹ còn Q > 0 → Q đó là phần của chính người giữ (người khác đã trả thẳng cho họ).
+  // Ghi "hoàn quỹ cho người giữ" (tra tu:'quy', by = den = người giữ) để Q về 0, không tạo khoản sổ (tiền không đi đâu). → gxId | ''
+  function ketThuc(m, grpId, o) {
+    o = o || {}; const grp = m.grp.get(grpId); if (!grp || !grp.quy) return '';
+    const du = duNhom(m, grpId), Q = quyCon(m, grpId); if (Q <= 0 || Object.values(du).some(v => v)) return '';
+    return save(m, { g: grpId, loai: 'tra', tu: 'quy', by: grp.giu, den: grp.giu, amount: Q, date: o.date, desc: `Kết thúc quỹ: ${nameOf(grp, grp.giu)} giữ phần còn lại` }, { put: o.put, rm: o.rm, now: o.now }).id;
+  }
+
   // Kiểm khi sửa nhóm (Dev 1 gọi trước khi ghi grp mới). Lỗi ném { code: 'nhom', msg }.
   function checkGrp(m, grpId, g) {
     const bad = msg => { throw { code: 'nhom', msg }; }, old = m.grp.get(grpId), own = [...m.gx.values()].filter(x => x && x.g === grpId);
@@ -277,19 +386,49 @@
     let cho = 0, no = 0, giu = 0; const nhom = [];
     if (!m || !m.grp || !m.gx) return { cho, no, giu, nhom };
     for (const [gid, g] of m.grp) {
-      if (!g || g.luu) continue; const me = meOf(g); if (!me) continue; let du = 0, q = 0;
-      for (const x of m.gx.values()) {
-        if (!x || x.g !== gid) continue; const A = int(x.amount);
-        if (x.by === me) du += A;
-        if ((x.loai || 'chi') === 'chi') du -= int((x.chia || {})[me]); else if (x.den === me) du -= A;
-        q += dQ(x);
-      }
+      if (!g || g.luu) continue; const me = meOf(g); if (!me) continue;
+      const xs = [...m.gx.values()].filter(x => x && x.g === gid); let du = duOf(xs, g)[me] || 0, q = 0; for (const x of xs) q += dQ(x);
       const held = g.quy && g.giu === me && q > 0 ? q : 0;
       if (g.quy && g.giu === me) du += q; // nhóm Tôi giữ quỹ: tính theo "Còn lại" V = du + Q, tiền quỹ đang cầm hiện riêng ở giu
       if (du > 0) cho += du; else no -= du; giu += held;
       nhom.push({ id: gid, ten: g.ten || '', du, quy: g.quy ? q : 0, giu: held });
     }
     return { cho, no, giu, nhom };
+  }
+
+  // Nhật ký → dòng chữ. grp: nhóm, list: [[id, dòng]] hoặc Map gnk (lọc theo g). Mới nhất trước.
+  function nhatKy(grp, list, g) {
+    const nm = id => nameOf(grp, id) || '?', L = (list instanceof Map ? [...list] : list || []).map(e => Array.isArray(e) ? e[1] : e).filter(e => e && (!g || e.g === g));
+    const what = x => x.loai === 'gop' ? `góp quỹ của ${nm(x.by)}` : x.loai === 'tra' ? (x.giao ? `bàn giao quỹ ${nm(x.by)} → ${nm(x.den)}` : x.tu === 'quy' ? `hoàn quỹ cho ${nm(x.den)}` : `${nm(x.by)} trả ${nm(x.den)}`) : `“${x.desc}”`;
+    const who = x => x.tu === 'quy' ? (x.loai === 'thu' ? 'vào quỹ' : 'từ quỹ') : x.tra ? Object.keys(x.tra).map(nm).join(' + ') + (x.loai === 'thu' ? ' nhận' : ' trả') : nm(x.by) + (x.loai === 'thu' ? ' nhận' : ' trả');
+    const chia = c => Object.entries(c || {}).filter(([, v]) => v > 0).map(([k, v]) => `${nm(k)} ${vnd(v)}`).join(', ');
+    const dd = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ''); return m ? `${+m[3]}/${+m[2]}` : d; };
+    return L.map((e, i) => [e, i]).sort((p, q) => (+q[0].at || 0) - (+p[0].at || 0) || q[1] - p[1]).map(([e]) => {
+      const a = e.truoc, b = e.sau; let t;
+      if (a && b && 'giu' in a) t = `Đổi người giữ quỹ: ${nm(a.giu)} → ${nm(b.giu)}`;
+      else if (!a && !b) t = e.t || '';
+      else if (e.loai === 'them') t = `Thêm ${what(b)} ${vnd(b.amount)}đ${b.loai === 'chi' || b.loai === 'thu' ? ` · ${who(b)}` : ''}`;
+      else if (e.loai === 'xoa') t = `Xóa ${what(a)} ${vnd(a.amount)}đ`;
+      else { const c = [];
+        if (a.loai !== b.loai) c.push(`loại ${a.loai} → ${b.loai}`);
+        if (a.amount !== b.amount) c.push(`số tiền ${vnd(a.amount)} → ${vnd(b.amount)}`);
+        if (a.desc !== b.desc) c.push(`mô tả “${a.desc}” → “${b.desc}”`);
+        if (a.date !== b.date) c.push(`ngày ${dd(a.date)} → ${dd(b.date)}`);
+        if ((a.loai === 'chi' || a.loai === 'thu') && who(a) !== who(b)) c.push(`${who(a)} → ${who(b)}`);
+        if (a.den !== b.den && b.den) c.push(`người nhận ${nm(a.den)} → ${nm(b.den)}`);
+        if (JSON.stringify(a.chia) !== JSON.stringify(b.chia) && b.chia) c.push(`chia: ${chia(a.chia)} → ${chia(b.chia)}`);
+        if (a.cat !== b.cat) c.push(`danh mục ${a.cat} → ${b.cat}`);
+        t = `Sửa ${what(b)}: ${c.join('; ') || 'không đổi số'}`; }
+      return { at: +e.at || 0, loai: e.loai, x: e.x || '', text: t };
+    });
+  }
+  // render(el, grpId, data?): data = { grp: Map, gnk: Map } (mặc định window.SO.read()). Chỉ đọc
+  function render(el, grpId, data) {
+    const D = data || (root.SO && root.SO.read ? root.SO.read() : null), grp = D && D.grp && D.grp.get(grpId); if (!el) return;
+    const E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+    const L = grp && D.gnk ? nhatKy(grp, D.gnk, grpId) : [];
+    const when = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    el.innerHTML = L.length ? `<div class="group">${L.map(x => `<div class="cell"><span>${E(x.text)}<small>${E(when(x.at))}</small></span></div>`).join('')}</div>` : '<p class="empty">Chưa có thay đổi nào được ghi.</p>';
   }
 
   // Cho màn Giao dịch: mô tả ngắn quan hệ của khoản cá nhân với nhóm
@@ -300,7 +439,10 @@
     return { nhom: grp.ten || '', by: name(g.by), den: name(g.den), loai: g.loai, tu: g.tu || '', giao: !!g.giao, role: role(g, grp) };
   }
 
-  const api = { txFor, save, drop, dropTx, warnOf, warnInfo, WARN, role, info, meOf, check, quyCon, gop, giao, tach, checkGrp, tongToi };
+  const api = { txFor, save, drop, dropTx, warnOf, warnInfo, WARN, role, info, meOf, check, quyCon, gop, giao, tach, checkGrp, tongToi, kiemQuy, tatToan, ketThuc, nhatKy, render, duOf, payOf, txFor2 };
   root.NhomSo = api;
+  // Cho tab "Thêm" của nhom.js: NhatKy.render(el, grp, gx); NhomSo.soQuy(el, grp, gx) chuyển sang SoQuy.render của tom-tat.js
+  root.NhatKy = { render: (el, grp) => render(el, grp && grp.id) };
+  api.soQuy = (el, grp, gx) => root.SoQuy && root.SoQuy.render(el, grp, gx);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

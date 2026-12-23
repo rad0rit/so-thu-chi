@@ -4,7 +4,7 @@
   const S = window.SO; if (!S) return;
   const $ = i => document.getElementById(i), $$ = (q, r = document) => [...r.querySelectorAll(q)], E = S.E, vnd = S.vnd;
   // cur: nhóm đang xem · tab: Khoản/Số dư/Trả nhau · kf: lọc khoản nhóm có quỹ · openP: người đang mở ở Số dư · hub: trả cho người giữ quỹ
-  let cur = '', tab = 'khoan', kf = '', openP = '', hub = false, tron = false, ed = null, edG = null, edF = null, edH = null;
+  let cur = '', tab = 'khoan', kf = '', openP = '', hub = false, mot = '', qrOpen = '', ed = null, edG = null, edF = null, edH = null;
 
   // ----- đọc dữ liệu -----
   const groups = () => [...S.mem().grp].map(([id, g]) => ({ ...g, id }));
@@ -78,16 +78,16 @@
 
   // ----- chi tiết nhóm -----
   function quyCard(g, q, L) {
-    const giu = nameOf(g, g.giu), sum = f => L.filter(f).reduce((a, x) => a + x.amount, 0), gop = sum(x => x.loai === 'gop'), chi = sum(x => x.loai === 'chi' && x.tu === 'quy'), hoan = sum(x => x.loai === 'tra' && x.tu === 'quy' && !x.giao);
-    return `<div class="group qcard${q.con < 0 ? ' am' : ''}" aria-label="Quỹ chung"><div class="qtop"><span>${q.con < 0 ? 'Quỹ âm' : 'Quỹ còn'}</span><b class="n" aria-label="${q.con < 0 ? 'Quỹ âm ' : 'Quỹ còn '}${say(q.con)}">${vnd(Math.abs(q.con))}<small>đ</small></b>${q.con < 0 ? `<em>${E(giu)} đang ứng ${vnd(-q.con)}đ</em>` : ''}<p>${E(giu)} giữ · đã góp ${vnd(gop)} · đã chi từ quỹ ${vnd(chi)}${hoan ? ` · đã hoàn ${vnd(hoan)}` : ''}</p></div>`
-      + (g.luu ? '' : `<div class="qb2"><button type="button" class="pill" data-qgop>Góp quỹ</button><button type="button" class="pill" data-qgiao>Đổi người giữ</button><button type="button" class="pill" data-qhoan${q.con > 0 ? '' : ' disabled'}>Hoàn quỹ</button></div>`) + '</div>';
+    const giu = nameOf(g, g.giu), sum = f => L.filter(f).reduce((a, x) => a + x.amount, 0), gop = sum(x => x.loai === 'gop'), thu = sum(x => x.loai === 'thu' && x.tu === 'quy' && !x.kiem), chi = sum(x => x.loai === 'chi' && x.tu === 'quy' && !x.kiem), hoan = sum(x => x.loai === 'tra' && x.tu === 'quy' && !x.giao), kiem = sum(x => x.kiem && x.loai === 'thu') - sum(x => x.kiem && x.loai === 'chi'); // góp + thu vào − chi − hoàn ± kiểm = Quỹ còn
+    return `<div class="group qcard${q.con < 0 ? ' am' : ''}" aria-label="Quỹ chung"><div class="qtop"><span>${q.con < 0 ? 'Quỹ âm' : 'Quỹ còn'}</span><b class="n" aria-label="${q.con < 0 ? 'Quỹ âm ' : 'Quỹ còn '}${say(q.con)}">${vnd(Math.abs(q.con))}<small>đ</small></b>${q.con < 0 ? `<em>${E(giu)} đang ứng ${vnd(-q.con)}đ</em>` : ''}<p>${E(giu)} giữ · đã góp ${vnd(gop)}${thu ? ` · thu vào ${vnd(thu)}` : ''} · đã chi từ quỹ ${vnd(chi)}${hoan ? ` · đã hoàn ${vnd(hoan)}` : ''}${kiem ? ` · kiểm quỹ ${kiem > 0 ? 'dư' : 'thiếu'} ${vnd(Math.abs(kiem))}` : ''}</p></div>`
+      + (g.luu ? '' : `<div class="qb2"><button type="button" class="pill" data-qgop>Góp quỹ</button><button type="button" class="pill" data-qgiao>Đổi người giữ</button><button type="button" class="pill" data-qhoan${q.con > 0 ? '' : ' disabled'}>Hoàn quỹ</button><button type="button" class="pill" data-qthu>Thu vào quỹ</button><button type="button" class="pill" data-qkiem>Kiểm quỹ</button></div>`) + '</div>';
   }
   function drawGrp() {
     const g = grpGet(cur); if (!g) { cur = ''; return S.go('nhom'); }
     const L = itemsOf(g.id), du = bal(g, L), m = me(g), q = fund(g, L), tong = window.Chia ? Chia.tong(g, L) : 0, mine = window.Chia ? Chia.cuaToi(g, L) : 0;
     const vm = mineV(g, L, q);
     $('grpHero').innerHTML = `<h1 class="gh1">${g.ic ? `<span aria-hidden="true">${E(g.ic)}</span> ` : ''}${E(g.ten)}</h1><p class="cmp">${g.tv.filter(t => !t.roi).length} người${q.co ? ` · quỹ chung, ${E(nameOf(g, g.giu))} giữ` : ''}</p><div class="duo trio"><div><span>Tổng chi nhóm</span>${money(tong)}</div><div><span>Phần của bạn</span>${money(mine)}</div><div><span>${vm < 0 ? 'Bạn còn nợ' : 'Bạn được nhận'}</span>${money(Math.abs(vm))}</div></div>${q.co && g.giu === m && q.con > 0 ? `<p class="cmp">Đang giữ quỹ <b class="n">${vnd(q.con)}đ</b>, tiền giữ hộ nhóm</p>` : ''}`;
-    const T = [['khoan', 'Khoản'], ['du', 'Số dư'], ['tra', q.co ? 'Kết thúc' : 'Trả nhau']], zero = L.length && Object.values(du).every(v => !v), done = zero && !q.con;
+    const T = [['khoan', 'Khoản'], ['du', 'Số dư'], ['tra', q.co ? 'Kết thúc' : 'Trả nhau'], ['them', 'Thêm']], zero = L.length && Object.values(du).every(v => !v), done = zero && !q.con;
     let h = g.luu ? `<div class="gluu"><p>Nhóm đã lưu trữ, chỉ xem.</p><button type="button" class="pill" data-gunluu>Khôi phục</button></div>` : `<button type="button" class="btn wide gadd" data-xnew>${S.ic('plus')}Thêm khoản</button>`;
     if (q.co) h += quyCard(g, q, L);
     if (zero && q.co && q.con > 0 && !g.luu) h += `<div class="gluu ok"><p>Mọi người đã xong. Quỹ còn ${vnd(q.con)}đ là phần của ${E(nameOf(g, g.giu))}.</p><button type="button" class="pill" data-endq>Kết thúc quỹ</button></div>`;
@@ -100,26 +100,38 @@
     }
     if (tab === 'du') h += q.co ? duQuy(g, L, q) : duPlain(g, du);
     if (tab === 'tra') {
-      // làm tròn 1.000đ: phần lẻ người giữ quỹ chịu (giữ quỹ chuyển đi thì làm tròn lên, nhận về thì làm tròn xuống)
-      const P0 = window.Chia ? Chia.settle(du, g.tv.map(t => t.id), hub ? { hub: g.giu } : {}) : [], K = 1000;
-      // chỉ làm tròn giao dịch có người chịu phần lẻ (nhóm có quỹ: người giữ; không quỹ: Tôi); giao dịch khác giữ số chính xác.
-      // "Đã trả" số đã làm tròn sẽ ghi thêm khoản "Phần lẻ làm tròn" để mọi số dư về 0 thật.
-      const bear = q.co ? g.giu : m, P = !tron ? P0 : P0.map(p => ({ ...p, ex: p.amount, amount: p.from === bear ? Math.ceil(p.amount / K) * K : p.to === bear ? Math.floor(p.amount / K) * K : p.amount })).filter(p => p.amount > 0 || p.ex);
-      if (q.co) h += `<p class="foot gexp">${q.con > 0 ? `${E(nameOf(g, g.giu))} đang giữ ${vnd(q.con)}đ tiền quỹ nên trả từ đó trước. ` : q.con < 0 ? `${E(nameOf(g, g.giu))} đang ứng ${vnd(-q.con)}đ cho quỹ. ` : ''}Chia theo “Còn lại” của từng người, không chia đều số quỹ.</p>`;
-      h += P.length ? `<div class="group">${P.map(p => `<div class="cell gpay"><span><b>${E(nameOf(g, p.from))} <span aria-hidden="true">→</span><span class="vh"> trả cho </span> ${E(nameOf(g, p.to))}</b><small>${p.from === m ? 'Bạn chuyển' : p.to === m ? 'Bạn nhận' : 'Giữa hai bạn ấy'}${p.ex && p.ex !== p.amount ? ` · đúng ra ${vnd(p.ex)}` : ''}</small></span>${money(p.amount)}${g.luu ? '' : `<button type="button" class="pill" data-paid="${E(p.from)}|${E(p.to)}|${p.amount}|${p.ex || ''}" aria-label="Đánh dấu ${E(nameOf(g, p.from))} đã trả ${E(nameOf(g, p.to))} ${say(p.amount)}">${p.amount ? 'Đã trả' : 'Bỏ phần lẻ'}</button>`}</div>`).join('')}</div>`
+      if (mot && !du[mot]) mot = ''; // đã tất toán xong
+      // chia tới đồng, đồng lẻ người trả chịu (chủ app chốt đợt 3: không làm tròn 1.000đ). mot: tất toán riêng một người, ưu tiên người giữ quỹ (nhóm có quỹ) hoặc Tôi
+      const P = !window.Chia ? [] : mot && Chia.settleMot ? Chia.settleMot(du, mot, { uu: q.co ? g.giu : m, order: g.tv.map(t => t.id) }) : Chia.settle(du, g.tv.map(t => t.id), hub ? { hub: g.giu } : {});
+      if (mot) h += `<div class="gluu ok"><p>Tất toán cho ${E(nameOf(g, mot))}: trả xong thì ${E(nameOf(g, mot))} không còn số dư, rời nhóm được.</p><button type="button" class="pill" data-motx>Xem cả nhóm</button></div>`;
+      if (q.co && !mot) h += `<p class="foot gexp">${q.con > 0 ? `${E(nameOf(g, g.giu))} đang giữ ${vnd(q.con)}đ tiền quỹ nên trả từ đó trước. ` : q.con < 0 ? `${E(nameOf(g, g.giu))} đang ứng ${vnd(-q.con)}đ cho quỹ. ` : ''}Chia theo “Còn lại” của từng người, không chia đều số quỹ.</p>`;
+      h += P.length ? `<div class="group">${P.map(p => `<div class="cell gpay"><span><b>${E(nameOf(g, p.from))} <span aria-hidden="true">→</span><span class="vh"> trả cho </span> ${E(nameOf(g, p.to))}</b><small>${p.from === m ? 'Bạn chuyển' : p.to === m ? 'Bạn nhận' : 'Giữa hai bạn ấy'}</small></span>${money(p.amount)}${p.to === m && tk() && window.QR ? `<button type="button" class="pill" data-qr="${E(p.from)}|${p.amount}" aria-expanded="${qrOpen === p.from + '|' + p.amount}">Mã QR</button>` : ''}${qrOpen === p.from + '|' + p.amount && p.to === m ? qrBox(g, p) : ''}${g.luu ? '' : `<button type="button" class="pill" data-paid="${E(p.from)}|${E(p.to)}|${p.amount}" aria-label="Đánh dấu ${E(nameOf(g, p.from))} đã trả ${E(nameOf(g, p.to))} ${say(p.amount)}">Đã trả</button>`}</div>`).join('')}</div>`
         + `<label class="cell row ghub"><span>Mọi người trả cho người giữ quỹ (${E(nameOf(g, g.giu))})</span><input type="checkbox" class="sw" role="switch" data-hub${hub ? ' checked' : ''}></label>`
-        + `<label class="cell row ghub"><span>Làm tròn 1.000đ (${E(nameOf(g, q.co ? g.giu : m))} chịu phần lẻ)</span><input type="checkbox" class="sw" role="switch" data-tron${tron ? ' checked' : ''}></label>`
         + `<p class="foot">${hub ? 'Ai nợ thì chuyển cho người giữ quỹ, người giữ chuyển cho ai được nhận. Nhiều lần chuyển hơn nhưng dễ theo dõi.' : 'Cách trả ít lần chuyển nhất. Có thể bạn trả cho người không trực tiếp trả hộ bạn, tổng vẫn đúng.'}</p>${q.co && !g.luu ? '<button type="button" class="btn soft wide" data-keep>Giữ quỹ cho lần sau</button>' : ''}`
         : `<p class="empty">${L.length ? 'Không ai nợ ai. Nhóm đã xong.' : 'Chưa có khoản nào.'}</p>`;
     }
+    // Thêm: phần của Dev 2/3 viết thành render(el, …) trong tệp riêng, ở đây chỉ chừa chỗ và gọi (thiếu tệp nào thì bỏ mục đó)
+    const has = (o, f) => window[o] && window[o][f || 'render'];
+    const R = tab !== 'them' ? [] : [['Mã chuyển khoản cho bạn (VietQR)', has('QRNhom') && (el => QRNhom.render(el, g, L))],
+      ['Sổ quỹ theo thời gian', q.co && has('SoQuy') && (el => SoQuy.render(el, g, L))], ['Thống kê theo danh mục và theo người', has('NhomBao') && (el => NhomBao.render(el, g, L))],
+      ['Ảnh hóa đơn', has('AnhNhom') && (el => AnhNhom.render(el, g, L))], ['Nhật ký thay đổi', has('NhatKy') && (el => NhatKy.render(el, g, L))]].filter(r => r[1]);
+    if (tab === 'them') h += R.length ? R.map(([t], i) => `<h3 class="q1">${t}</h3><div class="grnd" data-r="${i}"></div>`).join('') : '<p class="empty">Chưa có mục nào.</p>';
     $('grp').innerHTML = h + '</div>';
+    R.forEach(([, f], i) => { const el = $('grp').querySelector(`[data-r="${i}"]`); try { f(el); } catch (e) { el.innerHTML = '<p class="foot">Chưa hiện được mục này.</p>'; } });
+  }
+  // VietQR vẽ trên máy (qr.js) cho gợi ý trả về Tôi, dùng "Tài khoản nhận tiền" (chỉ trên máy). Nội dung không dấu: "<nhóm> - <người>"
+  function qrBox(g, p) {
+    const t = tk(); if (!t) return ''; let svg = '';
+    try { const note = `${g.ten} - ${nameOf(g, p.from)}`; svg = QR.svg(QR.vietqr({ bank: t.nh, acc: t.so, amount: p.amount, note }), { px: 4, label: `VietQR ${nameOf(g, p.from)} chuyển ${say(p.amount)}` }); } catch (e) { return '<p class="foot gqrb">Chưa vẽ được mã: kiểm tra tên ngân hàng trong Cài đặt.</p>'; }
+    return `<div class="gqrb"><div class="gqr">${svg}</div><p class="foot">${E(nameOf(g, p.from))} mở app ngân hàng, quét mã: số tiền và nội dung đã điền sẵn vào ${E(t.nh)} ${E(t.so.replace(/\d(?=\d{4})/g, '•'))}.</p></div>`;
   }
   function duPlain(g, du) {
     const top = Math.max(1, ...Object.values(du).map(Math.abs));
-    return `<div class="group">${g.tv.map(t => { const v = du[t.id] || 0; return `<div class="cell gdu"><span>${E(t.ten)}${t.roi ? ' <small>(đã rời)</small>' : ''}<small>${v > 0 ? `<span class="gin">được nhận ${vnd(v)}đ</span>` : v < 0 ? `<span class="gout">còn nợ ${vnd(-v)}đ</span>` : 'không nợ ai'}</small><i class="gbar ${v < 0 ? 'neg' : ''}" aria-hidden="true"><i style="width:${Math.abs(v) / top * 100}%"></i></i></span></div>`; }).join('')}</div><p class="foot">Số dương là trả nhiều hơn phần của mình, số âm là còn nợ. Tổng các số dư luôn bằng 0.</p>`;
+    return `<div class="group">${g.tv.map(t => { const v = du[t.id] || 0; return `<div class="cell gdu"><span>${E(t.ten)}${t.roi ? ' <small>(đã rời)</small>' : ''}<small>${v > 0 ? `<span class="gin">được nhận ${vnd(v)}đ</span>` : v < 0 ? `<span class="gout">còn nợ ${vnd(-v)}đ</span>` : 'không nợ ai'}</small><i class="gbar ${v < 0 ? 'neg' : ''}" aria-hidden="true"><i style="width:${Math.abs(v) / top * 100}%"></i></i></span>${v && !g.luu ? `<button type="button" class="pill" data-mot="${E(t.id)}">Tất toán</button>` : ''}</div>`; }).join('')}</div><p class="foot">Số dương là trả nhiều hơn phần của mình, số âm là còn nợ. Tổng các số dư luôn bằng 0.</p>`;
   }
   // Nhóm có quỹ: Đã góp · Trả túi · Được hưởng · Còn lại (V), chạm một người để xem các khoản tạo nên số đó
   function duQuy(g, L, q) {
+    const du = bal(g, L);
     const n = (o, id) => o[id] || 0;
     const rows = g.tv.map(t => {
       const V = n(q.vi, t.id), on = openP === t.id;
@@ -127,18 +139,19 @@
       const why = x => x.loai === 'gop' ? `góp +${vnd(x.amount)}` : x.loai === 'tra' ? (x.den === t.id ? `nhận ${x.tu === 'quy' ? 'từ quỹ ' : ''}−${vnd(x.amount)}` : `trả lại +${vnd(x.amount)}`) : [x.by === t.id && x.tu !== 'quy' ? `trả túi +${vnd(x.amount)}` : '', n(x.chia, t.id) ? `hưởng −${vnd(x.chia[t.id])}` : ''].filter(Boolean).join(', ');
       return `<div class="qrow"><button type="button" class="qp" data-pv="${E(t.id)}" aria-expanded="${on}"><span class="qn">${E(t.ten)}${t.roi ? ' <small>(đã rời)</small>' : ''}${t.id === g.giu ? ' <small>(giữ quỹ)</small>' : ''}</span><span class="qv ${V > 0 ? 'gin' : V < 0 ? 'gout' : ''}"><small>${V > 0 ? 'được nhận' : V < 0 ? 'còn phải trả' : 'xong'}</small>${money(Math.abs(V))}</span></button>`
         + `<div class="q3" aria-label="Chi tiết của ${E(t.ten)}"><span><small>Đã góp</small>${money(n(q.gop, t.id))}</span><span><small>Trả túi</small>${money(n(q.tui, t.id))}</span><span><small>Được hưởng</small>${money(n(q.huong, t.id))}</span></div>`
-        + (on ? `<div class="qlist">${mine.length ? mine.map(x => `<p><span>${E(S.dayName(x.date).split(',').pop().trim())} · ${E(x.desc)}</span><b class="n">${why(x)}</b></p>`).join('') : '<p>Chưa có khoản nào.</p>'}</div>` : '') + '</div>';
+        + (on ? `<div class="qlist">${mine.length ? mine.map(x => `<p><span>${E(S.dayName(x.date).split(',').pop().trim())} · ${E(x.desc)}</span><b class="n">${why(x)}</b></p>`).join('') : '<p>Chưa có khoản nào.</p>'}${du[t.id] && !g.luu ? `<button type="button" class="pill" data-mot="${E(t.id)}">Tất toán cho ${E(t.ten)}</button>` : ''}</div>` : '') + '</div>';
     }).join('');
     return `<div class="group qdu">${rows}<div class="qrow qfund"><span>Quỹ còn (${E(nameOf(g, g.giu))} giữ)</span>${money(q.con)}</div></div><p class="foot">Còn lại = Đã góp + Trả túi − Được hưởng (± trả nhau). Người giữ quỹ đang cầm “Quỹ còn” của cả nhóm.</p>`;
   }
   function days(g, L) {
     const m = me(g), D = new Map(); for (const x of [...L].sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0))) D.has(x.date) ? D.get(x.date).push(x) : D.set(x.date, [x]);
-    const chiSub = x => `${x.tu === 'quy' ? `<i class="qtag">Quỹ</i> ${E(nameOf(g, x.by))} chi` : `${E(nameOf(g, x.by))} trả${g.quy ? ' (túi)' : ''}`} · chia ${Object.keys(x.chia).filter(k => x.chia[k] > 0).length}${(x.chia[m] || 0) > 0 ? ` · phần bạn ${vnd(x.chia[m])}` : ''}`;
+    const who = x => x.tra ? Object.keys(x.tra).map(i => E(nameOf(g, i))).join(', ') : E(nameOf(g, x.by));
+    const chiSub = x => `${x.kiem ? '<i class="qtag">Kiểm quỹ</i> ' : ''}${x.loai === 'thu' ? (x.tu === 'quy' ? `<i class="qtag">Quỹ</i> thu vào quỹ` : `Thu · ${who(x)} cầm tiền`) : x.tu === 'quy' ? `<i class="qtag">Quỹ</i> ${E(nameOf(g, x.by))} chi` : `${who(x)} trả${g.quy ? ' (túi)' : ''}`} · chia ${Object.keys(x.chia).filter(k => x.chia[k] > 0).length}${(x.chia[m] || 0) > 0 ? ` · phần bạn ${vnd(x.chia[m])}` : ''}`;
     return [...D].map(([d, a]) => `<section class="day"><h3><span>${E(S.dayName(d))}</span></h3><div class="group">${a.map(x => {
       const sub = x.loai === 'gop' ? `${E(nameOf(g, x.by))} góp vào quỹ · ${E(nameOf(g, x.den))} giữ` : x.giao ? `Bàn giao quỹ: ${E(nameOf(g, x.by))} → ${E(nameOf(g, x.den))}` : x.loai === 'tra' ? (x.tu === 'quy' ? `<i class="qtag">Quỹ</i> hoàn cho ${E(nameOf(g, x.den))}` : `${E(nameOf(g, x.by))} trả ${E(nameOf(g, x.den))}`) : chiSub(x);
       const icon = x.loai === 'gop' ? `<i class="cat qi" aria-hidden="true">${S.ic('import')}</i>` : x.giao ? `<i class="cat qi" aria-hidden="true">${S.ic('users')}</i>` : S.catIc(x.cat);
       const lab = x.loai === 'gop' ? 'Góp quỹ' : x.giao ? 'Bàn giao quỹ' : '';
-      return `<div class="item gxr"><button type="button" class="tx" data-x="${E(x.id)}">${icon}<span class="t"><b>${E(lab && x.desc === 'Góp quỹ' ? lab : x.desc)}</b><small>${sub}</small></span><b class="n amt ${x.loai !== 'chi' ? 'chuyen' : ''}" aria-label="${say(x.amount)}">${x.loai === 'gop' ? '+' : ''}${vnd(x.amount)}</b></button></div>`;
+      return `<div class="item gxr"><button type="button" class="tx" data-x="${E(x.id)}">${icon}<span class="t"><b>${E(lab && x.desc === 'Góp quỹ' ? lab : x.desc)}</b><small>${sub}</small></span><b class="n amt ${x.loai === 'thu' ? 'thu' : x.loai !== 'chi' ? 'chuyen' : ''}" aria-label="${say(x.amount)}">${x.loai === 'gop' || x.loai === 'thu' ? '+' : ''}${vnd(x.amount)}</b></button></div>`;
     }).join('')}</div></section>`).join('');
   }
   function draw() { if (S.view() === 'grp') drawGrp(); else drawList(); }
@@ -158,7 +171,7 @@
     $('gTv').innerHTML = g.tv.map((t, i) => {
       const lock = t.toi || g.used.has(t.id) || (g.du[t.id] || 0) !== 0;
       const act = t.toi ? '' : lock ? `<button type="button" class="pill groi" data-tvr="${i}" aria-pressed="${!!t.roi}">${t.roi ? 'Quay lại' : 'Rời nhóm'}</button>` : `<button type="button" class="x" data-tvx="${i}" aria-label="Xóa ${E(t.ten)}">${S.ic('close')}</button>`;
-      return `<div class="cell row gtv${t.roi ? ' roi' : ''}"><input data-tvi="${i}" value="${E(t.ten)}" maxlength="40" autocomplete="off" aria-label="Tên thành viên ${i + 1}"${t.toi ? ' readonly' : ''}>${t.toi ? '<small>Bạn</small>' : t.roi ? '<small>Đã rời</small>' : ''}${act}</div>`;
+      return `<div class="cell row gtv${t.roi ? ' roi' : ''}"><input data-tvi="${i}" value="${E(t.ten)}" maxlength="40" autocomplete="off" aria-label="Tên thành viên ${i + 1}"${t.toi ? ' readonly' : ''}>${t.toi ? '<small>Bạn</small>' : t.roi ? '<small>Đã rời</small>' : ''}<label class="ghe"><span aria-hidden="true">×</span><input data-he="${i}" inputmode="decimal" autocomplete="off" value="${t.he ? String(t.he).replace('.', ',') : ''}" placeholder="1" aria-label="Hệ số của ${E(t.ten)}: số phần mặc định khi chia theo phần"></label>${act}</div>`;
     }).join('');
     $('gGiu').innerHTML = S.opts(g.tv.filter(t => !t.roi || t.id === g.giu).map(t => [t.id, t.ten]), g.giu || me(g));
     const lockGiu = g.wasQuy && g.hasFund; $('gGiu').disabled = lockGiu; $('lGop0').hidden = !quy || g.wasQuy;
@@ -179,8 +192,11 @@
     const r = e.target.closest('[data-tvr]'); if (!r) return; const t = edG.tv[+r.dataset.tvr]; errG('');
     if (!t.roi && t.id === (edG.giu || me(edG)) && $('gQuy').checked && edG.wasQuy) return errG(`${t.ten} đang giữ quỹ. Đổi người giữ quỹ trước khi rời nhóm.`);
     t.roi = t.roi ? 0 : 1; if (t.roi && edG.giu === t.id) edG.giu = me(edG); drawN();
+    const v = edG.du[t.id] || 0; if (t.roi && v && edG.id) { errG(`${t.ten} còn số dư ${v > 0 ? 'được nhận ' : 'phải trả '}${vnd(Math.abs(v))}đ. Nên tất toán trước khi rời.`); $('gErr').insertAdjacentHTML('beforeend', ` <button type="button" class="pill" data-tat="${E(t.id)}">Tất toán cho ${E(t.ten)}</button>`); }
   });
+  $('gErr').addEventListener('click', e => { const b = e.target.closest('[data-tat]'); if (!b) return; $('dN').close(); mot = b.dataset.tat; tab = 'tra'; drawGrp(); });
   $('gGiu').onchange = () => { edG.giu = $('gGiu').value; };
+  $('gTv').addEventListener('change', e => { const i = e.target.dataset.he; if (i === undefined) return; const v = e.target.value.trim(), n = +v.replace(',', '.'); if (!v) delete edG.tv[+i].he; else if (Number.isFinite(n) && n > 0 && n <= 1000) edG.tv[+i].he = n; else { errG('Hệ số là số lớn hơn 0, ví dụ 2 hoặc 0,5.'); e.target.value = edG.tv[+i].he || ''; } });
   $('fN').onsubmit = e => {
     e.preventDefault(); if (!$('dN').open) return; addPeople();
     const ten = $('gTen').value.trim(); if (!ten) { errG('Đặt tên cho nhóm, ví dụ: Đà Lạt 12/2026.'); return $('gTen').focus(); }
@@ -218,32 +234,46 @@
     // "Đã trả" từ người giữ quỹ: trả từ tiền quỹ trước (Q về 0), phần vượt Q là tiền túi
     const tu = x ? x.tu === 'quy' || !x.id && x.loai === 'tra' && g.quy && x.by === g.giu && q.con > 0 ? 'quy' : '' : g.quy ? 'quy' : '';
     ed = { g: gid, id: old ? old.id : '', loai: (x && x.loai) || 'chi', tu, by: (x && x.by) || (tu ? g.giu : m), den: (x && x.den) || '', cach: (x && x.cach) || 'deu', old,
-      who: new Set(old && old.loai === 'chi' ? Object.keys(old.chia) : g.tv.filter(t => !t.roi).map(t => t.id)), nhap: { ...((x && x.nhap) || {}) }, tx: tx ? old.tx : '', tachBy: '', ex: (x && !x.id && x.ex) || 0, sug: x && !x.id ? x.amount : 0 };
+      who: new Set(old && (old.loai === 'chi' || old.loai === 'thu') ? Object.keys(old.chia) : g.tv.filter(t => !t.roi).map(t => t.id)), nhap: { ...((x && x.nhap) || {}) }, tx: tx ? old.tx : '', tachBy: '',
+      multi: !!(x && x.tra), tra: { ...((x && x.tra) || {}) }, anh: (x && x.anh) || '' }; // multi: nhiều người cùng trả (chi) / cùng cầm (thu), tra = { mã: đồng }
     ed.avail = q.con + (old && old.loai !== 'gop' && old.tu === 'quy' ? old.amount : 0); // quỹ còn nếu bỏ chính khoản đang sửa
-    $('hX').textContent = ed.loai === 'gop' ? 'Sửa khoản góp quỹ' : ed.loai === 'tra' && tu ? (old ? 'Sửa hoàn quỹ' : 'Hoàn quỹ') : old ? 'Sửa khoản nhóm' : ed.loai === 'tra' ? 'Ghi trả lại' : 'Thêm khoản nhóm';
-    radio('xLoai', ed.loai === 'tra' ? 'tra' : 'chi'); radio('xCach', ed.cach); $('xLoai').hidden = ed.loai === 'gop' || (ed.loai === 'tra' && !!tu && !!old);
+    $('hX').textContent = ed.loai === 'gop' ? 'Sửa khoản góp quỹ' : ed.loai === 'tra' && tu ? (old ? 'Sửa hoàn quỹ' : 'Hoàn quỹ') : ed.loai === 'thu' && tu ? (old ? 'Sửa khoản thu vào quỹ' : 'Thu vào quỹ') : old ? 'Sửa khoản nhóm' : ed.loai === 'tra' ? 'Ghi trả lại' : 'Thêm khoản nhóm';
+    radio('xLoai', ed.loai === 'gop' ? 'chi' : ed.loai); radio('xCach', ed.cach); $('xLoai').hidden = ed.loai === 'gop' || (ed.loai === 'tra' && !!tu && !!old);
     $('xAmt').value = x && x.amount ? vnd(x.amount) : ''; fitX(); $('xDesc').value = (x && x.desc) || ''; $('xDate').value = (x && x.date) || S.today(); $('xSaid').value = (x && x.said) || '';
-    catTouched = !!old; $('xGrid').innerHTML = S.catGrid('chi', x && x.cat); setXCat((x && x.loai === 'chi' && x.cat) || VN.OTHER.chi); xGridOn(false);
+    catTouched = !!old; catFor(ed.loai, x && (x.loai === 'chi' || x.loai === 'thu') ? x.cat : ''); $('xCalc').textContent = '';
     const srcNow = tx ? (tx.type === 'chuyen' ? tx.src || tx.to : tx.src) : '';
     $('xSrc').innerHTML = srcOpts(srcNow, !old && (tu || g.quy) ? 'tien-mat' : '');
     $('xDel').hidden = !old; $('xDelQ').hidden = true; $('xTachW').hidden = true; $('xTach').setAttribute('aria-expanded', 'false');
-    drawX(true); S.show($('dX'), 'hX'); if (!x || !x.amount) $('xAmt').focus();
+    $('xAnhB').hidden = !window.AnhNhom; anhV(); drawX(true); S.show($('dX'), 'hX'); if (!x || !x.amount) $('xAmt').focus();
   }
+  // danh mục theo loại: chi dùng danh mục chi, thu dùng danh mục thu
+  function catFor(loai, cur) { const t = loai === 'thu' ? 'thu' : 'chi', names = VN.catNames(t); $('xGrid').innerHTML = S.catGrid(t, cur); setXCat(cur && (names.includes(cur) || catTouched) ? cur : names[names.length - 1]); xGridOn(false); }
+  // ảnh hóa đơn: lưu IndexedDB riêng (anh-nhom.js), khoản chỉ giữ mã; không vào bản sao, không vào link
+  const anhV = () => { $('xAnhB').lastChild.textContent = ed.anh ? 'Đổi ảnh' : 'Ảnh hóa đơn'; if (ed.anh && window.AnhNhom) AnhNhom.xem($('xAnhV'), ed.anh, { xoa: true }); else $('xAnhV').innerHTML = ''; };
   const fitX = () => { $('xAmt').style.width = Math.max(1, $('xAmt').value.length) + .4 + 'ch'; };
-  const amtX = () => { const v = $('xAmt').value.trim(); if (!v) return 0; const n = S.money(v); return typeof n === 'number' ? n : NaN; };
+  // ô số tiền nhận phép cộng "350+420+180" (Chia.calc, không eval); còn lại như ô số tiền của sổ
+  const isCalc = v => /\d[\p{L}.,\s]*[-+*/×÷]|\d\s*[kK]?\s*x\s*\d|[()]/u.test(v); // có phép tính sau một số: 350k+420k, 2x300k, 2×300k
+  const amtX = () => { const v = $('xAmt').value.trim(); if (!v) return 0; if (isCalc(v) && window.Chia && Chia.calc) { const c = Chia.calc(v); return Number.isFinite(c) && c > 0 ? c : NaN; } const n = S.money(v); return typeof n === 'number' ? n : NaN; };
   const chips = (g, sel, only) => g.tv.filter(t => !only || only(t)).map(t => `<button type="button" class="chip${sel(t.id) ? ' on' : ''}" aria-pressed="${sel(t.id)}" data-tv="${E(t.id)}">${E(t.ten)}${t.toi ? ' (bạn)' : ''}</button>`).join('');
   // Phần quỹ thiếu: số người giữ sẽ ứng nếu chi A từ quỹ
   const short = A => ed.loai === 'chi' && ed.tu === 'quy' && A > 0 && A > ed.avail ? A - Math.max(0, ed.avail) : 0;
   // rebuild: vẽ lại cả ô nhập từng người (đổi người, đổi cách chia); không thì chỉ cập nhật số, để ô đang gõ không mất con trỏ
   function drawX(rebuild) {
-    const g = grpGet(ed.g); if (!g) return; const m = me(g), tra = ed.loai === 'tra', gop = ed.loai === 'gop', fundTra = tra && ed.tu === 'quy';
-    $('xByL').textContent = gop ? 'Người góp' : fundTra ? 'Quỹ trả lại' : tra ? 'Ai trả lại' : g.quy || ed.tu ? 'Trả từ' : 'Ai trả';
-    const fundChip = `<button type="button" class="chip qchip${ed.tu === 'quy' ? ' on' : ''}" aria-pressed="${ed.tu === 'quy'}" data-tu="quy">Quỹ (${E(nameOf(g, ed.tu === 'quy' ? ed.by : g.giu))} giữ)</button>`;
-    $('xBy').innerHTML = (!gop && (g.quy || ed.tu) && (!tra || ed.tu === 'quy' || ed.by === g.giu) ? fundChip : '') + chips(g, id => ed.tu !== 'quy' && ed.by === id, t => !t.roi || t.id === ed.by);
+    const g = grpGet(ed.g); if (!g) return; const m = me(g), tra = ed.loai === 'tra', gop = ed.loai === 'gop', thu = ed.loai === 'thu', fundTra = tra && ed.tu === 'quy';
+    if (ed.tu === 'quy' || tra || gop) ed.multi = false;
+    $('xByL').textContent = gop ? 'Người góp' : fundTra ? 'Quỹ trả lại' : tra ? 'Ai trả lại' : thu ? (g.quy || ed.tu ? 'Tiền vào' : 'Ai cầm tiền') : g.quy || ed.tu ? 'Trả từ' : 'Ai trả';
+    const fundChip = `<button type="button" class="chip qchip${ed.tu === 'quy' ? ' on' : ''}" aria-pressed="${ed.tu === 'quy'}" data-tu="quy">${thu ? 'Vào quỹ' : 'Quỹ'} (${E(nameOf(g, ed.tu === 'quy' ? ed.by : g.giu))} giữ)</button>`;
+    $('xBy').innerHTML = ed.multi ? '' : (!gop && (g.quy || ed.tu) && (!tra || ed.tu === 'quy' || ed.by === g.giu) ? fundChip : '') + chips(g, id => ed.tu !== 'quy' && ed.by === id, t => !t.roi || t.id === ed.by);
+    $('xMultiW').hidden = tra || gop || ed.tu === 'quy'; $('xMulti').setAttribute('aria-pressed', String(ed.multi)); $('xMulti').textContent = thu ? 'Nhiều người cùng cầm tiền' : 'Nhiều người cùng trả'; $('xTra').hidden = !ed.multi;
+    if (ed.multi && rebuild) $('xTra').innerHTML = g.tv.filter(t => !t.roi || ed.tra[t.id]).map(t => `<div class="cell row xp"><span>${E(t.ten)}${t.toi ? ' (bạn)' : ''}</span><input data-tr="${E(t.id)}" inputmode="numeric" autocomplete="off" value="${ed.tra[t.id] ? vnd(ed.tra[t.id]) : ''}" placeholder="0" aria-label="Số tiền ${E(t.ten)} ${thu ? 'cầm' : 'trả'}"></div>`).join('');
+    const A0 = amtX(), tsum = Object.values(ed.tra).reduce((a, b) => a + (b > 0 ? b : 0), 0), tbad = Object.values(ed.tra).some(v => !(v >= 0)), tlech = ed.multi && A0 > 0 ? A0 - tsum : 0;
+    if (ed.multi) { const P = Object.entries(ed.tra).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]); if (P.length) ed.by = P[0][0]; }
+    $('xTraL').innerHTML = !ed.multi ? '' : tbad ? '<em>Có ô số tiền chưa đúng</em>' : !(A0 > 0) ? '' : tlech > 0 ? `<em>Còn thiếu ${vnd(tlech)}đ</em>` : tlech < 0 ? `<em>Vượt ${vnd(-tlech)}đ</em>` : Object.values(ed.tra).filter(v => v > 0).length < 2 ? '<em>Nhập số tiền cho ít nhất hai người</em>' : `Khớp ${vnd(A0)}đ`;
     $('xDenW').hidden = !tra; $('xChiaW').hidden = tra || gop; $('xCat').hidden = tra || gop; $('xGrid').hidden = tra || gop || $('xGrid').hidden;
+    $('xMau').hidden = !g.mau || tra || gop; $('xForL').textContent = thu ? 'Ai được hưởng' : 'Chia cho';
     if (tra) $('xDen').innerHTML = chips(g, id => ed.den === id, t => t.id !== ed.by && (!t.roi || t.id === ed.den));
-    const mine = tra || gop ? (ed.by === m) !== (ed.den === m) : ed.by === m;
-    $('xSrcW').hidden = !mine; $('xSrcL').textContent = (tra || gop) && ed.den === m ? 'Nhận vào' : tra || gop ? 'Chuyển từ' : ed.tu === 'quy' ? 'Tiền thật ra từ' : 'Trả bằng';
+    const mine = tra || gop ? (ed.by === m) !== (ed.den === m) : ed.multi ? ed.tra[m] > 0 : ed.by === m;
+    $('xSrcW').hidden = !mine; $('xSrcL').textContent = (tra || gop) && ed.den === m ? 'Nhận vào' : tra || gop ? 'Chuyển từ' : thu ? 'Nhận vào' : ed.tu === 'quy' ? 'Tiền thật ra từ' : 'Trả bằng';
     const A = amtX(), sh = short(A), over = fundTra && A > ed.avail ? A - Math.max(0, ed.avail) : 0; $('xQam').hidden = !sh && !over; $('xTach').hidden = true;
     if (over) { $('xQamT').textContent = ed.avail > 0 ? `Quỹ còn ${vnd(ed.avail)}đ: trả ${vnd(ed.avail)}đ từ quỹ, ${vnd(over)}đ từ tiền túi ${nameOf(g, ed.by)}.` : `Quỹ đã hết: khoản này ghi là tiền túi ${nameOf(g, ed.by)}.`; $('xTachW').hidden = true; }
     if (sh) {
@@ -254,25 +284,35 @@
       $('xTachBy').innerHTML = chips(g, id => ed.tachBy === id, t => t.id !== ed.by && !t.roi);
       $('xTachT').textContent = ed.tachBy ? `Sẽ ghi hai khoản: quỹ trả ${vnd(c)}đ, ${nameOf(g, ed.tachBy)} trả ${vnd(A - c)}đ (tiền túi). Phần mỗi người giữ nguyên.` : '';
     } else ed.tachBy = '';
-    if (tra || gop) { $('xLech').textContent = ''; $('xOk').disabled = false; $('xWarn').hidden = true; return; }
+    if (Number.isNaN(A)) $('xCalc').textContent = ''; // phép tính sai: ẩn kết quả cũ, tắt Lưu
+    if (tra || gop) { $('xLech').textContent = ''; $('xOk').disabled = Number.isNaN(A); $('xWarn').hidden = true; return; }
     $('xFor').innerHTML = chips(g, id => ed.who.has(id), t => !t.roi || ed.who.has(t.id));
     const ids = g.tv.map(t => t.id).filter(id => ed.who.has(id)), c = ed.cach;
-    if (rebuild) $('xPre').innerHTML = ids.map(id => `<div class="cell row xp"><span>${E(nameOf(g, id))}</span>${c === 'deu' ? '' : `<input data-nh="${E(id)}" inputmode="${c === 'phan' ? 'decimal' : 'numeric'}" autocomplete="off" value="${ed.nhap[id] === undefined ? '' : E(c === 'phan' ? String(ed.nhap[id]).replace('.', ',') : vnd(ed.nhap[id]))}" placeholder="${c === 'phan' ? '1' : 'chia đều'}" aria-label="${c === 'phan' ? 'Số phần của ' : 'Số tiền của '}${E(nameOf(g, id))}">`}${c === 'phan' ? '<small class="xu">phần</small>' : ''}<b class="n" data-sh="${E(id)}"></b></div>`).join('') || '<p class="foot xnone">Chọn ít nhất một người.</p>';
+    const he = id => { const t = g.tv.find(t => t.id === id); return t && t.he ? t.he : 1; };
+    if (rebuild) $('xPre').innerHTML = ids.map(id => `<div class="cell row xp"><span>${E(nameOf(g, id))}</span>${c === 'deu' ? '' : `<input data-nh="${E(id)}" inputmode="${c === 'phan' ? 'decimal' : 'numeric'}" autocomplete="off" value="${ed.nhap[id] === undefined ? '' : E(c === 'phan' ? String(ed.nhap[id]).replace('.', ',') : vnd(ed.nhap[id]))}" placeholder="${c === 'phan' ? String(he(id)).replace('.', ',') : 'chia đều'}" aria-label="${c === 'phan' ? 'Số phần của ' : 'Số tiền của '}${E(nameOf(g, id))}">`}${c === 'phan' ? '<small class="xu">phần</small>' : ''}<b class="n" data-sh="${E(id)}"></b></div>`).join('') || '<p class="foot xnone">Chọn ít nhất một người.</p>';
     const nh = {}, neg = c !== 'deu' && ids.some(id => ed.nhap[id] < 0), sai = c !== 'deu' && ids.some(id => Number.isNaN(ed.nhap[id]));
     for (const id of ids) if (ed.nhap[id] !== undefined && ed.nhap[id] !== '' && ed.nhap[id] >= 0) nh[id] = ed.nhap[id];
-    const r = A > 0 && ids.length && window.Chia ? Chia.split(A, ids, c, c === 'deu' ? {} : nh, ed.by) : null;
+    const r = A > 0 && ids.length && window.Chia ? Chia.split(A, ids, c, c === 'deu' ? {} : c === 'phan' && Chia.nhapHe ? Chia.nhapHe(g, ids, nh) : nh, ed.by) : null; // ô phần để trống lấy hệ số của thành viên
     for (const id of ids) { const b = $('xPre').querySelector(`[data-sh="${CSS.escape(id)}"]`); if (b) { const v = r ? r.chia[id] || 0 : 0; b.textContent = r ? vnd(v) : ''; b.setAttribute('aria-label', r ? say(v) : ''); } }
     const lech = !r ? 0 : r.lech;
-    $('xLech').innerHTML = neg ? '<em>Không nhận số âm</em>' : sai ? `<em>Có ô ${c === 'phan' ? 'số phần' : 'số tiền'} chưa đúng</em>` : !ids.length ? '' : !(A > 0) ? '' : lech > 0 ? `<em>Còn lệch ${vnd(lech)}đ</em>` : lech < 0 ? `<em>Vượt ${vnd(-lech)}đ so với số tiền</em>` : c === 'phan' && !Object.values(nh).some(v => +v > 0) ? '<em>Nhập số phần cho ít nhất một người</em>' : `Khớp ${vnd(A)}đ${r.chia[m] !== undefined ? `, phần bạn ${vnd(r.chia[m])}đ` : ''}`;
-    $('xOk').disabled = !ids.length || !!lech || neg || sai; $('xWarn').hidden = true;
+    $('xLech').innerHTML = neg ? '<em>Không nhận số âm</em>' : sai ? `<em>Có ô ${c === 'phan' ? 'số phần' : 'số tiền'} chưa đúng</em>` : !ids.length ? '' : !(A > 0) ? '' : lech > 0 ? `<em>Còn lệch ${vnd(lech)}đ</em>` : lech < 0 ? `<em>Vượt ${vnd(-lech)}đ so với số tiền</em>` : c === 'phan' && !Object.values(Chia.nhapHe ? Chia.nhapHe(g, ids, nh) : nh).some(v => +v > 0) ? '<em>Nhập số phần cho ít nhất một người</em>' : `Khớp ${vnd(A)}đ${r.chia[m] !== undefined ? `, phần bạn ${vnd(r.chia[m])}đ` : ''}`;
+    $('xOk').disabled = Number.isNaN(A) || !ids.length || !!lech || neg || sai || ed.multi && (tbad || !!tlech || Object.values(ed.tra).filter(v => v > 0).length < 2); $('xWarn').hidden = true;
     ed.r = r;
   }
-  $('xAmt').oninput = () => { errX(''); fitX(); drawX(); };
-  $('xAmt').onblur = () => { const n = amtX(); if (n > 0) { $('xAmt').value = vnd(n); fitX(); } };
+  $('xAmt').oninput = () => { errX(''); $('xCalc').textContent = ''; fitX(); drawX(); };
+  $('xAmt').onblur = () => { const v = $('xAmt').value.trim(), n = amtX(); if (n > 0) { $('xCalc').textContent = isCalc(v) ? `${v} = ${vnd(n)}đ` : ''; $('xAmt').value = vnd(n); fitX(); drawX(); } else if (v && isCalc(v)) errX('Phép tính chưa đúng. Ví dụ: 350+420+180'); };
+  $('xAnhB').onclick = () => $('xAnhF').click();
+  $('xAnhF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { ed.anh = await AnhNhom.luu(f); anhV(); } catch (e2) { errX(e2 && e2.msg || 'Máy không còn chỗ lưu ảnh. Khoản vẫn lưu được, không kèm ảnh.'); } };
+  $('xAnhV').addEventListener('click', e => { if (e.target.closest('[data-boanh]')) { ed.anh = ''; anhV(); } });
+  $('xMulti').onclick = () => { ed.multi = !ed.multi; if (ed.multi && !Object.keys(ed.tra).length) { const A = amtX(); if (A > 0) ed.tra = { [ed.by]: A }; } if (!ed.multi) ed.tra = {}; drawX(true); };
+  $('xTra').addEventListener('input', e => { const id = e.target.dataset.tr; if (id === undefined) return; const v = e.target.value.trim(); if (!v) delete ed.tra[id]; else if (/^\(?\s*[-−–]/.test(v)) ed.tra[id] = NaN; else { const n = S.money(v); ed.tra[id] = typeof n === 'number' ? n : /^0+$/.test(v) ? 0 : NaN; } drawX(); });
+  $('xTra').addEventListener('focusout', e => { const id = e.target.dataset.tr; if (id !== undefined && ed.tra[id] > 0) e.target.value = vnd(ed.tra[id]); });
+  // "Dùng cách chia lần trước": lấy grp.mau (cách chia, người được chia, số đã nhập)
+  $('xMau').onclick = () => { const g = grpGet(ed.g); if (!g || !g.mau) return; ed.cach = g.mau.cach; ed.who = new Set(g.mau.ai.filter(i => g.tv.some(t => t.id === i && !t.roi))); ed.nhap = { ...g.mau.nhap }; radio('xCach', ed.cach); drawX(true); S.toast('Đã dùng cách chia lần trước'); };
   $('xDesc').oninput = () => { if (!catTouched && $('xDesc').value.trim().length > 2) setXCat(VN.findCat($('xDesc').value, 'chi', S.rules())); };
   $('xCat').onclick = () => xGridOn($('xGrid').hidden);
   $('xGrid').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { catTouched = true; setXCat(b.dataset.c); xGridOn(false); } };
-  $('xLoai').onchange = () => { const g = grpGet(ed.g); ed.loai = radio('xLoai'); if (ed.loai === 'tra') { ed.tu = ''; if (ed.by === '' || !g.tv.some(t => t.id === ed.by)) ed.by = me(g); if (!ed.den || ed.den === ed.by) ed.den = (g.tv.find(t => t.id !== ed.by && !t.roi) || {}).id || ''; } else if (g.quy && !ed.old) { ed.tu = 'quy'; ed.by = g.giu; } drawX(true); };
+  $('xLoai').onchange = () => { const g = grpGet(ed.g), was = ed.loai; ed.loai = radio('xLoai'); if ((was === 'thu') !== (ed.loai === 'thu') && ed.loai !== 'tra') { catTouched = false; catFor(ed.loai, ''); } if (ed.loai === 'tra') { ed.tu = ''; if (ed.by === '' || !g.tv.some(t => t.id === ed.by)) ed.by = me(g); if (!ed.den || ed.den === ed.by) ed.den = (g.tv.find(t => t.id !== ed.by && !t.roi) || {}).id || ''; } else if (g.quy && (!ed.old || was === 'tra')) { ed.tu = 'quy'; ed.by = g.giu; } drawX(true); }; // đổi loại khi sửa: Chi ↔ Thu ↔ Chuyển
   $('xCach').onchange = () => { ed.cach = radio('xCach'); ed.nhap = {}; drawX(true); };
   $('xBy').onclick = e => {
     const g = grpGet(ed.g), f = e.target.closest('[data-tu]'); if (f) { ed.tu = 'quy'; if (ed.loai === 'tra') { ed.by = g.giu; if (ed.den === ed.by) ed.den = ''; return drawX(true); } ed.by = ed.old && ed.old.tu === 'quy' ? ed.old.by : g.giu; if (ed.by === me(g) && !$('xSrc').value) $('xSrc').value = 'tien-mat'; return drawX(true); }
@@ -301,9 +341,11 @@
     if (chi && ed.cach !== 'deu' && [...ed.who].some(id => Number.isNaN(ed.nhap[id]))) return errX('Có ô số tiền chưa đúng.');
     const ids = g.tv.map(t => t.id).filter(id => ed.who.has(id)), nhap = {}; if (chi && ed.cach !== 'deu') for (const id of ids) if (Number.isFinite(ed.nhap[id])) nhap[id] = ed.nhap[id];
     const desc = $('xDesc').value.trim() || (gop ? 'Góp quỹ' : tra ? (ed.tu === 'quy' ? `Quỹ hoàn ${nameOf(g, ed.den)}` : `${nameOf(g, ed.by)} trả ${nameOf(g, ed.den)}`) : xCatV);
-    const d = S.gxBody({ g: ed.g, loai: ed.loai, tu: ed.tu, desc, cat: chi ? xCatV : '', amount: A, date: $('xDate').value, said: $('xSaid').value.trim(), by: ed.by, den: chi ? undefined : ed.den, cach: chi ? ed.cach : 'tien', nhap, chia: chi ? ed.r.chia : undefined });
+    const traM = chi && ed.multi ? Object.fromEntries(Object.entries(ed.tra).filter(([, v]) => v > 0)) : undefined;
+    if (traM && (Object.keys(traM).length < 2 || Object.values(traM).reduce((a, b) => a + b, 0) !== A)) return errX(`Số tiền từng người ${ed.loai === 'thu' ? 'cầm' : 'trả'} phải cộng đúng ${vnd(A)}đ.`);
+    const d = S.gxBody({ g: ed.g, loai: ed.loai, tu: ed.tu, desc, cat: chi ? xCatV : '', amount: A, date: $('xDate').value, said: $('xSaid').value.trim(), by: ed.by, den: chi ? undefined : ed.den, cach: chi ? ed.cach : 'tien', nhap, chia: chi ? ed.r.chia : undefined, tra: traM, anh: ed.anh });
     if (!d) return errX('Khoản này chưa đúng, bạn xem lại.');
-    const m = me(g), mine = chi ? ed.by === m : (ed.by === m) !== (ed.den === m), opt = { id: ed.id || '', src: mine ? $('xSrc').value : undefined };
+    const m = me(g), mine = chi ? (traM ? traM[m] > 0 : ed.by === m) : (ed.by === m) !== (ed.den === m), opt = { id: ed.id || '', src: mine ? $('xSrc').value : undefined };
     // khoản gắn dòng sao kê: đổi người trả (tach) hoặc khác số tiền (lech) thì hỏi ngay trong hộp thoại trước khi lưu
     const wi = !window.NhomSo ? {} : NhomSo.warnInfo ? NhomSo.warnInfo(S.read(), d, opt) : { codes: [NhomSo.warnOf ? NhomSo.warnOf(S.read(), d, opt) : ''] }, wk = (wi.codes || []).find(c => c === 'tach' || c === 'lech' || c === 'giao') || '', key = wk + JSON.stringify([d.amount, d.by, d.den, d.loai]);
     if (wk === 'giao' && ed.okWarn === key) opt.quaGiao = 1;
@@ -311,17 +353,11 @@
     const sh = short(A), split = sh && ed.tachBy && ed.avail > 0;
     try {
       const over = tra && d.tu === 'quy' && A > ed.avail ? A - Math.max(0, ed.avail) : 0; // trả lại vượt quỹ: phần quỹ còn + phần túi, cùng một lần ghi
-      const ch = S.commit(M => { if (split) tachSave(M, d, { id: ed.id, tuQuy: ed.avail, nguoi: ed.tachBy, src: opt.src, src2: undefined }); else if (over) { if (ed.avail > 0) NhomSo.save(M, S.gxBody({ ...d, amount: ed.avail }), opt); const t = { ...d, amount: over }; delete t.tu; NhomSo.save(M, S.gxBody(t), { src: opt.src, id: ed.avail > 0 ? '' : opt.id }); } else NhomSo.save(M, d, opt); if (tra && ed.ex && A === ed.sug && A !== ed.ex) lech(M, g, ed.by, ed.den, A - ed.ex, $('xDate').value); }), wasNew = !ed.id; $('dX').close();
+      const ch = S.commit(M => { if (split) tachSave(M, d, { id: ed.id, tuQuy: ed.avail, nguoi: ed.tachBy, src: opt.src, src2: undefined }); else if (over) { if (ed.avail > 0) NhomSo.save(M, S.gxBody({ ...d, amount: ed.avail }), opt); const t = { ...d, amount: over }; delete t.tu; NhomSo.save(M, S.gxBody(t), { src: opt.src, id: ed.avail > 0 ? '' : opt.id }); } else NhomSo.save(M, d, opt); if (chi && !d.kiem) { const G0 = M.grp.get(ed.g), mau = { cach: d.cach, nhap: d.nhap, ai: ids }; if (G0 && JSON.stringify(G0.mau) !== JSON.stringify(mau)) S.put(M, 'grp', ed.g, S.gBody({ ...G0, mau })); } /* nhớ cách chia cho lần sau */ }), wasNew = !ed.id; $('dX').close();
       const p = chi && d.chia[m] !== undefined ? `, phần bạn ${vnd(d.chia[m])}đ` : '';
       S.toast(split ? `Đã tách: quỹ trả ${vnd(ed.avail)}đ, ${nameOf(g, ed.tachBy)} trả ${vnd(A - ed.avail)}đ` : `${wasNew ? 'Đã lưu' : 'Đã sửa'} ${d.desc}, ${vnd(A)}đ${p}${sh ? `. ${nameOf(g, d.by)} đang ứng cho quỹ` : ''}`, S.back(ch));
     } catch (e) { fail(e, errX); }
   };
-  // trả theo số đã làm tròn: ghi khoản "Phần lẻ làm tròn" (người chịu phần lẻ hưởng, người kia trả) để số dư về 0 thật
-  function lech(M, g, from, to, r, date) {
-    const by = r > 0 ? to : from, ai = r > 0 ? from : to, a = Math.abs(r);
-    const d = S.gxBody({ g: g.id, loai: 'chi', desc: 'Phần lẻ làm tròn', cat: VN.OTHER.chi, amount: a, date: date || S.today(), said: '', by, cach: 'tien', nhap: {}, chia: { [ai]: a } });
-    const res = NhomSo.save(M, d, {}); if (by === me(g) && res && res.tx && NhomSo.dropTx) NhomSo.dropTx(M, res.tx); // Tôi không thật sự trả khoản này: không ghi vào sổ
-  }
   const dropX = (withTx, qua) => { const x = ed;
     if (!qua && NhomSo.warnInfo && (NhomSo.warnInfo(S.read(), null, { id: x.id, xoa: 1 }).codes || []).includes('giao')) { ed.pendDrop = withTx; $('xDelQ').hidden = true; $('xWarnT').textContent = NhomSo.WARN.giao + ' Vẫn xóa?'; $('xWarn').hidden = false; $('xWarnOk').focus(); return; }
     try { const ch = S.commit(M => NhomSo.drop(M, x.id, { withTx, ...(qua ? { quaGiao: 1 } : {}) })); $('dX').close(); S.toast(`Đã xóa khoản nhóm${withTx && x.tx ? ' và khoản trong sổ' : ''}`, S.back(ch)); } catch (e) { fail(e, errX); } };
@@ -362,9 +398,10 @@
   function openH(gid, mode) {
     const g = grpGet(gid); if (!g) return; S.hush(); errH(''); const q = fund(g), giu = nameOf(g, g.giu);
     edH = { g: gid, mode, who: '', Q: q.con };
-    $('hH').textContent = mode === 'giao' ? 'Đổi người giữ quỹ' : 'Hoàn quỹ';
+    $('hH').textContent = mode === 'giao' ? 'Đổi người giữ quỹ' : mode === 'kiem' ? 'Kiểm quỹ' : 'Hoàn quỹ'; $('hWhoL').hidden = $('hWho').hidden = mode === 'kiem';
     $('hWhoL').textContent = mode === 'giao' ? 'Người giữ mới' : 'Trả lại cho';
     $('hInfo').textContent = mode === 'giao' ? (q.con > 0 ? `${giu} sẽ giao ${vnd(q.con)}đ tiền quỹ cho người giữ mới.` : q.con === 0 ? 'Quỹ đang hết tiền, chỉ đổi người giữ.' : '') : `Quỹ còn ${vnd(q.con)}đ, ${giu} giữ. Trả lại một phần tiền góp cho một người.`;
+    if (mode === 'kiem') $('hInfo').textContent = `Sổ ghi quỹ còn ${vnd(q.con)}đ, ${giu} giữ. Đếm tiền thật rồi nhập số đếm được: phần chênh chia đều cả nhóm.`;
     $('hAmtW').hidden = mode === 'giao'; $('hAmt').value = ''; $('hDate').value = S.today(); $('hSrc').innerHTML = srcOpts('', 'tien-mat');
     if (mode === 'giao' && q.con < 0) errH(`Quỹ đang âm ${vnd(-q.con)}đ (${giu} đang ứng). Hãy góp thêm cho quỹ về ≥ 0 rồi đổi người giữ.`);
     drawH(); S.show($('dH'), 'hH'); if (mode === 'hoan') $('hAmt').focus();
@@ -372,9 +409,9 @@
   function drawH() {
     const g = grpGet(edH.g), m = me(g);
     $('hWho').innerHTML = chips(g, id => edH.who === id, t => t.id !== g.giu && !t.roi);
-    const mine = (g.giu === m) !== (edH.who === m) && (edH.mode === 'hoan' || edH.Q > 0);
+    const mine = edH.mode !== 'kiem' && (g.giu === m) !== (edH.who === m) && (edH.mode === 'hoan' || edH.Q > 0);
     $('lhSrc').hidden = !mine; $('hSrcL').textContent = g.giu === m ? 'Chuyển từ' : 'Nhận vào';
-    $('hOk').disabled = !edH.who || edH.mode === 'giao' && edH.Q < 0;
+    $('hOk').disabled = edH.mode !== 'kiem' && !edH.who || edH.mode === 'giao' && edH.Q < 0;
   }
   $('hWho').onclick = e => { const b = e.target.closest('[data-tv]'); if (b) { edH.who = b.dataset.tv; drawH(); } };
   $('hAmt').onblur = () => { const n = S.money($('hAmt').value.trim()); if (typeof n === 'number') $('hAmt').value = vnd(n); };
@@ -386,6 +423,11 @@
       if (edH.mode === 'giao') {
         const ch = S.commit(M => giaoTo(M, g.id, to, { date: $('hDate').value, src })); $('dH').close();
         S.toast(`${nameOf(g, to)} giữ quỹ từ nay${edH.Q > 0 ? `, nhận ${vnd(edH.Q)}đ` : ''}`, S.back(ch));
+      } else if (edH.mode === 'kiem') { // kiểm quỹ: đếm thiếu → chi từ quỹ, đếm dư → thu vào quỹ, chia đều thành viên chưa rời (C.6 #28)
+        const v = $('hAmt').value.trim(), D = /^0+$/.test(v) ? 0 : S.money(v); if (typeof D !== 'number') return errH(typeof D === 'string' ? D : 'Nhập số tiền đếm được.');
+        const k = Chia.kiemQuy({ ...g }, itemsOf(g.id), D, { date: $('hDate').value }); if (!k) { $('dH').close(); return S.toast('Khớp với sổ, không ghi gì.'); }
+        const d = S.gxBody({ ...k, g: g.id }); if (!d) return errH('Chưa ghi được chênh lệch.');
+        const ch = S.commit(M => NhomSo.save(M, d, {})); $('dH').close(); S.toast(`Đã ghi chênh lệch kiểm quỹ ${k.loai === 'chi' ? 'thiếu' : 'dư'} ${vnd(k.amount)}đ, chia đều cả nhóm`, S.back(ch));
       } else {
         const A = S.money($('hAmt').value.trim()); if (typeof A !== 'number') return errH(typeof A === 'string' ? A : 'Điền số tiền.');
         if (A > edH.Q) return errH(`Quỹ chỉ còn ${vnd(Math.max(0, edH.Q))}đ.`);
@@ -407,6 +449,7 @@
     const g = grpGet(gid); if (!g) return; S.hush(); const m = me(g);
     $('zBody').innerHTML = `<div class="group"><button type="button" class="cell" data-z="nhom"><i class="tile">${S.ic('list')}</i><span>Gửi tóm tắt cả nhóm<small>Ai đã trả, phần mỗi người, ai trả ai${hub ? ', trả qua người giữ quỹ' : ''}</small></span>${S.ic('right')}</button><button type="button" class="cell" data-z="link"><i class="tile">${S.ic('users')}</i><span>Gửi link chỉ đọc<small>Bạn bè mở bằng trình duyệt, xem từng khoản, không sửa được</small></span>${S.ic('right')}</button></div>`
       + `<h3 class="q1">Gửi riêng từng người</h3><div class="group">${g.tv.filter(t => t.id !== m).map(t => `<button type="button" class="cell" data-zp="${E(t.id)}"><span>${E(t.ten)}${t.roi ? ' <small>(đã rời)</small>' : ''}</span>${S.ic('right')}</button>`).join('')}</div>`
+      + `<label class="fld"><span>Mật khẩu cho link (không bắt buộc)</span><input id="zPass" type="password" autocomplete="new-password" maxlength="64" aria-describedby="zPassN"></label><p class="hint" id="zPassN">Có mật khẩu thì người mở link phải nhập đúng mới xem được. Gửi mật khẩu riêng, đừng gửi chung tin nhắn với link.</p>`
       + '<p class="foot">Tóm tắt và link chỉ có tên nhóm, tên thành viên và các khoản nhóm. Không có tên thẻ, nguồn tiền hay khoản riêng của bạn.</p>';
     S.show($('dZ'), 'hZ');
   }
@@ -416,19 +459,66 @@
     if (!z) return;
     if (z.dataset.z === 'nhom') return give(TomTat.nhom(g, L, o), 'tóm tắt nhóm');
     try {
-      const s = await Chia.pack(g, L), url = new URL('nhom.html', location.href).href + '#' + s;
+      const pw = ($('zPass') && $('zPass').value) || '', s = await Chia.pack(g, L, { v: 2, ...(pw ? { pass: pw } : {}) }), url = new URL('nhom.html', location.href).href + '#' + s;
       if (url.length > LINK_MAX) return S.toast('Nhóm quá nhiều khoản để gửi bằng link, hãy dùng tóm tắt chữ.');
-      give(url, 'link chỉ đọc');
+      give(url, pw ? 'link chỉ đọc (có mật khẩu)' : 'link chỉ đọc');
     } catch (e2) { S.toast('Chưa tạo được link, bạn gửi tóm tắt chữ nhé.'); }
   });
   $('grpSh').onclick = () => openZ(cur);
+
+  // ----- tài khoản nhận tiền (Cài đặt): chỉ lưu trên máy, khóa riêng, không vào bản sao, không vào link (chỉ in vào mã QR khi người dùng chọn) -----
+  const TK = 'sothuchi.tknh', errA = errIn('aErr');
+  const tk = () => { try { const o = JSON.parse(localStorage.getItem(TK) || 'null'); return o && /^\d{6,19}$/.test(o.so) ? o : null; } catch (e) { return null; } };
+  const tkText = () => { const o = tk(); $('tkN').textContent = o ? `${o.nh} · ${o.so.replace(/\d(?=\d{4})/g, '•')} · ${o.ten}` : 'Chưa có. Dùng để bạn bè chuyển khoản cho bạn'; };
+  function openA() { S.hush(); errA(''); const o = tk() || { nh: '', so: '', ten: '' }; $('aNh').value = o.nh; $('aSo').value = o.so; $('aTen').value = o.ten; $('aDel').hidden = !tk();
+    $('aNhL').innerHTML = [...new Set([...(window.CARDS || []).filter(b => !b.old).map(b => b.bank), ...(window.WALLETS || [])])].map(n => `<option value="${E(n)}">`).join(''); S.show($('dA'), 'hA'); }
+  $('tkB').onclick = openA;
+  $('fA').onsubmit = e => {
+    e.preventDefault(); const nh = $('aNh').value.trim(), so = $('aSo').value.replace(/[\s.-]/g, ''), ten = VN.strip($('aTen').value.trim()).toUpperCase().replace(/[^A-Z ]/g, '').replace(/\s+/g, ' ');
+    if (!nh) { errA('Chọn ngân hàng.'); return $('aNh').focus(); } if (!/^\d{6,19}$/.test(so)) { errA('Số tài khoản gồm 6 đến 19 chữ số.'); return $('aSo').focus(); } if (!ten) { errA('Điền tên chủ tài khoản, không dấu.'); return $('aTen').focus(); }
+    const was = localStorage.getItem(TK); try { localStorage.setItem(TK, JSON.stringify({ nh, so, ten })); } catch (e2) { return errA(S.why(e2)); }
+    $('dA').close(); tkText(); S.toast('Đã lưu tài khoản nhận tiền trên máy này', () => { was === null ? localStorage.removeItem(TK) : localStorage.setItem(TK, was); tkText(); });
+  };
+  $('aDel').onclick = () => { const was = localStorage.getItem(TK); localStorage.removeItem(TK); $('dA').close(); tkText(); S.toast('Đã xóa tài khoản nhận tiền', () => { if (was !== null) localStorage.setItem(TK, was); tkText(); }); };
+  tkText();
+
+  // ----- nhận nhóm từ link vào sổ: index.html#nhan=<v2…> (trang nhom.html có nút "Nhận nhóm vào Sổ thu chi"). Gộp bằng merge(): bản sửa sau thắng, đã xóa không sống lại -----
+  const errR = errIn('rErr'); let rv = null; // { s: chuỗi link, d: dữ liệu đã mở, who }
+  function openR(str) { rv = { s: str, d: null, who: '' }; errR(''); $('rInfo').textContent = 'Đang mở link…'; $('rPassW').hidden = true; $('rWhoW').hidden = true; $('rOk').textContent = 'Mở link'; S.show($('dR'), 'hR'); tryR(); }
+  async function tryR() {
+    try { rv.d = await Chia.unpack(rv.s, $('rPassW').hidden ? undefined : $('rPass').value); }
+    catch (e) { if (e && e.code === 'pass') { $('rPassW').hidden = false; $('rInfo').textContent = 'Link này có mật khẩu.'; if (!e.need) errR('Sai mật khẩu, bạn thử lại.'); return $('rPass').focus(); } $('rInfo').textContent = ''; return errR('Link không đầy đủ hoặc đã hỏng. Nhờ người gửi gửi lại link.'); }
+    if (rv.d.v !== 2) { $('rInfo').textContent = ''; return errR('Link kiểu cũ chỉ để xem. Nhờ người gửi tạo link mới để nhận vào sổ.'); }
+    const g = rv.d.grp, had = S.mem().grp.get(g.id); errR(''); $('rPassW').hidden = true;
+    $('rInfo').textContent = `${g.ic ? g.ic + ' ' : ''}${g.ten}: ${g.tv.length} người, ${rv.d.gx.length} khoản.${had ? ' Sổ đã có nhóm này, chỉ thêm và cập nhật khoản mới hơn.' : ''}`;
+    rv.who = had ? ((had.tv || []).find(t => t.toi) || {}).id || '' : ''; drawR(); $('rWhoW').hidden = false; $('rOk').textContent = 'Nhận vào sổ';
+  }
+  const drawR = () => { const g = rv.d.grp; $('rWho').innerHTML = g.tv.map(t => `<button type="button" class="chip${rv.who === t.id ? ' on' : ''}" aria-pressed="${rv.who === t.id}" data-rw="${E(t.id)}">${E(t.ten)}</button>`).join(''); $('rOk').disabled = !rv.who; };
+  $('rWho').onclick = e => { const b = e.target.closest('[data-rw]'); if (b) { rv.who = b.dataset.rw; drawR(); } };
+  $('fR').onsubmit = e => {
+    e.preventDefault(); if (!rv) return; if (!rv.d) return tryR(); if (!rv.who) return errR('Chọn bạn là ai trong nhóm.');
+    const g = rv.d.grp, grp = { ...g, tv: g.tv.map(t => { const o = { ...t }; delete o.toi; if (t.id === rv.who) { o.toi = 1; delete o.roi; } return o; }), upd: g.upd || rv.d.at || 1 };
+    const gx = rv.d.gx.filter(x => x.id).map(x => [x.id, { ...x, cach: x.cach || 'tien', nhap: x.nhap || {}, said: '', upd: x.upd || rv.d.at || 1 }]);
+    // chỉ gộp phần thật sự khác: cùng nội dung thì bỏ qua (không làm mới upd, không tạo bước hoàn tác) → nhận lần hai báo "Không có gì mới"
+    const M0 = S.mem(), sameG = (a, b) => { if (!a) return false; const k = o => { const x = S.gBody(o); if (!x) return ''; delete x.at; delete x.mau; x.tv = x.tv.map(t => { const c = { ...t }; delete c.toi; return c; }); return JSON.stringify(x); }; return k(a) === k(b); };
+    const sameX = (a, b) => { if (!a) return false; const k = o => { const x = S.gxBody(o); if (!x) return ''; for (const f of ['at', 'tx', 'tx2', 'boTx', 'said', 'nhap']) delete x[f]; return JSON.stringify(x); }; return k(a) === k(b); };
+    const gNew = sameG(M0.grp.get(g.id), grp) ? [] : [[g.id, M0.grp.get(g.id) ? { ...grp, tv: grp.tv.map(t => ({ ...t, ...(t.id === rv.who ? { toi: 1 } : {}) })) } : grp]], xNew = gx.filter(([id, x]) => !sameX(M0.gx.get(id), x));
+    if (!gNew.length && !xNew.length) { $('dR').close(); history.replaceState(null, '', location.pathname + location.search); cur = g.id; tab = 'khoan'; S.go('grp', true); return S.toast('Không có gì mới để nhận'); }
+    try {
+      let n; const ch = S.commit(M => { n = S.merge(M, { grp: gNew, gx: xNew }); }); $('dR').close(); history.replaceState(null, '', location.pathname + location.search);
+      cur = g.id; tab = 'khoan'; S.go('grp', true);
+      S.toast(ch.length ? `Đã nhận nhóm ${g.ten}: thêm ${n.add}, cập nhật ${n.up} mục` : 'Không có gì mới để nhận', ch.length ? S.back(ch) : null);
+    } catch (e2) { errR(S.why(e2)); }
+  };
+  const nhan = () => { const m = /^#nhan=(.+)$/.exec(location.hash); if (m && window.Chia && Chia.unpack) openR(decodeURIComponent(m[1])); };
+  addEventListener('hashchange', nhan);
 
   // ----- bấm trên màn hình -----
   $('gAdd').onclick = () => openN(null);
   $('grpBack').onclick = () => S.go('nhom');
   $('grpEd').onclick = () => { const g = grpGet(cur); if (g) openN(g); };
   $('nhom').addEventListener('click', e => {
-    const g = e.target.closest('[data-g]'); if (g) { cur = g.dataset.g; tab = 'khoan'; kf = ''; openP = ''; return S.go('grp', true); }
+    const g = e.target.closest('[data-g]'); if (g) { cur = g.dataset.g; tab = 'khoan'; kf = ''; openP = ''; mot = ''; return S.go('grp', true); }
     if (e.target.closest('[data-gnew]')) return openN(null);
     if (e.target.closest('[data-gold]')) { showOld = !showOld; drawList(); }
   });
@@ -439,19 +529,25 @@
     if (q('[data-qgop]')) return openF(cur);
     if (q('[data-qgiao]')) return openH(cur, 'giao');
     if (q('[data-qhoan]')) return openH(cur, 'hoan');
+    if (q('[data-qkiem]')) return openH(cur, 'kiem');
+    if (q('[data-qthu]')) { const g = grpGet(cur); return openX(cur, { loai: 'thu', tu: 'quy', by: g.giu, desc: '' }); }
     if (b = q('[data-kf]')) { kf = b.dataset.kf; return drawGrp(); }
     if (b = q('[data-pv]')) { openP = openP === b.dataset.pv ? '' : b.dataset.pv; drawGrp(); const t = $('grp').querySelector(`[data-pv="${CSS.escape(b.dataset.pv)}"]`); return t && t.focus({ preventScroll: true }); }
     if (q('[data-endq]')) { const g = grpGet(cur), Q = fund(g).con; if (Q <= 0) return; try { const ch = S.commit(M => NhomSo.save(M, S.gxBody({ g: g.id, loai: 'tra', tu: 'quy', by: g.giu, den: g.giu, amount: Q, date: S.today(), desc: 'Kết thúc quỹ', cat: '' }), {})); S.toast(`Đã kết thúc quỹ: ${vnd(Q)}đ còn lại là của ${nameOf(g, g.giu)}`, S.back(ch)); } catch (e2) { S.toast(e2 && e2.msg || S.why(e2)); } return; }
+    if (b = q('[data-qr]')) { qrOpen = qrOpen === b.dataset.qr ? '' : b.dataset.qr; return drawGrp(); }
+    if (b = q('[data-mot]')) { mot = b.dataset.mot; tab = 'tra'; return drawGrp(); }
+    if (q('[data-motx]')) { mot = ''; return drawGrp(); }
     if (q('[data-gluu]')) return setLuu(cur, true);
     if (q('[data-gunluu]')) return setLuu(cur, false);
     if (q('[data-keep]')) { tab = 'khoan'; drawGrp(); return S.toast('Quỹ vẫn giữ nguyên cho lần sau, không ghi gì.'); }
     if (b = q('[data-x]')) { const it = itemsOf(cur).find(i => i.id === b.dataset.x); return it && openX(cur, it); }
-    if (b = q('[data-paid]')) { const [by, den, a, ex] = b.dataset.paid.split('|'); if (!+a && +ex) { const g = grpGet(cur); try { const ch = S.commit(M => lech(M, g, by, den, -ex)); S.toast(`Đã bỏ phần lẻ ${vnd(+ex)}đ`, S.back(ch)); } catch (e2) { S.toast(e2 && e2.msg || S.why(e2)); } return; } return openX(cur, { loai: 'tra', by, den, amount: +a, desc: '', ex: +ex || 0 }); }
+    if (b = q('[data-paid]')) { const [by, den, a] = b.dataset.paid.split('|'); return openX(cur, { loai: 'tra', by, den, amount: +a, desc: '' }); }
   });
-  $('grp').addEventListener('change', e => { const k = e.target.matches('[data-hub]') ? 'hub' : e.target.matches('[data-tron]') ? 'tron' : ''; if (!k) return; if (k === 'hub') hub = e.target.checked; else tron = e.target.checked; drawGrp(); const t = $('grp').querySelector(`[data-${k}]`); t && t.focus(); });
+  $('grp').addEventListener('change', e => { const k = e.target.matches('[data-hub]') ? 'hub' : ''; if (!k) return; hub = e.target.checked; drawGrp(); const t = $('grp').querySelector(`[data-${k}]`); t && t.focus(); });
   // phím mũi tên trên dải Khoản · Số dư · Trả nhau
-  $('grp').addEventListener('keydown', e => { if (!e.target.closest('[data-gtab]') || !/^Arrow(Left|Right)$/.test(e.key)) return; const T = ['khoan', 'du', 'tra'], i = (T.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : 2)) % 3; tab = T[i]; drawGrp(); $('gt-' + tab).focus(); });
+  $('grp').addEventListener('keydown', e => { if (!e.target.closest('[data-gtab]') || !/^Arrow(Left|Right)$/.test(e.key)) return; const T = ['khoan', 'du', 'tra', 'them'], i = (T.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : 3)) % 4; tab = T[i]; drawGrp(); $('gt-' + tab).focus(); });
 
-  window.NHOM = { draw, openGx(id) { const x = S.mem().gx.get(id); if (!x) return S.toast('Không còn khoản nhóm này.'); cur = x.g; tab = 'khoan'; S.go('grp', true); openX(x.g, { ...x, id }); }, open(id) { cur = id; S.go('grp', true); }, say, cur: () => cur };
+  setTimeout(nhan, 0);
+  window.NHOM = { tk, draw, openGx(id) { const x = S.mem().gx.get(id); if (!x) return S.toast('Không còn khoản nhóm này.'); cur = x.g; tab = 'khoan'; S.go('grp', true); openX(x.g, { ...x, id }); }, open(id) { cur = id; S.go('grp', true); }, say, cur: () => cur };
   if (['nhom', 'grp'].includes(S.view())) draw();
 })();
