@@ -210,17 +210,26 @@ const stale = () => live().filter(s => s.kind !== 'mat' && !s.im).map(s => ({ s,
 const searching = () => view === 'tx' && $('q').value.trim();
 function shown() {
   const q = VN.strip($('q').value.trim()), f = flt;
-  return (q || f.see ? all : txs).filter(t => (!f.see || todo[f.see](t)) && (!f.type || t.type === f.type) && (!f.src || t.src === f.src || t.to === f.src) && (!f.cat || t.cat === f.cat) && (!q || (t.hay = t.hay || VN.strip([t.desc, t.cat, sn(t.src), sn(t.to), t.said, vnd(t.amount)].join(' '))).includes(q))).sort(byNew);
+  return (q || f.see ? all : txs).filter(t => (!f.see || todo[f.see](t)) && (!f.type || (f.type === 'nhom' ? !!t.nhom : t.type === f.type)) && (!f.src || t.src === f.src || t.to === f.src) && (!f.cat || t.cat === f.cat) && (!q || (t.hay = t.hay || VN.strip([t.desc, t.cat, sn(t.src), sn(t.to), t.said, vnd(t.amount)].join(' '))).includes(q))).sort(byNew);
 }
 const amt = x => `<b class="n amt ${E(x.type)}">${x.type === 'thu' ? '+' : ''}${vnd(x.amount)}</b>`;
 // at: thẻ đang xem, khi đó dòng phụ ghi danh mục thay vì tên thẻ
-// Khoản sổ liên kết nhóm: "MSB · phần bạn 300.000", "Nợ nhóm · Nam trả", "Lan trả · vào VCB", "Trả Nam · từ VCB"
+// Khoản sổ liên kết nhóm, có tên nhóm đứng đầu: "Lẩu · MSB · phần bạn 300.000", "Lẩu · Nợ nhóm · Nam trả", "Lẩu · Lan trả · vào VCB",
+// quỹ: "Quỹ · Tiền mặt · phần bạn 40.000", "A góp quỹ · vào Tiền mặt", "Góp quỹ cho A · từ VCB", "Giao quỹ cho A", "Hoàn quỹ cho A"
 function grpSub(x, sub) {
-  const i = window.NhomSo && mem.grp && mem.gx ? NhomSo.info(x, mem.grp, mem.gx) : null, on = (w, s) => sn(s) ? ` · ${w} ${E(sn(s))}` : '';
-  if (x.type === 'chuyen') return i && i.role === 'vao' ? E(i.by || 'Bạn nhóm') + ' trả' + on('vào', x.to) : i && i.role === 'ra' ? 'Trả ' + E(i.den || 'bạn nhóm') + on('từ', x.src) : !x.src && sn(x.to) ? E(x.desc) + on('vào', x.to) : sub;
-  if (x.type !== 'chi') return sub;
-  if (x.no) return 'Nợ nhóm' + (i && i.by ? ' · ' + E(i.by) + ' trả' : '');
-  return Number.isSafeInteger(x.phan) && x.phan !== x.amount ? `${sub} · phần bạn <span class="n">${vnd(x.phan)}</span>` : sub;
+  const i = window.NhomSo && mem.grp && mem.gx ? NhomSo.info(x, mem.grp, mem.gx) : null, on = (w, s) => sn(s) ? ` · ${w} ${E(sn(s))}` : '', by = E(i && i.by || 'Bạn nhóm'), den = E(i && i.den || 'bạn nhóm');
+  let s = sub;
+  if (x.type === 'chuyen') {
+    const vao = i && i.role === 'vao', ra = i && i.role === 'ra';
+    if (i && i.loai === 'gop') s = vao ? by + ' góp quỹ' + on('vào', x.to) : 'Góp quỹ cho ' + den + on('từ', x.src);
+    else if (i && i.giao) s = vao ? 'Nhận quỹ từ ' + by + on('vào', x.to) : 'Giao quỹ cho ' + den + on('từ', x.src);
+    else if (i && i.tu === 'quy') s = vao ? 'Hoàn quỹ từ ' + by + on('vào', x.to) : 'Hoàn quỹ cho ' + den + on('từ', x.src);
+    else s = vao ? by + ' trả' + on('vào', x.to) : ra ? 'Trả ' + den + on('từ', x.src) : !x.src && sn(x.to) ? E(x.desc) + on('vào', x.to) : sub;
+  } else if (x.type === 'chi') {
+    if (x.no) s = 'Nợ nhóm' + (i ? ' · ' + (i.tu === 'quy' ? 'quỹ' : by) + ' trả' : '');
+    else { if (i && i.tu === 'quy') s = 'Quỹ · ' + s; if (Number.isSafeInteger(x.phan) && x.phan !== x.amount) s += ` · phần bạn <span class="n">${vnd(x.phan)}</span>`; }
+  }
+  return i && i.nhom ? E(i.nhom) + ' · ' + s : s;
 }
 function row(x, at) {
   let sub = x.type === 'chuyen' ? `${E(sn(x.src) || 'Chưa rõ')} sang ${E(sn(x.to) || 'chưa rõ')}` : at ? E(x.cat) : sn(x.src) ? E(sn(x.src)) : '<em>Chưa rõ nguồn</em>';
@@ -261,7 +270,7 @@ function drawHome() {
   const cell = (attr, icon, text, sub) => `<button type="button" class="cell" ${attr}><i class="tile">${ic(icon)}</i><span>${text}${sub ? `<small>${sub}</small>` : ''}</span>${ic('right')}</button>`;
   const needs = [nB ? cell('data-bk', 'save', `${nB} khoản chưa có bản sao`, 'Chạm, chọn “Lưu vào Tệp” (Save to Files), rồi iCloud Drive') : '', ...dueL.map(({ s, st }) => cell(`data-gocard="${E(s.id)}"`, 'card', `${E(s.name)}: ${dueText(st.old.days)}`, `Còn ${vnd(st.old.left)}đ ${st.old.bank === null ? 'theo sổ' : 'theo sao kê'}`)), nT ? cell('data-see="trung"', 'alert', `${nT} khoản có thể ghi trùng`) : '', nS ? cell('data-see="src"', 'card', `${nS} khoản chưa rõ nguồn tiền`) : '', nX ? cell('data-see="xem"', 'alert', `${nX} khoản nhập từ thẻ cần xem lại`) : '',
     C.length ? cell('data-see="cho"', 'restore', `${C.length} khoản chờ hoàn tiền`, `${vnd(sum(C, 'chi'))}đ, lâu nhất từ ${E(dm(C.reduce((a, x) => x.date < a ? x.date : a, '9999-12-31')))}`) : '', old.length === 1 ? cell(`data-imp="${E(old[0].s.id)}"`, 'import', `${E(old[0].s.name)}: ${old[0].days} ngày chưa nhập`, 'Khoản mới nhất ' + E(dm(old[0].den))) : old.length ? cell('data-old', 'import', `${old.length} thẻ hơn 7 ngày chưa nhập`, old.slice(0, 3).map(o => E(o.s.name)).join(', ') + (old.length > 3 ? '…' : '')) : ''].join('');
-  let h = needs ? `<div class="group need" aria-label="Cần bạn xem"><h2>Cần bạn xem</h2>${needs}</div>` : '';
+  let h = nhomRow() + (needs ? `<div class="group need" aria-label="Cần bạn xem"><h2>Cần bạn xem</h2>${needs}</div>` : '');
   const soon = [...BAO.repeats(all, today(), lapRead()).filter(o => o.days >= -3 && o.days <= 7).map(o => `<div class="cell"><i class="tile">${ic('restore')}</i><span>${E(o.x.desc)}<small>${o.days > 0 ? `khoảng ${dm(o.next)}, còn ${o.days} ngày` : o.days === 0 ? 'khoảng hôm nay' : `thường trừ ngày ${dm(o.next)}`}${sn(o.x.src) ? ', ' + E(sn(o.x.src)) : ''}</small></span><b class="n">${o.same ? '' : '~'}${vnd(o.x.amount)}</b></div>`),
     ...BAO.yearly(live().filter(s => s.kind === 'the'), all, today()).filter(y => y.days <= 45).map(y => `<button type="button" class="cell" data-gocard="${E(y.card.id)}"><i class="tile">${ic('card')}</i><span>Phí thường niên ${E(y.card.name)}<small>${y.days ? `từ ${dm(y.ym + '-01')}, còn ${y.days} ngày` : 'trong tháng này'}. Gọi ngân hàng xin miễn trước khi bị thu</small></span>${y.n ? `<b class="n">${y.seen ? '~' : ''}${vnd(y.n)}</b>` : ic('right')}</button>`)].join('');
   if (soon && ym === now.slice(0, 7)) h += `<h2${h ? '' : ' class="first"'}>Sắp tới</h2><div class="group">${soon}</div>`;
@@ -275,9 +284,17 @@ function drawHome() {
   if (r5.length) h += `<div class="h2"><h2>Gần đây</h2><button type="button" class="more2" data-all>Xem tất cả</button></div><div class="group">${r5.map(x => row(x).replace('</small></span>', `, ${E(dayName(x.date).split(',')[x.date >= ago(1) ? 0 : 1].trim().replace(/^H/, 'h'))}</small></span>`)).join('')}</div>`;
   $('home').innerHTML = h;
 }
+// Một hàng dưới khối Đã chi: số dư của Tôi ở các nhóm (chạm mở tab Nhóm). Sổ không có nhóm thì không có gì
+function nhomRow() {
+  const t = window.NhomSo && NhomSo.tongToi ? NhomSo.tongToi(mem) : null; if (!t || !(t.cho || t.no || t.giu)) return '';
+  const a = [t.cho ? `Đang cho ứng <b class="n">${vnd(t.cho)}đ</b>` : '', t.no ? `Đang nợ <b class="n">${vnd(t.no)}đ</b>` : ''].filter(Boolean).join(' · ') || 'Đã hết nợ nhóm';
+  const k = t.nhom.filter(n => n.giu), sub = t.giu ? `Đang giữ quỹ ${vnd(t.giu)}đ${k.length === 1 ? ' của nhóm ' + E(k[0].ten) : ` của ${k.length} nhóm`} (tiền giữ hộ, trả lại khi kết thúc)` : '';
+  return `<div class="group which"><button type="button" class="cell" data-gonhom><i class="tile">${ic('wallet')}</i><span>${a}${sub ? `<small>${sub}</small>` : ''}</span>${ic('right')}</button></div>`;
+}
+$('home').addEventListener('click', e => { if (e.target.closest('[data-gonhom]')) { if (flt.see) flt = { ...FREE }; go('nhom', true); } });
 let moreCats = false;
 function drawTx() {
-  const T = [['', 'Tất cả'], ['chi', 'Chi'], ['thu', 'Thu'], ['chuyen', 'Chuyển']], cats = [...new Set(all.map(x => x.cat))].sort((a, b) => a.localeCompare(b, 'vi')), S = [...live(), ...srcs.filter(s => s.hidden)];
+  const T = [['', 'Tất cả'], ['chi', 'Chi'], ['thu', 'Thu'], ['chuyen', 'Chuyển'], ...(all.some(x => x.nhom) || flt.type === 'nhom' ? [['nhom', 'Chia nhóm']] : [])], cats = [...new Set(all.map(x => x.cat))].sort((a, b) => a.localeCompare(b, 'vi')), S = [...live(), ...srcs.filter(s => s.hidden)];
   const pick = (id, name, any, o, v) => `<label class="chip sel${v ? ' on' : ''}"><span>${E(v ? (o.find(p => p[0] === v) || [])[1] || v : name)}</span>${ic('down')}<select id="${id}" aria-label="Lọc theo ${name.toLowerCase()}">${opts([['', any], ...o], v)}</select></label>`;
   const keepX = $('chips').scrollLeft;
   $('chips').innerHTML = flt.see ? `<button type="button" class="chip on" data-free>${{ src: 'Chưa rõ nguồn', xem: 'Cần xem lại', trung: 'Có thể ghi trùng', cho: 'Chờ hoàn tiền' }[flt.see]}${ic('close')}</button>${flt.see === 'xem' && all.filter(todo.xem).length > 1 ? '<button type="button" class="chip" id="okAll">Tất cả đều đúng</button>' : ''}` : `${T.map(([v, l]) => `<button type="button" class="chip${flt.type === v ? ' on' : ''}" aria-pressed="${flt.type === v}" data-type="${v}">${l}</button>`).join('')}${pick('fSrc', 'Nguồn', 'Mọi nguồn', S.map(s => [s.id, s.name]), flt.src)}${pick('fCat', 'Danh mục', 'Mọi danh mục', cats.map(c => [c, c]), flt.cat)}`;
@@ -407,6 +424,66 @@ const need = x => !x.amount || !!x.fx || !!x.ask;
 let pend = null, asking = false, way = 'noi', voice = null, vState = 'idle', vWhy = '', settled = '', deaf = false; // deaf: câu đã ghi xong, bỏ chữ micro trả về trễ
 const gopOf = t => { const m = /\b(?:tra )?gop\b[^\d,]{0,16}(\d{1,2})\s*(?:thang|ky)\b/.exec(VN.strip(t || '').replace(/\d+([.,]\d+)?\s*(%|phan tram)/g, ' ')); return m && +m[1] > 1 && +m[1] <= 60 ? +m[1] : 0; };
 const itemsOf = v => pend && pend.text === v ? pend.items : VN.parse(v, srcs, undefined, rules).items.map(x => { const g = x.type === 'chi' && gopOf(x.said); return g ? { ...x, gop: g, desc: x.desc.replace(/[\s,]*(trả góp|tra gop|góp)\b.*$/i, '').trim() || x.desc } : x; });
+// Câu nói khi đang mở một nhóm (VN.nhom hiểu, NhomSo ghi): khoản chi/trả lại/góp quỹ/giao quỹ/thêm người. Không phải câu nhóm thì ghi như cũ.
+const grpNow = () => { const id = view === 'grp' && window.NHOM && NHOM.cur ? NHOM.cur() : '', g = id && mem.grp && mem.grp.get(id); return g && !g.luu ? { ...g, id } : null; };
+const tenOf = (g, id) => (g.tv.find(t => t.id === id) || {}).ten || '?';
+// Ngoài màn nhóm: câu có dấu hiệu chia nhóm (chữ "chia", "quỹ", "cả nhóm"… hoặc tên thành viên viết đúng dấu) thì hỏi "Ghi vào nhóm nào?".
+// gPick: { text, id } nhóm người dùng chọn cho đúng câu này; id '' = ghi vào sổ riêng như cũ.
+let gPick = null;
+const SIG = /(^|[^\p{L}])(chia|share|hùn|cả nhóm|mọi người|ứng cho|ứng trước cho|quỹ)(?=$|[^\p{L}])/u, reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const gRecent = id => { let t = 0; for (const [, x] of mem.gx) if (x && x.g === id) t = Math.max(t, +x.upd || +x.at || 0); return t || +(mem.grp.get(id) || {}).upd || 0; };
+const gPicked = v => gPick && gPick.text === v ? gPick.id : null;
+function gCands(v) {
+  if (!v || pend || grpNow() || gPicked(v) !== null || !window.NhomSo || !window.Chia || !VN.nhom || !mem.grp || !mem.grp.size) return [];
+  const low = v.normalize('NFC').toLowerCase(), sig = SIG.test(low), out = [];
+  for (const [id, g0] of mem.grp) {
+    if (!g0 || g0.luu) continue; const g = { ...g0, id }, named = g.tv.filter(t => !t.toi && t.ten && new RegExp('(^|[^\\p{L}\\p{N}])' + reEsc(t.ten.normalize('NFC').toLowerCase()) + '(?=$|[^\\p{L}\\p{N}])', 'u').test(low)).length;
+    if (!sig && !named) continue; const r = VN.nhom(v, g, srcs, undefined, rules); if (!r || r.loai === 'them') continue;
+    out.push({ id, ten: g.ten, ic: g.ic || '', named, t: gRecent(id) });
+  }
+  return out.sort((a, b) => b.named - a.named || b.t - a.t);
+}
+const gAskHtml = C => `<div class="ans"><p>Ghi vào nhóm nào?</p><div class="group">${C.map(c => `<button type="button" class="tx" data-gpick="${E(c.id)}"><span class="t"><b>${c.ic ? E(c.ic) + ' ' : ''}${E(c.ten)}</b></span></button>`).join('')}<button type="button" class="tx" data-gpick=""><span class="t"><b>Ghi vào sổ riêng</b></span></button></div></div>`;
+function gSay(v) {
+  const pk = v && !pend ? gPicked(v) : null, g0 = pk && mem.grp.get(pk), g = pk === '' || !v || pend || !window.NhomSo || !window.Chia || !VN.nhom ? null : pk ? g0 && !g0.luu ? { ...g0, id: pk } : null : grpNow(); if (!g) return null;
+  const r = VN.nhom(v, g, srcs, undefined, rules); if (!r) return null;
+  const me = (g.tv.find(t => t.toi) || {}).id, o = { g, r, me, err: '', warn: '' }, money = r.loai === 'chi' || r.loai === 'tra';
+  if (r.loai === 'chi') { const sp = Chia.split(r.amount, r.ids, r.cach, r.nhap, r.by); o.chia = sp.chia; o.err = r.ask && r.why === 'nguoi' ? `Câu nói chia ${r.n} người nhưng nhóm chọn được ${r.ids.length} người. Hãy nói rõ tên, hoặc ghi ở nút Thêm khoản.` : sp.lech ? 'Phần chia chưa khớp số tiền. Hãy ghi ở nút Thêm khoản.' : ''; }
+  if ((money || r.loai === 'gop') && r.ask && !o.err) o.err = 'Chưa rõ số tiền. Hãy nói lại, ví dụ “ăn lẩu 1 triệu 2 chia đều”.';
+  if (money) {
+    o.d = gxBody({ g: g.id, loai: r.loai, desc: r.loai === 'tra' ? (r.tu === 'quy' ? 'Hoàn quỹ cho ' + tenOf(g, r.den) : `${tenOf(g, r.by)} trả ${tenOf(g, r.den)}`) : r.desc, cat: r.loai === 'chi' ? r.cat : '', amount: r.amount, date: r.date, said: v, by: r.by, den: r.den, cach: r.cach || 'tien', nhap: r.nhap || {}, chia: o.chia, tu: r.tu });
+    if (!o.d && !o.err) o.err = 'Khoản này chưa đúng. Hãy ghi ở nút Thêm khoản.';
+    if (o.d && !o.err && NhomSo.warnInfo) try { o.warn = NhomSo.warnInfo(read(), o.d, {}).text || ''; } catch (e) { o.warn = ''; }
+  }
+  return o;
+}
+function gHtml(o) {
+  const { g, r, me } = o, N = id => E(tenOf(g, id)), tot = r.loai === 'gop' ? r.gop.reduce((n, x) => n + x.amount, 0) : r.amount || 0;
+  const row = (cat, b, small, n) => `<div class="group"><div class="tx">${catIc(cat)}<span class="t"><b>${b}</b><small>${small}</small></span>${n ? `<b class="n amt">${vnd(n)}</b>` : ''}</div></div>`;
+  const h = r.loai === 'chi' ? row(r.cat, E(r.desc), [`Nhóm ${E(g.ten)}`, r.tu === 'quy' ? 'từ quỹ' : N(r.by) + ' trả', `chia ${r.ids.length}`, o.chia && o.chia[me] !== undefined ? `phần bạn ${vnd(o.chia[me])}` : 'bạn không có phần'].join(' · '), r.amount)
+    : r.loai === 'tra' ? row(VN.OTHER.chuyen, r.tu === 'quy' ? 'Hoàn quỹ cho ' + N(r.den) : `${N(r.by)} trả ${N(r.den)}`, `Nhóm ${E(g.ten)}${r.src && sn(r.src) ? ' · ' + E(sn(r.src)) : ''}`, r.amount)
+    : r.loai === 'gop' ? row(VN.OTHER.chuyen, `Góp quỹ ${r.gop.length} người`, r.gop.map(x => `${N(x.by)} ${vnd(x.amount)}`).join(', '), tot)
+    : r.loai === 'giao' ? row(VN.OTHER.chuyen, 'Giao quỹ cho ' + N(r.den), `Nhóm ${E(g.ten)}`, 0)
+    : row(VN.OTHER.chi, 'Thêm vào nhóm', E(r.names.join(', ')), 0);
+  return h + (o.err ? `<p class="foot">${E(o.err)}</p>` : o.warn ? `<p class="foot">${E(o.warn)}</p>` : '');
+}
+function gSave(o) {
+  const { g, r, me } = o; let ch, msg;
+  if (o.err) throw { code: 'nhom', msg: o.err };
+  if (r.loai === 'them') {
+    const have = new Set(g.tv.map(t => VN.strip(t.ten).trim())), add = r.names.filter((n, i, L) => !have.has(VN.strip(n).trim()) && L.findIndex(k => VN.strip(k) === VN.strip(n)) === i).map(n => ({ id: Math.random().toString(36).slice(2, 8), ten: n }));
+    if (!add.length) throw { code: 'nhom', msg: 'Những người này đã có trong nhóm.' };
+    const { id, ...old } = g, d = gBody({ ...old, tv: [...g.tv, ...add] }); if (!d) throw { code: 'nhom', msg: 'Nhóm có tối đa 30 người, tên dài tối đa 40 chữ.' };
+    ch = commit(m => put(m, 'grp', g.id, d)); msg = `Đã thêm ${add.map(t => t.ten).join(', ')} vào nhóm`;
+  } else if (r.loai === 'giao') { ch = commit(m => NhomSo.giao(m, g.id, r.den, { date: today() })); msg = 'Đã giao quỹ cho ' + tenOf(g, r.den); }
+  else if (r.loai === 'gop') { const src = r.src || (g.giu === me ? 'tien-mat' : ''); ch = commit(m => NhomSo.gop(m, g.id, r.gop, { date: r.date, said: r.said, ...(src ? { src } : {}) })); msg = `Đã ghi góp quỹ ${r.gop.length} người, ${vnd(r.gop.reduce((n, x) => n + x.amount, 0))}đ`; }
+  else {
+    const mine = r.loai === 'tra' ? r.by === me || r.den === me : r.by === me;
+    ch = commit(m => NhomSo.save(m, o.d, { id: '', ...(mine ? { src: r.src || (r.tu === 'quy' ? 'tien-mat' : '') } : {}) }));
+    msg = `Đã lưu vào nhóm ${o.d.desc}, ${vnd(o.d.amount)}đ${r.loai === 'chi' && o.chia[me] !== undefined ? `, phần bạn ${vnd(o.chia[me])}đ` : ''}`;
+  }
+  toast(msg + (o.warn ? '. ' + o.warn : ''), back(ch)); last = ch; if (window.NHOM && NHOM.draw) NHOM.draw();
+}
 let asRec = ''; // câu người dùng bảo là khoản cần ghi, không phải câu hỏi
 const question = v => v && !pend && v !== asRec ? BAO.ask(v, all, srcs, today(), rules) : null;
 // ----- trả lời câu hỏi (bao.js tính) -----
@@ -426,10 +503,13 @@ function answerHtml(r) {
   if (r.kind === 'top') return r.rows.length ? (r.cats ? head(`${r.p.label}${who}, chi nhiều nhất`, E(r.cats[0][0]), r.cats.map(c => `${E(c[0])} ${vnd(c[1])}đ`).join('<br>')) : head(small + ', lớn nhất', vnd(r.rows[0].amount) + '<small>đ</small>', E(r.rows[0].desc))) + '<h3 class="q1">Khoản lớn nhất</h3>' + list(r.rows) : head(small, 'Chưa có khoản nào');
   const d = r.was === undefined ? null : r.total - r.was; return head(small, spell(r.total) + '<small>đ</small>', [r.note ? E(r.note) : '', r.n ? r.n + ' khoản' : 'Chưa có khoản nào', d === null ? '' : d === 0 ? 'bằng cùng kỳ tháng trước' : `${d > 0 ? 'nhiều hơn' : 'ít hơn'} ${vnd(Math.abs(d))}đ so với cùng kỳ tháng trước`, r.inv ? `chưa gồm ${vnd(r.inv)}đ tích sản` : ''].filter(Boolean).join(', ').replace('., ', '. ')) + list(r.rows);
 }
+$('pre').addEventListener('click', e => { const b = e.target.closest('[data-gpick]'); if (b) { gPick = { text: $('txt').value.trim(), id: b.dataset.gpick }; preview(); } });
 $('pre').addEventListener('click', e => { const a = e.target.closest('[data-ans]'), k = e.target.closest('[data-ansq]'), x = a && all.find(x => x.id === a.dataset.ans); if (e.target.closest('[data-asrec]')) { asRec = $('txt').value.trim(); return preview(); } if (x) openTx(x); if (k) { $('dG').close(); openQ(k.dataset.ansq); } });
 function preview() {
   const v = $('txt').value.trim(); if (pend && pend.text !== v) pend = null;
   const Q = question(v); if (Q) { $('pre').innerHTML = answerHtml(Q) + '<button type="button" class="btn quiet" data-asrec>Không phải câu hỏi, ghi khoản này</button>'; $('go').hidden = true; return drawMic(); }
+  const G = gSay(v); if (G) { $('pre').innerHTML = gHtml(G); $('go').hidden = !!G.err || way === 'chup'; $('go').textContent = 'Lưu vào nhóm'; return drawMic(); }
+  const GC = gCands(v); if (GC.length) { $('pre').innerHTML = gAskHtml(GC); $('go').hidden = true; return drawMic(); }
   const a = v ? itemsOf(v) : [];
   $('pre').innerHTML = a.length ? `<div class="group">${a.map(x => `<div class="tx">${catIc(x.cat)}<span class="t"><b>${E(x.desc)}</b><small>${[x.type === 'chuyen' ? E(sn(x.src) || 'chưa rõ') + ' sang ' + E(sn(x.to) || 'chưa rõ') : sn(x.src) ? E(sn(x.src)) : '<em>Chưa rõ nguồn</em>', x.gop ? `trả góp ${x.gop} kỳ` : '', x.date !== today() ? E(dayName(x.date)) : ''].filter(Boolean).join(', ')}</small></span>${x.fx || !x.amount ? '<em>Sẽ hỏi số tiền</em>' : need(x) ? `<span class="q">${amt(x)}<em>Sẽ hỏi lại</em></span>` : amt(x)}</div>`).join('')}</div>` : '';
   $('go').hidden = !v || way === 'chup'; $('go').textContent = a.length > 1 ? `Lưu ${a.length} khoản` : 'Lưu'; drawMic();
@@ -442,6 +522,9 @@ async function submit() {
   try {
     if (voice && voice.active) { await voice.stop(); text = $('txt').value.trim() || text; }
     if (question(text)) return preview(); // câu hỏi: trả lời, không ghi gì
+    const G = gSay(text); // đang mở một nhóm và là câu nhóm: ghi vào nhóm
+    if (!G && gCands(text).length) return preview(); // chưa chọn nhóm: hỏi trước, chưa ghi gì
+    if (G) { try { gSave(G); gPick = null; } catch (e) { if (e && e.code === 'nhom') { $('pre').innerHTML = gHtml({ ...G, err: e.msg }); $('go').hidden = true; return; } throw e; } deaf = true; pend = null; $('txt').value = ''; settled = ''; $('dG').close(); return; }
     deaf = true;
     let items = itemsOf(text);
     if (!items.length) items = [{ type: 'chi', amount: 0, desc: text.slice(0, 200), cat: VN.findCat(text, 'chi', rules), date: today(), said: text, cand: [] }];
@@ -1193,7 +1276,7 @@ $('csvAll').onclick = () => csv(all, 'thu-chi-tat-ca-' + today() + '.csv');
 function bkText() { let t = 0; try { t = +localStorage.getItem(PRE + 'bk'); } catch (e) { } $('bkNote').textContent = (t ? 'Gần nhất: ' + new Date(t).toLocaleDateString('vi-VN') : 'Chưa có bản sao nào') + '. Chọn “Lưu vào Tệp” (Save to Files), rồi iCloud Drive'; }
 $('bk').onclick = async () => {
   try { mem = read(); } catch (e) { }
-  if (!await give('so-thu-chi-' + today() + '.json', 'application/json', JSON.stringify({ v: 3, tx: [...mem.tx], src: [...mem.src], rule: [...mem.rule], del: [...mem.del], grp: [...mem.grp], gx: [...mem.gx], pair: pairRead(), lap: lapRead() }))) return;
+  if (!await give('so-thu-chi-' + today() + '.json', 'application/json', JSON.stringify({ v: 4, tx: [...mem.tx], src: [...mem.src], rule: [...mem.rule], del: [...mem.del], grp: [...mem.grp], gx: [...mem.gx], pair: pairRead(), lap: lapRead() }))) return;
   try { localStorage.setItem(PRE + 'bk', Date.now()); toast('Đã lưu bản sao'); } catch (e) { toast('Đã lưu bản sao, nhưng máy hết chỗ nên không ghi được ngày sao lưu.'); } draw(); bkText();
 };
 // Kiểm một mục trong bản sao: đúng kiểu thì trả về bản sạch, không thì null
@@ -1223,22 +1306,22 @@ function gBody(x) {
   const seen = new Set(), L = [];
   for (const p of tv) { if (!p || !okId(p.id) || seen.has(p.id) || typeof p.ten !== 'string' || !p.ten.trim()) return null; seen.add(p.id); L.push({ id: p.id, ten: chars(p.ten.trim(), 40), ...(p.toi ? { toi: 1 } : {}), ...(p.roi && !p.toi ? { roi: 1 } : {}) }); }
   const me = L.filter(p => p.toi); if (me.length !== 1) return null;
-  return { ten: ten.trim(), ...(ic ? { ic } : {}), tv: L, giu: seen.has(x.giu) ? x.giu : me[0].id, ...(x.luu ? { luu: 1 } : {}), ...(okId(x.ma) ? { ma: x.ma } : {}), at: x.at || Date.now() };
+  return { ten: ten.trim(), ...(ic ? { ic } : {}), tv: L, giu: seen.has(x.giu) ? x.giu : me[0].id, ...(x.luu ? { luu: 1 } : {}), ...(x.quy ? { quy: 1 } : {}), ...(okId(x.ma) ? { ma: x.ma } : {}), at: x.at || Date.now() }; // quy: nhóm có quỹ chung, giu = người giữ quỹ hiện tại
 }
-// gx: { g, loai 'chi' | 'tra', desc, cat, amount, date, ym, said (ghi chú), by: người trả / người chuyển, den: người nhận (tra),
+// gx: { g, loai 'chi' | 'tra' | 'gop' (góp quỹ), tu?: 'quy' (chi/tra từ quỹ), giao?: 1 (tra bàn giao quỹ), desc, cat, amount, date, ym, said (ghi chú), by: người trả / người chuyển, den: người nhận (tra),
 //       cach 'deu' | 'phan' | 'tien', nhap: { mã: số người dùng gõ }, chia: { mã: đồng } tổng đúng bằng amount, tx: mã khoản sổ cá nhân liên kết }
 // Khoản tra luôn có chia = { [den]: amount }: số dư mọi khoản cùng một công thức du[by] += amount, du[i] −= chia[i].
 function gxBody(x) {
   if (!x || typeof x !== 'object' || typeof x.g !== 'string' || !x.g || x.g.length > 100) return null;
-  const amount = x.amount, loai = x.loai === 'tra' ? 'tra' : x.loai === 'chi' ? 'chi' : '';
+  const amount = x.amount, loai = ['chi', 'tra', 'gop'].includes(x.loai) ? x.loai : '';
   if (!loai || !Number.isSafeInteger(amount) || amount <= 0 || amount > 1e15 || !realDate(x.date) || !okId(x.by)) return null;
   const s = { desc: text(x.desc, 200), cat: text(x.cat, 60), said: text(x.said, 1000), tx: text(x.tx, 100) }; if (Object.values(s).includes(null)) return null;
   const nums = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return null; const e = Object.entries(o); if (e.length > 30 || e.some(([k, v]) => !okId(k) || !ok(v))) return null; return Object.fromEntries(e); }, dong = v => Number.isSafeInteger(v) && v >= 0, so = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e15;
   let chia, nhap = {}, cach = 'tien';
-  if (loai === 'tra') { if (!okId(x.den) || x.den === x.by) return null; chia = { [x.den]: amount }; }
+  if (loai !== 'chi') { if (!okId(x.den) || loai === 'tra' && x.den === x.by && x.tu !== 'quy') return null; chia = { [x.den]: amount }; } // gop: người góp → người giữ lúc đó, được by === den (người giữ tự góp)
   else { chia = nums(x.chia, dong); nhap = x.nhap === undefined ? {} : nums(x.nhap, so); cach = ['deu', 'phan', 'tien'].includes(x.cach) ? x.cach : ''; if (!chia || !nhap || !cach || !Object.keys(chia).length || Object.values(chia).reduce((a, b) => a + b, 0) !== amount) return null; }
-  s.cat = s.cat || (loai === 'tra' ? VN.OTHER.chuyen : VN.OTHER.chi); s.desc = s.desc || s.cat;
-  return { g: x.g, loai, desc: s.desc, cat: s.cat, amount, date: x.date, ym: x.date.slice(0, 7), said: s.said, by: x.by, ...(loai === 'tra' ? { den: x.den } : {}), cach, nhap, chia, ...(s.tx ? { tx: s.tx } : x.boTx ? { boTx: 1 } : {}), at: x.at || Date.now() }; // boTx: đã xóa khoản sổ liên kết, không tạo lại
+  s.cat = s.cat || (loai === 'chi' ? VN.OTHER.chi : VN.OTHER.chuyen); s.desc = s.desc || s.cat;
+  return { g: x.g, loai, desc: s.desc, cat: s.cat, amount, date: x.date, ym: x.date.slice(0, 7), said: s.said, by: x.by, ...(loai !== 'chi' ? { den: x.den } : {}), ...(x.tu === 'quy' && loai !== 'gop' ? { tu: 'quy' } : {}), ...(x.giao && loai === 'tra' ? { giao: 1 } : {}), cach, nhap, chia, ...(s.tx ? { tx: s.tx } : x.boTx ? { boTx: 1 } : {}), at: x.at || Date.now() }; // boTx: đã xóa khoản sổ liên kết, không tạo lại
 }
 // Gộp bản sao: bản sửa sau thắng, khoản đã xóa không sống lại, nguồn trùng tên và loại thì nhập làm một
 function merge(m, d) {
@@ -1275,7 +1358,7 @@ $('rsF').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   let d = null; try { d = JSON.parse(await f.text()); } catch (e) { }
   if (!d || typeof d !== 'object' || !['tx', 'src', 'rule', 'grp', 'gx'].some(k => Array.isArray(d[k]))) return toast('Tệp này không phải bản sao của sổ thu chi.');
-  if (d.v != null && !(Number(d.v) <= 3)) return toast('Bản sao này từ phiên bản sổ mới hơn. Hãy tải lại trang để có bản mới rồi nạp lại, để không mất phần nào.'); // bản cũ nạp bản mới sẽ cắt mất trường lạ
+  if (d.v != null && !(Number(d.v) <= 4)) return toast('Bản sao này từ phiên bản sổ mới hơn. Hãy tải lại trang để có bản mới rồi nạp lại, để không mất phần nào.'); // bản cũ nạp bản mới sẽ cắt mất trường lạ
   try {
     const blank = !all.length, bk0 = localStorage.getItem(PRE + 'bk'), lap0 = lapRead(); let n; const ch = commit(m => { n = merge(m, d); }), lot = pairAdd((Array.isArray(d.pair) ? d.pair : []).filter(okPair).map(e => [e[0], e[1], e[2], e[3].slice(0, 200), n.to(e[4])]));
     if (Array.isArray(d.lap)) lapWrite([...new Set([...lapRead(), ...d.lap.filter(x => typeof x === 'string').map(x => x.slice(0, 200))])]); // mã nguồn có thể khác máy, khi đó chỉ là nhắc lại

@@ -78,7 +78,7 @@
   function download(b) {
     const P = k => { try { const a = JSON.parse(b.data[PRE + k] || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
     // Cùng dạng với "Lưu bản sao" nên mở lại được bằng "Nạp bản sao"
-    const name = 'so-thu-chi-ban-chup-' + (isTruoc(b.ngay) ? day(new Date(b.at)) + '-truoc-' + hm(b.at).replace(':', 'h') : b.ngay) + '.json', s = JSON.stringify({ v: 3, tx: P('tx'), src: P('src'), rule: P('rule'), del: P('del'), grp: P('grp'), gx: P('gx'), pair: P('pair'), lap: P('lap') });
+    const name = 'so-thu-chi-ban-chup-' + (isTruoc(b.ngay) ? day(new Date(b.at)) + '-truoc-' + hm(b.at).replace(':', 'h') : b.ngay) + '.json', s = JSON.stringify({ v: 4, tx: P('tx'), src: P('src'), rule: P('rule'), del: P('del'), grp: P('grp'), gx: P('gx'), pair: P('pair'), lap: P('lap') });
     const f = new File([s], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer:coarse)').matches) return navigator.share({ files: [f] }).catch(() => { });
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -138,7 +138,9 @@
     if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
     const had = !!navigator.serviceWorker.controller;
     // Thẻ này tải lại khi chính nó xin; bản mới bật lên từ thẻ khác thì chỉ báo, trang đang chạy vẫn trọn bản cũ
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) location.reload(); else if (had) banMoi(); });
+    // Không đang gõ, không mở hộp thoại thì tự tải lại ngay (không mất gì); đang dở tay thì để dải "Có bản mới" như cũ
+    const idle = () => !document.querySelector('dialog[open]') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading || had && idle()) { reloading = true; location.reload(); } else if (had) banMoi(); });
     const fresh = w => { if (w && navigator.serviceWorker.controller) banMoi(w); };
     const watch = reg => { fresh(reg.waiting); reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => w.state === 'installed' && fresh(w)); }); };
     navigator.serviceWorker.register('sw.js').then(reg => { watch(reg); document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => { }); }); }).catch(() => { });

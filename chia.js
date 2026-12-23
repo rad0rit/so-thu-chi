@@ -22,6 +22,11 @@
   function split(amount, ids, cach, nhap, payer) {
     const A = int(amount), L = [...new Set((ids || []).map(String))], chia = {}; nhap = nhap || {}; payer = payer == null ? '' : String(payer);
     for (const i of L) chia[i] = 0;
+    // đầu vào sai không bị nuốt im lặng: số tiền/phần âm → err 'am', không phải số → err 'so'; có err thì không cho lưu (lech luôn ≠ 0)
+    const fail = err => ({ chia, lech: A || -1, err });
+    if (typeof amount !== 'number' && (blank(amount) || !isFinite(+amount)) || !isFinite(+amount)) return fail('so');
+    if (+amount < 0) return fail('am');
+    if (cach === 'phan' || cach === 'tien') for (const i of L) { const v = nhap[i]; if (blank(v)) continue; if (typeof v === 'boolean' || !isFinite(+v)) return fail('so'); if (+v < 0) return fail('am'); }
     if (!L.length) return { chia, lech: A };
     if (cach === 'phan') {
       // trọng số ≥ 0, cho phép lẻ tới 3 chữ số (1,5 phần); tính bằng BigInt để A·w không tràn
@@ -54,11 +59,34 @@
     for (const raw of gx || []) {
       const x = obj(raw); if (!x || x.del || (grp && grp.id && x.g && x.g !== grp.id)) continue;
       const A = int(x.amount);
-      if (x.loai === 'tra') { add(x.by, A); add(x.den, -A); continue; }
+      if (x.loai === 'tra' || x.loai === 'gop') { add(x.by, A); add(x.den, -A); continue; } // gop: góp quỹ cho người giữ (by === den thì triệt tiêu)
       const sg = x.loai === 'thu' ? -1 : 1; // thu (đợt 3): người nhận tiền giữ hộ phần của người khác
       add(x.by, sg * A); for (const [id, v] of Object.entries(x.chia || {})) add(id, -sg * int(v));
     }
     return du;
+  }
+
+  // quy(grp, gx) → { co, con: Q, giu, gop: G, tui: T, huong: H, vi: V, ung } — BA Phụ lục B.3
+  // Q = Σgop − Σchi(tu quy) − Σtra(tu quy); bàn giao (tra giao) không đổi Q. V = G + T − H + R.
+  // R: tra thường người chuyển +, người nhận −; hoàn quỹ (tra tu quy) chỉ người nhận −; bàn giao không tính.
+  // Nhóm không quỹ: con = 0, vi = balances. Bất biến: ΣV = Q; du[giu] = V[giu] − Q, người khác du = V (khi mọi khoản quỹ ghi đúng người giữ lúc đó).
+  function quy(grp, gx) {
+    const z = () => { const o = {}; for (const t of (grp && grp.tv) || []) o[t.id] = 0; return o; };
+    const G = z(), T = z(), H = z(), R = z(), V = z(), add = (o, id, v) => { if (id === undefined || id === null || id === '') return; o[id] = (o[id] || 0) + v; };
+    const co = !!(grp && grp.quy), giu = (grp && grp.giu) || meOf(grp);
+    if (!co) { const du = balances(grp, gx); return { co, con: 0, giu, gop: G, tui: T, huong: H, vi: du, ung: 0 }; }
+    let Q = 0;
+    for (const raw of gx || []) {
+      const x = obj(raw); if (!x || x.del || (grp && grp.id && x.g && x.g !== grp.id)) continue;
+      const A = int(x.amount), fund = x.tu === 'quy';
+      if (x.loai === 'gop') { add(G, x.by, A); Q += A; continue; }
+      if (x.loai === 'tra') { if (x.giao) continue; if (fund) { Q -= A; add(R, x.den, -A); } else { add(R, x.by, A); add(R, x.den, -A); } continue; }
+      if (x.loai === 'thu') continue;
+      if (fund) Q -= A; else add(T, x.by, A);
+      for (const [id, v] of Object.entries(x.chia || {})) add(H, id, int(v));
+    }
+    for (const id of new Set([...Object.keys(G), ...Object.keys(T), ...Object.keys(H), ...Object.keys(R)])) V[id] = (G[id] || 0) + (T[id] || 0) - (H[id] || 0) + (R[id] || 0);
+    return { co, con: Q, giu, gop: G, tui: T, huong: H, vi: V, ung: Math.max(0, -Q) };
   }
 
   // Tham lam: nợ nhiều nhất trả cho được nhận nhiều nhất; hòa theo thứ tự
@@ -114,7 +142,44 @@
   // Tổng phần của một người (mặc định Tôi) trên các khoản chi nhóm
   const cuaToi = (grp, gx, id) => { const me = id || meOf(grp); return me ? chiOf(grp, gx).reduce((s, x) => s + int((x.chia || {})[me]), 0) : 0; };
 
-  const Chia = { split, balances, settle, mine, tong, cuaToi, meOf };
+
+  // ----- gói link chỉ đọc "v1.": JSON gọn → deflate-raw → base64url. Không có nguồn tiền, thẻ, câu nói, khoản sổ cá nhân -----
+  // pack(grp, gx) → Promise<chuỗi "v1.…"> · unpack(chuỗi) → Promise<{ grp, gx, at }>; mã thành viên trong gói là "t0", "t1"… theo thứ tự tv.
+  const LOAI = { chi: 0, tra: 1, gop: 2 }, LOAI_ = ['chi', 'tra', 'gop'];
+  const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const u64b = s => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  const pipe = async (u8, S) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new S('deflate-raw'))).arrayBuffer());
+  const bad = msg => Object.assign(new Error(msg || 'Link không đầy đủ'), { code: 'link' });
+  async function pack(grp, gx, opts) {
+    if (opts && opts.pass) throw bad('Link có mật khẩu chưa làm (đợt 3).');
+    const tv = (grp && grp.tv) || [], ix = new Map(tv.map((t, i) => [t.id, i])), I = id => ix.has(id) ? ix.get(id) : -1;
+    const x = [];
+    for (const raw of gx || []) {
+      const g = obj(raw); if (!g || g.del || (grp && grp.id && g.g && g.g !== grp.id)) continue;
+      const l = LOAI[g.loai || 'chi']; if (l === undefined) continue;
+      const ch = l ? [] : Object.entries(g.chia || {}).map(([id, v]) => [I(id), int(v)]).filter(p => p[0] >= 0 && p[1]);
+      x.push([String(g.date || ''), String(g.desc || '').slice(0, 200), int(g.amount), I(g.by), l, ch, l ? I(g.den) : -1, (g.tu === 'quy' ? 1 : 0) | (g.giao ? 2 : 0), String(g.cat || '').slice(0, 60)]);
+    }
+    const d = { v: 1, t: String((grp && grp.ten) || '').slice(0, 60), ic: (grp && grp.ic) || '', tv: tv.map(t => [String(t.ten || '').slice(0, 40), (t.toi ? 1 : 0) | (t.roi ? 2 : 0)]), giu: I(grp && grp.giu), q: grp && grp.quy ? 1 : 0, at: Date.now(), x };
+    return 'v1.' + b64u(await pipe(new TextEncoder().encode(JSON.stringify(d)), CompressionStream));
+  }
+  async function unpack(str) {
+    const s = String(str || '').trim().replace(/^.*#/, '');
+    if (!/^v1\.[A-Za-z0-9_-]+$/.test(s)) throw bad();
+    let d; try { d = JSON.parse(new TextDecoder().decode(await pipe(u64b(s.slice(3)), DecompressionStream))); } catch (e) { throw bad(); }
+    if (!d || d.v !== 1 || !Array.isArray(d.tv) || !Array.isArray(d.x) || !d.tv.length || d.tv.length > 50) throw bad();
+    const id = i => Number.isInteger(i) && i >= 0 && i < d.tv.length ? 't' + i : '';
+    const grp = { id: 'g', ten: String(d.t || ''), ...(d.ic ? { ic: String(d.ic).slice(0, 8) } : {}), tv: d.tv.map((t, i) => ({ id: 't' + i, ten: String(t[0] || ''), ...(t[1] & 1 ? { toi: 1 } : {}), ...(t[1] & 2 ? { roi: 1 } : {}) })), giu: id(d.giu), ...(d.q ? { quy: 1 } : {}) };
+    const gx = d.x.map(r => {
+      if (!Array.isArray(r)) throw bad(); const loai = LOAI_[r[4]], A = int(r[2]); if (!loai || !(A >= 0)) throw bad();
+      const o = { g: 'g', loai, date: String(r[0]), desc: String(r[1]), cat: String(r[8] || ''), amount: A, by: id(r[3]) };
+      if (loai === 'chi') { o.chia = {}; for (const [i, v] of Array.isArray(r[5]) ? r[5] : []) if (id(i)) o.chia[id(i)] = int(v); } else { o.den = id(r[6]); o.chia = { [o.den]: A }; }
+      if (r[7] & 1) o.tu = 'quy'; if (r[7] & 2) o.giao = 1; return o;
+    });
+    return { grp, gx, at: +d.at || 0 };
+  }
+
+  const Chia = { split, balances, quy, settle, mine, tong, cuaToi, meOf, pack, unpack };
   if (typeof module !== 'undefined' && module.exports) module.exports = Chia;
   if (root) root.Chia = Chia;
 })(typeof window !== 'undefined' ? window : null);
