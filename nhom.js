@@ -80,16 +80,15 @@
   function quyCard(g, q, L) {
     const giu = nameOf(g, g.giu), sum = f => L.filter(f).reduce((a, x) => a + x.amount, 0), gop = sum(x => x.loai === 'gop'), thu = sum(x => x.loai === 'thu' && x.tu === 'quy' && !x.kiem), chi = sum(x => x.loai === 'chi' && x.tu === 'quy' && !x.kiem), hoan = sum(x => x.loai === 'tra' && x.tu === 'quy' && !x.giao), kiem = sum(x => x.kiem && x.loai === 'thu') - sum(x => x.kiem && x.loai === 'chi'); // góp + thu vào − chi − hoàn ± kiểm = Quỹ còn
     return `<div class="group qcard${q.con < 0 ? ' am' : ''}" aria-label="Quỹ chung"><div class="qtop"><span>${q.con < 0 ? 'Quỹ âm' : 'Quỹ còn'}</span><b class="n" aria-label="${q.con < 0 ? 'Quỹ âm ' : 'Quỹ còn '}${say(q.con)}">${vnd(Math.abs(q.con))}<small>đ</small></b>${q.con < 0 ? `<em>${E(giu)} đang ứng ${vnd(-q.con)}đ</em>` : ''}<p>${E(giu)} giữ · đã góp ${vnd(gop)}${thu ? ` · thu vào ${vnd(thu)}` : ''} · đã chi từ quỹ ${vnd(chi)}${hoan ? ` · đã hoàn ${vnd(hoan)}` : ''}${kiem ? ` · kiểm quỹ ${kiem > 0 ? 'dư' : 'thiếu'} ${vnd(Math.abs(kiem))}` : ''}</p></div>`
-      + (g.luu ? '' : `<div class="qb2"><button type="button" class="pill" data-qgop>Góp quỹ</button><button type="button" class="pill" data-qgiao>Đổi người giữ</button><button type="button" class="pill" data-qhoan${q.con > 0 ? '' : ' disabled'}>Hoàn quỹ</button><button type="button" class="pill" data-qthu>Thu vào quỹ</button><button type="button" class="pill" data-qkiem>Kiểm quỹ</button></div>`) + '</div>';
+      + (g.luu ? '' : `<div class="qb1"><button type="button" class="btn qbg" data-qgop>Góp quỹ</button><button type="button" class="btn qbk" data-xnew>Ghi khoản</button></div><div class="qb2"><button type="button" class="pill" data-qgiao>Đổi người giữ</button><button type="button" class="pill" data-qhoan${q.con > 0 ? '' : ' disabled'}>Hoàn quỹ</button><button type="button" class="pill" data-qthu>Thu vào quỹ</button><button type="button" class="pill" data-qkiem>Kiểm quỹ</button></div>`) + '</div>';
   }
   function drawGrp() {
     const g = grpGet(cur); if (!g) { cur = ''; return S.go('nhom'); }
     const L = itemsOf(g.id), du = bal(g, L), m = me(g), q = fund(g, L), tong = window.Chia ? Chia.tong(g, L) : 0, mine = window.Chia ? Chia.cuaToi(g, L) : 0;
     const vm = mineV(g, L, q);
-    $('grpHero').innerHTML = `<h1 class="gh1">${g.ic ? `<span aria-hidden="true">${E(g.ic)}</span> ` : ''}${E(g.ten)}</h1><p class="cmp">${g.tv.filter(t => !t.roi).length} người${q.co ? ` · quỹ chung, ${E(nameOf(g, g.giu))} giữ` : ''}</p><div class="duo trio"><div><span>Tổng chi nhóm</span>${money(tong)}</div><div><span>Phần của bạn</span>${money(mine)}</div><div><span>${vm < 0 ? 'Bạn còn nợ' : 'Bạn được nhận'}</span>${money(Math.abs(vm))}</div></div>${q.co && g.giu === m && q.con > 0 ? `<p class="cmp">Đang giữ quỹ <b class="n">${vnd(q.con)}đ</b>, tiền giữ hộ nhóm</p>` : ''}`;
+    $('grpHero').innerHTML = `<h1 class="gh1">${g.ic ? `<span aria-hidden="true">${E(g.ic)}</span> ` : ''}${E(g.ten)}</h1><p class="cmp">${g.tv.filter(t => !t.roi).length} người${q.co ? ` · quỹ chung, ${E(nameOf(g, g.giu))} giữ` : ''}</p><div class="duo trio"><div><span>Tổng chi nhóm</span>${money(tong)}</div><div><span>Phần của bạn</span>${money(mine)}</div><div><span>${vm < 0 ? 'Bạn còn nợ' : 'Bạn được nhận'}</span>${money(Math.abs(vm))}</div></div>${q.co && g.giu === m && q.con > 0 ? `<p class="cmp">Đang giữ quỹ <b class="n">${vnd(q.con)}đ</b>, tiền giữ hộ nhóm</p>` : ''}${q.co ? quyCard(g, q, L) : ''}`; // thẻ Quỹ nằm trong đầu màn (thiết kế Nhom-quy)
     const T = [['khoan', 'Khoản'], ['du', 'Số dư'], ['tra', q.co ? 'Kết thúc' : 'Trả nhau'], ['them', 'Thêm']], zero = L.length && Object.values(du).every(v => !v), done = zero && !q.con;
-    let h = g.luu ? `<div class="gluu"><p>Nhóm đã lưu trữ, chỉ xem.</p><button type="button" class="pill" data-gunluu>Khôi phục</button></div>` : `<button type="button" class="btn wide gadd" data-xnew>${S.ic('plus')}Thêm khoản</button>`;
-    if (q.co) h += quyCard(g, q, L);
+    let h = g.luu ? `<div class="gluu"><p>Nhóm đã lưu trữ, chỉ xem.</p><button type="button" class="pill" data-gunluu>Khôi phục</button></div>` : q.co ? '' : `<button type="button" class="btn wide gadd" data-xnew>${S.ic('plus')}Thêm khoản</button>`;
     if (zero && q.co && q.con > 0 && !g.luu) h += `<div class="gluu ok"><p>Mọi người đã xong. Quỹ còn ${vnd(q.con)}đ là phần của ${E(nameOf(g, g.giu))}.</p><button type="button" class="pill" data-endq>Kết thúc quỹ</button></div>`;
     if (done && !g.luu) h += `<div class="gluu ok"><p>Mọi người đã xong${q.co ? ', quỹ về 0' : ''}. Lưu trữ nhóm?</p><button type="button" class="pill" data-gluu>Lưu trữ</button></div>`;
     h += `<div class="seg gseg" role="tablist" aria-label="Xem">${T.map(([k, l]) => `<button type="button" role="tab" id="gt-${k}" aria-selected="${tab === k}" aria-controls="gPane" class="${tab === k ? 'on' : ''}" data-gtab="${k}">${l}</button>`).join('')}</div><div id="gPane" role="tabpanel" aria-labelledby="gt-${tab}">`;
@@ -104,6 +103,7 @@
       // chia tới đồng, đồng lẻ người trả chịu (chủ app chốt đợt 3: không làm tròn 1.000đ). mot: tất toán riêng một người, ưu tiên người giữ quỹ (nhóm có quỹ) hoặc Tôi
       const P = !window.Chia ? [] : mot && Chia.settleMot ? Chia.settleMot(du, mot, { uu: q.co ? g.giu : m, order: g.tv.map(t => t.id) }) : Chia.settle(du, g.tv.map(t => t.id), hub ? { hub: g.giu } : {});
       if (mot) h += `<div class="gluu ok"><p>Tất toán cho ${E(nameOf(g, mot))}: trả xong thì ${E(nameOf(g, mot))} không còn số dư, rời nhóm được.</p><button type="button" class="pill" data-motx>Xem cả nhóm</button></div>`;
+      if (!mot && P.length) h += `<div class="group gket"><p class="gket1">${P.length === 1 ? 'Chỉ cần 1 lần chuyển là xong' : `Chỉ cần ${P.length} lần chuyển là xong`}</p></div>`;
       if (q.co && !mot) h += `<p class="foot gexp">${q.con > 0 ? `${E(nameOf(g, g.giu))} đang giữ ${vnd(q.con)}đ tiền quỹ nên trả từ đó trước. ` : q.con < 0 ? `${E(nameOf(g, g.giu))} đang ứng ${vnd(-q.con)}đ cho quỹ. ` : ''}Chia theo “Còn lại” của từng người, không chia đều số quỹ.</p>`;
       h += P.length ? `<div class="group">${P.map(p => `<div class="cell gpay"><span><b>${E(nameOf(g, p.from))} <span aria-hidden="true">→</span><span class="vh"> trả cho </span> ${E(nameOf(g, p.to))}</b><small>${p.from === m ? 'Bạn chuyển' : p.to === m ? 'Bạn nhận' : 'Giữa hai bạn ấy'}</small></span>${money(p.amount)}${p.to === m && tk() && window.QR ? `<button type="button" class="pill" data-qr="${E(p.from)}|${p.amount}" aria-expanded="${qrOpen === p.from + '|' + p.amount}">Mã QR</button>` : ''}${qrOpen === p.from + '|' + p.amount && p.to === m ? qrBox(g, p) : ''}${g.luu ? '' : `<button type="button" class="pill" data-paid="${E(p.from)}|${E(p.to)}|${p.amount}" aria-label="Đánh dấu ${E(nameOf(g, p.from))} đã trả ${E(nameOf(g, p.to))} ${say(p.amount)}">Đã trả</button>`}</div>`).join('')}</div>`
         + `<label class="cell row ghub"><span>Mọi người trả cho người giữ quỹ (${E(nameOf(g, g.giu))})</span><input type="checkbox" class="sw" role="switch" data-hub${hub ? ' checked' : ''}></label>`
@@ -116,6 +116,11 @@
       ['Sổ quỹ theo thời gian', q.co && has('SoQuy') && (el => SoQuy.render(el, g, L))], ['Thống kê theo danh mục và theo người', has('NhomBao') && (el => NhomBao.render(el, g, L))],
       ['Ảnh hóa đơn', has('AnhNhom') && (el => AnhNhom.render(el, g, L))], ['Nhật ký thay đổi', has('NhatKy') && (el => NhatKy.render(el, g, L))]].filter(r => r[1]);
     if (tab === 'them') h += R.length ? R.map(([t], i) => `<h3 class="q1">${t}</h3><div class="grnd" data-r="${i}"></div>`).join('') : '<p class="empty">Chưa có mục nào.</p>';
+    if (tab === 'tra' && !mot && L.length) {
+      const H = q.co ? q.huong[m] || 0 : window.Chia ? Chia.cuaToi(g, L) : 0, gop = q.co ? q.gop[m] || 0 : 0;
+      h += `<h3 class="q1">Trong sổ của bạn</h3><div class="group gso"><div class="cell"><span>Đã chi (phần bạn hưởng)</span>${money(H)}</div>${gop ? `<div class="cell"><span>Tiền góp quỹ ${vnd(gop)}</span><small>không tính là chi</small></div>` : ''}<div class="cell"><span>Tiền trả lại nhau</span><small>ghi là chuyển tiền</small></div></div>`
+        + `<h3 class="q1">Gửi cho nhóm</h3><div class="gsend"><button type="button" class="btn soft" data-zq="nhom">Chép tóm tắt</button><button type="button" class="btn soft" data-zq="link">Link chỉ xem</button></div>`;
+    }
     $('grp').innerHTML = h + '</div>';
     R.forEach(([, f], i) => { const el = $('grp').querySelector(`[data-r="${i}"]`); try { f(el); } catch (e) { el.innerHTML = '<p class="foot">Chưa hiện được mục này.</p>'; } });
   }
@@ -453,17 +458,17 @@
       + '<p class="foot">Tóm tắt và link chỉ có tên nhóm, tên thành viên và các khoản nhóm. Không có tên thẻ, nguồn tiền hay khoản riêng của bạn.</p>';
     S.show($('dZ'), 'hZ');
   }
-  $('zBody').addEventListener('click', async e => {
-    const g = grpGet(cur); if (!g || !window.TomTat) return; const L = itemsOf(g.id), o = { gid: g.id, ...(hub ? { hub: g.giu } : {}) }, z = e.target.closest('[data-z]'), p = e.target.closest('[data-zp]');
-    if (p) return give(TomTat.nguoi(g, L, p.dataset.zp, o), 'tóm tắt cho ' + nameOf(g, p.dataset.zp));
-    if (!z) return;
-    if (z.dataset.z === 'nhom') return give(TomTat.nhom(g, L, o), 'tóm tắt nhóm');
+  $('zBody').addEventListener('click', e => { const z = e.target.closest('[data-z]'), p = e.target.closest('[data-zp]'); if (p) share('nguoi', p.dataset.zp); else if (z) share(z.dataset.z); });
+  async function share(kind, id) {
+    const g = grpGet(cur); if (!g || !window.TomTat) return; const L = itemsOf(g.id), o = { gid: g.id, ...(hub ? { hub: g.giu } : {}) };
+    if (kind === 'nguoi') return give(TomTat.nguoi(g, L, id, o), 'tóm tắt cho ' + nameOf(g, id));
+    if (kind === 'nhom') return give(TomTat.nhom(g, L, o), 'tóm tắt nhóm');
     try {
       const pw = ($('zPass') && $('zPass').value) || '', s = await Chia.pack(g, L, { v: 2, ...(pw ? { pass: pw } : {}) }), url = new URL('nhom.html', location.href).href + '#' + s;
       if (url.length > LINK_MAX) return S.toast('Nhóm quá nhiều khoản để gửi bằng link, hãy dùng tóm tắt chữ.');
       give(url, pw ? 'link chỉ đọc (có mật khẩu)' : 'link chỉ đọc');
     } catch (e2) { S.toast('Chưa tạo được link, bạn gửi tóm tắt chữ nhé.'); }
-  });
+  }
   $('grpSh').onclick = () => openZ(cur);
 
   // ----- tài khoản nhận tiền (Cài đặt): chỉ lưu trên máy, khóa riêng, không vào bản sao, không vào link (chỉ in vào mã QR khi người dùng chọn) -----
@@ -534,6 +539,7 @@
     if (b = q('[data-kf]')) { kf = b.dataset.kf; return drawGrp(); }
     if (b = q('[data-pv]')) { openP = openP === b.dataset.pv ? '' : b.dataset.pv; drawGrp(); const t = $('grp').querySelector(`[data-pv="${CSS.escape(b.dataset.pv)}"]`); return t && t.focus({ preventScroll: true }); }
     if (q('[data-endq]')) { const g = grpGet(cur), Q = fund(g).con; if (Q <= 0) return; try { const ch = S.commit(M => NhomSo.save(M, S.gxBody({ g: g.id, loai: 'tra', tu: 'quy', by: g.giu, den: g.giu, amount: Q, date: S.today(), desc: 'Kết thúc quỹ', cat: '' }), {})); S.toast(`Đã kết thúc quỹ: ${vnd(Q)}đ còn lại là của ${nameOf(g, g.giu)}`, S.back(ch)); } catch (e2) { S.toast(e2 && e2.msg || S.why(e2)); } return; }
+    if (b = q('[data-zq]')) return share(b.dataset.zq);
     if (b = q('[data-qr]')) { qrOpen = qrOpen === b.dataset.qr ? '' : b.dataset.qr; return drawGrp(); }
     if (b = q('[data-mot]')) { mot = b.dataset.mot; tab = 'tra'; return drawGrp(); }
     if (q('[data-motx]')) { mot = ''; return drawGrp(); }
@@ -542,6 +548,16 @@
     if (q('[data-keep]')) { tab = 'khoan'; drawGrp(); return S.toast('Quỹ vẫn giữ nguyên cho lần sau, không ghi gì.'); }
     if (b = q('[data-x]')) { const it = itemsOf(cur).find(i => i.id === b.dataset.x); return it && openX(cur, it); }
     if (b = q('[data-paid]')) { const [by, den, a] = b.dataset.paid.split('|'); return openX(cur, { loai: 'tra', by, den, amount: +a, desc: '' }); }
+  });
+  // nút trong thẻ Quỹ ở đầu màn nhóm
+  $('grpHero').addEventListener('click', e => {
+    const q = s => e.target.closest(s), g = grpGet(cur); if (!g) return;
+    if (q('[data-xnew]')) return openX(cur, null);
+    if (q('[data-qgop]')) return openF(cur);
+    if (q('[data-qgiao]')) return openH(cur, 'giao');
+    if (q('[data-qhoan]')) return openH(cur, 'hoan');
+    if (q('[data-qkiem]')) return openH(cur, 'kiem');
+    if (q('[data-qthu]')) return openX(cur, { loai: 'thu', tu: 'quy', by: g.giu, desc: '' });
   });
   $('grp').addEventListener('change', e => { const k = e.target.matches('[data-hub]') ? 'hub' : ''; if (!k) return; hub = e.target.checked; drawGrp(); const t = $('grp').querySelector(`[data-${k}]`); t && t.focus(); });
   // phím mũi tên trên dải Khoản · Số dư · Trả nhau

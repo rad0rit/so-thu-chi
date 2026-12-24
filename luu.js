@@ -27,7 +27,7 @@
   const del = k => tx('readwrite', s => { s.delete(k); });
 
   // Mọi khóa sothuchi.* dạng chuỗi nguyên, đúng như đang nằm trong localStorage
-  function grab() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(PRE) && k !== PRE + 'tknh') o[k] = localStorage.getItem(k); } return o; } // tknh (tài khoản nhận tiền) chỉ nằm trên máy, không vào bản chụp
+  function grab() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(PRE) && k !== PRE + 'tknh' && k !== PRE + 'giaodien') o[k] = localStorage.getItem(k); } return o; } // tknh (tài khoản nhận tiền) chỉ nằm trên máy, không vào bản chụp
   const count = d => { try { const a = JSON.parse(d[PRE + 'tx'] || '[]'); return Array.isArray(a) ? a.length : 0; } catch (e) { return 0; } };
   const snap = (ngay, d) => ({ ngay, at: Date.now(), n: count(d), data: d });
   // Dấu vân tay các khóa dữ liệu chính: biết sổ có đổi gì sau lần khôi phục không (kể cả ở thẻ khác)
@@ -155,7 +155,7 @@
     for (const el of document.querySelectorAll(FIT)) {
       if (!el.getClientRects().length) continue;
       const kids = [...el.children];
-      if (el.dataset.fit !== el.textContent) { el.style.fontSize = el.style.overflowWrap = ''; kids.forEach(k => k.style.fontSize = ''); el.dataset.fit = el.textContent; delete el.dataset.fs; }
+      if (el.dataset.fit !== el.textContent) { el.style.fontSize = el.style.overflowWrap = el.style.whiteSpace = ''; kids.forEach(k => k.style.fontSize = ''); el.dataset.fit = el.textContent; delete el.dataset.fs; }
       const block = getComputedStyle(el).display !== 'inline', p = el.parentElement, ps = getComputedStyle(p);
       const avail = block ? el.clientWidth : p.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
       const need = () => block ? el.scrollWidth : el.getBoundingClientRect().width;
@@ -163,7 +163,7 @@
       if (!el.dataset.fs) { el.dataset.fs = parseFloat(getComputedStyle(el).fontSize); kids.forEach(k => k.dataset.fs = parseFloat(getComputedStyle(k).fontSize)); }
       const f0 = +el.dataset.fs, cur = parseFloat(getComputedStyle(el).fontSize), f = Math.max(f0 * .55, Math.floor(cur * avail / need() * 10) / 10 - .3), k0 = f / f0;
       el.style.fontSize = f + 'px'; kids.forEach(k => { if (+k.dataset.fs) k.style.fontSize = Math.max(11, k.dataset.fs * k0) + 'px'; });
-      if (need() > avail + .5) el.style.overflowWrap = 'anywhere';
+      if (need() > avail + .5) { el.style.overflowWrap = 'anywhere'; el.style.whiteSpace = 'normal'; }
     }
   }
   const refit = () => { if (!fq) fq = requestAnimationFrame(fit); };

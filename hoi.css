@@ -1,0 +1,42 @@
+/* Hộp thoại "Ghi hoặc hỏi sổ", câu trả lời hỏi sổ, báo cáo 6 tháng (Dev 2). Kiểu thẻ bo góc của bản thiết kế (ux/project/Main.dc.html).
+   Chỉ dùng biến trong plan/v9/ui/TOKENS.md, phông hệ thống, cỡ chữ nhân var(--co). Nạp SAU style.css. */
+#dG,#dB{--r:18px;--sh:0 1px 2px color-mix(in srgb,var(--chu) 8%,transparent)}
+/* thẻ dùng chung */
+#dG #txt,#pre .group,#pre .ans,#bao .bk{background:var(--the2);border-radius:var(--r);box-shadow:var(--sh)}
+#pre .group,#bao .bk .group{border-radius:var(--r)}
+/* ô gõ */
+#dG #txt{font-size:calc(19px*var(--co));padding:14px 16px;color:var(--chu)}
+#dG #txt:focus-visible{outline:2px solid var(--nhan-chu);outline-offset:0}
+#dG #goHint{font-size:calc(13px*var(--co))}
+/* xem trước khoản sẽ ghi */
+#pre{margin:14px 0}#pre .group .tx{min-height:60px}
+#pre .group .tx .t small{font-size:calc(13px*var(--co));color:var(--chu-phu)}
+#pre .group+.foot,#pre>.foot{padding:8px 4px 0;font-size:calc(13px*var(--co));color:var(--chu-phu)}
+#pre>.btn.quiet{margin-top:4px;color:var(--nhan-chu)}
+/* câu trả lời hỏi sổ: nhãn nhỏ, số lớn, dòng phụ */
+#pre .ans{padding:16px 16px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:4px}
+#pre .ans>p{font-size:calc(14px*var(--co));color:var(--chu-phu)}
+#pre .ans>p:first-child{font-weight:500}
+#pre .ans>b{font-size:calc(40px*var(--co));font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:2px 0;color:var(--chu)}
+#pre .ans>b small{font-size:calc(20px*var(--co));font-weight:500;color:var(--chu-phu);margin-left:2px}
+#pre .ans>p:last-child:not(:first-child){font-size:calc(13px*var(--co))}
+#pre .ans .group{box-shadow:none;background:transparent;margin:6px -16px 0}
+#pre .ans .btn{margin-top:10px}
+#pre h3.q1{font-size:calc(15px*var(--co));font-weight:600;margin:18px 4px 8px;color:var(--chu)}
+#pre .ans [data-gpick]{min-height:52px}
+/* báo cáo 6 tháng: mỗi phần một thẻ */
+#bao .bk{padding:14px 16px;margin-bottom:14px}
+#bao .bk>h3.q1,#bao .bk>.q1:first-child{font-size:calc(15px*var(--co));font-weight:600;margin:0 0 10px;color:var(--chu)}
+#bao .bk>h3.q1+.foot{padding-top:0}
+#bao .bk .q1:not(:first-child){font-size:calc(14px*var(--co));font-weight:600;color:var(--chu-phu);margin:16px 0 6px}
+#bao .bk .foot{padding:8px 0 0;font-size:calc(13px*var(--co));color:var(--chu-phu)}
+#bao .bk .group{background:transparent;margin:0 -16px}
+#bao .bk .found{font-size:calc(28px*var(--co));font-weight:700;letter-spacing:-.01em;color:var(--chu)}
+#bao .bars{background:transparent;border-radius:0;padding:4px 0 0;margin:0;height:180px;gap:10px}
+#bao .bars i{background:color-mix(in srgb,var(--nhan) 40%,var(--the2));border-radius:8px 8px 4px 4px;max-width:34px}
+#bao .bars .on i{background:var(--nhan)}
+#bao .bars b{font-size:calc(12px*var(--co));color:var(--chu-phu);font-weight:600}
+#bao .bars .on b,#bao .bars .on em{color:var(--chu)}
+#bao .bars em{font-size:calc(12px*var(--co));color:var(--chu-phu);font-weight:500}
+#bao .bars .on em{font-weight:700}
+#bao .pill{min-height:44px;padding:0 14px;border-radius:22px;background:var(--nhan-nhat);color:var(--nhan-chu);font-weight:600;font-size:calc(14px*var(--co))}
