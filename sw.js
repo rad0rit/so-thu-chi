@@ -1,8 +1,8 @@
 // Mở sổ khi mất mạng. Chỉ lưu tệp của app và thư viện đọc ảnh/PDF/Excel, KHÔNG BAO GIỜ lưu dữ liệu sổ (dữ liệu nằm ở localStorage/IndexedDB).
 // Mỗi bản phát hành: tăng V ở đây CÙNG LÚC với ?v= trong index.html và thu.html. Bản mới tải nền vào bộ nhớ đệm riêng,
 // chỉ dùng khi mọi trang cũ đã đóng hoặc người dùng chạm "Tải lại", nên trang không bao giờ chạy lẫn tệp cũ và mới.
-const V = 18, APP = 'sothuchi-app-v' + V, LIB = 'sothuchi-lib-2';
-const JS = ['giaodien', 'parse', 'chia', 'nhom-bao', 'qr', 'anh-nhom', 'receipt', 'cards', 'the', 'bao', 'uu-dai', 'voice', 'ocr', 'statement', 'luu', 'nhom-so', 'tom-tat', 'app', 'nhom', 'nhom-xem', 'thu'];
+const V = 19, APP = 'sothuchi-app-v' + V, LIB = 'sothuchi-lib-2';
+const JS = ['giaodien', 'parse', 'chia', 'nhom-bao', 'qr', 'anh-nhom', 'receipt', 'cards', 'the', 'bao', 'uu-dai', 'voice', 'ocr', 'statement', 'luu', 'nhom-so', 'tom-tat', 'app', 'nhom', 'dong-bo-cau-hinh', 'dong-bo', 'dong-bo-ui', 'nhom-xem', 'thu'];
 const FILES = ['./', 'index.html', 'thu.html', 'nhom.html', 'style.css?v=' + V, 'hoi.css?v=' + V, ...JS.map(f => f + '.js?v=' + V), 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   ...Array.from({ length: 31 }, (_, i) => 'lich/' + String(i + 1).padStart(2, '0') + '.ics'),
   'mau/anh.png', 'mau/khoa.pdf', 'mau/bang.xlsx', 'mau/vach.png', 'mau/IMG_0001.png', 'mau/IMG_0002.png', 'mau/IMG_0003.png'];
@@ -46,6 +46,7 @@ self.addEventListener('fetch', e => {
     return e.respondWith(caches.open(APP).then(c => c.match(r)).then(h => h || fetch(r)));
   }
   if (CDN.test(r.url)) e.respondWith(lib(r.url));
+  // Máy chủ đồng bộ (Cloudflare Worker) và mọi miền khác: không chặn, không lưu bộ nhớ đệm. Yêu cầu đồng bộ PUT/POST còn bị bỏ qua từ dòng đầu.
 });
 
 // Chỉ lưu phản hồi lành: 200, không opaque, đúng địa chỉ đã ghim, đúng loại tệp. Trang HTML của wifi bắt đăng nhập không bao giờ vào bộ nhớ.

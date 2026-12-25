@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; child-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; child-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.workers.dev; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sổ thu chi</title>
 <meta name="robots" content="noindex">
@@ -14,9 +14,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="giaodien.js?v=18"></script>
-<link rel="stylesheet" href="style.css?v=18">
-<link rel="stylesheet" href="hoi.css?v=18">
+<script src="giaodien.js?v=19"></script>
+<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="hoi.css?v=19">
 </head><body>
 
 <div id="warn" role="alert" hidden><p id="warnT"></p><div id="warnB"><button type="button" id="warnD">Tải dữ liệu gốc</button><button type="button" id="warnR">Nạp bản sao</button><button type="button" id="warnX">Đã hiểu, ẩn đi</button></div></div>
@@ -24,7 +24,7 @@
 <main id="app">
 <section class="view" id="v-home" aria-label="Tổng quan">
   <header class="top hero"><div class="in">
-    <div class="bar"><h1 class="monT" aria-live="polite"></h1><div class="step"><button type="button" data-step="-1" aria-label="Tháng trước" data-ic="left"></button><button type="button" data-step="1" aria-label="Tháng sau" data-ic="right"></button></div></div>
+    <div class="bar"><h1 class="monT" aria-live="polite"></h1><span class="dbdot" id="dbDot" role="img" hidden></span><div class="step"><button type="button" data-step="-1" aria-label="Tháng trước" data-ic="left"></button><button type="button" data-step="1" aria-label="Tháng sau" data-ic="right"></button></div></div>
     <div id="hero"></div>
   </div></header>
   <div class="in body" id="home"></div>
@@ -55,6 +55,9 @@
     <h2>Giao diện</h2>
     <div class="group gdD" id="gdD"></div>
     <p class="foot">Chỉ lưu trên máy này, không vào bản sao.</p>
+    <h2>Đồng bộ nhiều máy</h2>
+    <div class="group dbD" id="dbD"></div>
+    <p class="foot" id="dbF"></p>
     <h2>Sao lưu</h2>
     <div class="group">
       <button type="button" class="cell" id="bk"><i class="tile" data-ic="save"></i><span>Lưu bản sao<small id="bkNote"></small></span></button>
@@ -72,7 +75,7 @@
     <div id="lotD"><h2>Khoản nhập từ ảnh, sao kê</h2><div class="group"><button type="button" class="cell" data-do="lot"><i class="tile" data-ic="trash"></i><span>Xem lại và xóa theo lần nhập<small>Mở từng ảnh đã nhập, xóa cùng lúc các khoản sai</small></span><i data-ic="right"></i></button></div></div>
     <div id="ruD"><h2 id="ruN"></h2><div class="group" id="ruL"></div><p class="foot">Đổi danh mục của một khoản thì sổ nhớ cho lần sau. Xóa ở đây để quên.</p></div>
     <div id="offD"><h2>Nguồn đã ẩn</h2><div class="group" id="offL"></div></div>
-    <p class="foot lock"><i data-ic="lock"></i><span><b id="where"></b> Dữ liệu chỉ nằm trên máy này, không gửi đi đâu. Safari và biểu tượng ngoài Màn hình chính giữ hai sổ riêng, nên hãy chọn một nơi để dùng.</span></p>
+    <p class="foot lock"><i data-ic="lock"></i><span><b id="where"></b> <span id="dbPriv">Dữ liệu chỉ nằm trên máy này, không gửi đi đâu.</span> Safari và biểu tượng ngoài Màn hình chính giữ hai sổ riêng, nên hãy chọn một nơi để dùng.</span></p>
   </div>
   <input type="file" id="rsF" accept=".json,application/json" hidden>
 </section>
@@ -297,21 +300,24 @@
   <button class="btn wide" id="rOk">Mở link</button>
 </form></dialog>
 
-<script src="parse.js?v=18"></script>
-<script src="chia.js?v=18"></script>
-<script src="nhom-bao.js?v=18"></script>
-<script src="receipt.js?v=18"></script>
-<script src="cards.js?v=18"></script>
-<script src="the.js?v=18"></script>
-<script src="bao.js?v=18"></script>
-<script src="uu-dai.js?v=18"></script>
-<script src="voice.js?v=18"></script>
-<script src="ocr.js?v=18"></script>
-<script src="statement.js?v=18"></script>
-<script src="luu.js?v=18"></script>
-<script src="nhom-so.js?v=18"></script>
-<script src="qr.js?v=18"></script>
-<script src="anh-nhom.js?v=18"></script>
-<script src="tom-tat.js?v=18"></script>
-<script src="app.js?v=18"></script>
-<script src="nhom.js?v=18"></script></body></html>
+<script src="parse.js?v=19"></script>
+<script src="chia.js?v=19"></script>
+<script src="nhom-bao.js?v=19"></script>
+<script src="receipt.js?v=19"></script>
+<script src="cards.js?v=19"></script>
+<script src="the.js?v=19"></script>
+<script src="bao.js?v=19"></script>
+<script src="uu-dai.js?v=19"></script>
+<script src="voice.js?v=19"></script>
+<script src="ocr.js?v=19"></script>
+<script src="statement.js?v=19"></script>
+<script src="luu.js?v=19"></script>
+<script src="nhom-so.js?v=19"></script>
+<script src="qr.js?v=19"></script>
+<script src="anh-nhom.js?v=19"></script>
+<script src="tom-tat.js?v=19"></script>
+<script src="app.js?v=19"></script>
+<script src="nhom.js?v=19"></script>
+<script src="dong-bo-cau-hinh.js?v=19"></script>
+<script src="dong-bo.js?v=19"></script>
+<script src="dong-bo-ui.js?v=19"></script></body></html>

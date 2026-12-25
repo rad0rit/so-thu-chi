@@ -62,10 +62,16 @@ function commit(fn) {
     for (const j of done.reverse()) j.old === null ? localStorage.removeItem(j.key) : localStorage.setItem(j.key, j.old);
     throw e;
   }
-  mem = m; warn(); pull(); window.LUU && LUU.ghi(); return ch;
+  mem = m; warn(); pull(); window.LUU && LUU.ghi(); dbBao(); return ch;
 }
-function put(m, k, id, d) { const x = k + '/' + id; m[k].set(id, { ...d, upd: Math.max(Date.now(), (m.del.get(x) || 0) + 1, (+(m[k].get(id) || {}).upd || 0) + 1) }); m.del.delete(x); }
-function rm(m, k, id) { if (m[k].delete(id)) m.del.set(k + '/' + id, Date.now()); }
+// Báo cho đồng bộ nhiều máy (dong-bo.js) là sổ vừa đổi; không báo khi chính nó đang đổ dữ liệu từ mạng vào
+let dbNhan = 0;
+function dbBao() { const D = window.DongBo, f = D && (D.daGhi || D.daDoi); if (!dbNhan && typeof f === 'function') try { f(); } catch (e) { }
+}
+// Giờ ghi vào upd/dấu xóa: đã đăng nhập đồng bộ thì dùng giờ đã bù theo máy chủ (DongBo.gio), để máy có đồng hồ sai không "thắng" lần sửa thật
+const gio = () => { const D = window.DongBo; return D && typeof D.gio === 'function' ? D.gio() : Date.now(); };
+function put(m, k, id, d) { const x = k + '/' + id; m[k].set(id, { ...d, upd: Math.max(gio(), (m.del.get(x) || 0) + 1, (+(m[k].get(id) || {}).upd || 0) + 1) }); m.del.delete(x); }
+function rm(m, k, id) { if (m[k].delete(id)) m.del.set(k + '/' + id, gio()); }
 // Hoàn tác cũng là một lần sửa. raw: trả lại đúng như trước (dùng khi bỏ một lần nạp bản sao).
 function revert(ch, raw) {
   commit(m => {
@@ -201,7 +207,7 @@ const todo = { cho: x => !!x.cho && !backOf(x), src: x => !sn(x.src) && x.type !
 const DAY = 864e5, bkAt = () => { try { return +localStorage.getItem(PRE + 'bk') || 0; } catch (e) { return 0; } };
 function unsaved() { const t = bkAt(), a = all.filter(x => (x.upd || x.at || 0) > t), n = a.length, old = a.reduce((m, x) => Math.min(m, x.upd || x.at || 0), Date.now()); return n >= 30 || n && Date.now() - old >= 7 * DAY ? n : 0; }
 function nhapRead() { try { const o = JSON.parse(localStorage.getItem(PRE + 'nhap') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } } // lần nhập không có khoản mới
-function nhapWrite(o) { try { localStorage.setItem(PRE + 'nhap', JSON.stringify(o)); } catch (e) { } }
+function nhapWrite(o) { try { localStorage.setItem(PRE + 'nhap', JSON.stringify(o)); dbBao(); } catch (e) { } }
 function lastIn(id) {
   let luc = 0, den = ''; for (const l of lots()) for (const x of l.rows) if (x.type === 'chuyen' ? l.src === id && l.rows.every(y => y.type === 'chuyen') : x.src === id) { luc = Math.max(luc, l.at); if (x.date > den) den = x.date; }
   if (!luc) return null; const k = +nhapRead()[id]; if (k <= Date.now()) luc = Math.max(luc, k);
@@ -914,7 +920,7 @@ $('fU').onsubmit = e => {
 $('uDel').onclick = () => { try { const u = uE, ch = setCard(uS.id, c => ({ uu: (c.uu || []).filter(x => x.id !== u.id) })); $('dU').close(); toast('Đã xóa ' + u.ten, back(ch)); } catch (e) { fail(e); } };
 // Báo cáo và khoản lặp
 const lapRead = () => { try { const a = JSON.parse(localStorage.getItem(PRE + 'lap') || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch (e) { return []; } };
-const lapWrite = a => { try { localStorage.setItem(PRE + 'lap', JSON.stringify(a.slice(-200))); return true; } catch (e) { return false; } };
+const lapWrite = a => { try { localStorage.setItem(PRE + 'lap', JSON.stringify(a.slice(-200))); dbBao(); return true; } catch (e) { return false; } };
 function openB() { hush(); drawB(); show($('dB'), 'hB'); }
 function drawB() {
   const r = BAO.report(all, ym, today()), top = Math.max(1, ...r.months.map(m => m.net)), T = mShort(r.ym).toLowerCase(), P = mShort(r.pm).toLowerCase(), old = r.cur ? stale().filter(o => all.some(x => x.src === o.s.id && x.ym === r.pm)) : [], rep = BAO.repeats(all, today(), lapRead());
@@ -1201,7 +1207,7 @@ $('cGrid').onclick = e => { const b = e.target.closest('[data-c]'); if (!b || !p
 // Khóa riêng sothuchi.pair: [[ngày, tiền, loại, tên, nguồn], …]. Hỏng hay hết chỗ thì coi như không có, không cản việc lưu.
 const PAIRS = 400, okPair = e => Array.isArray(e) && realDate(e[0]) && Number.isSafeInteger(e[1]) && e[1] > 0 && (e[2] === 'chi' || e[2] === 'thu') && typeof e[3] === 'string' && typeof e[4] === 'string';
 function pairRead() { try { const a = JSON.parse(localStorage.getItem(PRE + 'pair') || '[]'); return Array.isArray(a) ? a.filter(okPair).map(e => [e[0], e[1], e[2], e[3].slice(0, 200), e[4].slice(0, 100)]) : []; } catch (e) { return []; } }
-function pairWrite(a) { try { a.length ? localStorage.setItem(PRE + 'pair', JSON.stringify(a.slice(-PAIRS))) : localStorage.removeItem(PRE + 'pair'); return true; } catch (e) { return false; } }
+function pairWrite(a) { try { a.length ? localStorage.setItem(PRE + 'pair', JSON.stringify(a.slice(-PAIRS))) : localStorage.removeItem(PRE + 'pair'); dbBao(); return true; } catch (e) { return false; } }
 const pairOld = () => pairRead().map(([date, amount, type, desc, src], i) => ({ id: 'de-rieng-' + i, date, amount, type, desc, src, to: '', said: '', imp: true }));
 // Những dòng chưa có trong a, tính cả số lần lặp
 function pairNew(a, list) { const n = new Map(); a.forEach(e => { const k = JSON.stringify(e); n.set(k, (n.get(k) || 0) + 1); }); return list.filter(e => { const k = JSON.stringify(e), c = n.get(k) || 0; if (c) n.set(k, c - 1); return !c; }); }
@@ -1336,7 +1342,7 @@ $('bk').onclick = async () => {
 };
 // Kiểm một mục trong bản sao: đúng kiểu thì trả về bản sạch, không thì null
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), text = (v, n) => v === undefined || v === null ? '' : typeof v === 'string' ? v.slice(0, n) : null;
-const time = v => typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(v, Date.now()) : 0;
+const time = v => typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(v, gio()) : 0;
 const stamp = x => typeof x.upd === 'number' ? x.upd : time(x.at); // bản kiểu cũ chưa có upd
 const CLEAN = {
   tx(x) {
@@ -1418,7 +1424,7 @@ function merge(m, d) {
     const im = x.im && !twin[1].im, X = cardExtra(x), ex = Object.fromEntries(Object.entries(X).filter(([k]) => twin[1][k] === undefined));
     if (X.uu && !ex.uu) { const had = new Set(twin[1].uu.map(u => squash(str(u.ten)))), add = X.uu.filter(u => !had.has(squash(u.ten))); if (add.length) ex.uu = [...twin[1].uu, ...add].slice(0, 20); }
     if (X.sk && !ex.sk && Object.keys(X.sk).some(d => twin[1].sk[d] === undefined)) ex.sk = { ...X.sk, ...twin[1].sk };
-    if (more.length || im || Object.keys(ex).length) m.src.set(twin[0], { ...twin[1], ...ex, alias: [...a, ...more].join(', '), ...(im ? { im: 1 } : {}), upd: Date.now() });
+    if (more.length || im || Object.keys(ex).length) m.src.set(twin[0], { ...twin[1], ...ex, alias: [...a, ...more].join(', '), ...(im ? { im: 1 } : {}), upd: gio() });
   });
   const to = i => same.get(i) || i, fix = x => ({ ...x, src: to(x.src), to: to(x.to), cand: [...new Set((Array.isArray(x.cand) ? x.cand : []).map(to))] });
   if (same.size) for (const [id, x] of [...m.tx]) if (same.has(x.src) || same.has(x.to)) m.tx.set(id, fix(x));
@@ -1440,14 +1446,40 @@ $('rsF').onchange = async e => {
   } catch (e) { fail(e); }
 };
 
+// ----- cho dong-bo.js (đồng bộ nhiều máy): gói dữ liệu như bản sao v5, hợp nhất không tạo bước hoàn tác -----
+function goi() {
+  const m = read(); if (m.lock) throw { code: 'hong' }; // sổ đang hỏng: không gửi bản thiếu lên mạng
+  return { v: 5, tx: [...m.tx], src: [...m.src], rule: [...m.rule], del: [...m.del], grp: [...m.grp], gx: [...m.gx], gnk: [...m.gnk], pair: pairRead(), lap: lapRead(), nhap: nhapRead() };
+}
+function nhan(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw { code: 'goi' };
+  if (d.v != null && !(Number(d.v) <= 5)) throw { code: 'moi' };
+  dbNhan++;
+  try {
+    let n; const blank = !all.length, ch = commit(m => { n = merge(m, d); });
+    const lot = pairAdd((Array.isArray(d.pair) ? d.pair : []).filter(okPair).map(e => [e[0], e[1], e[2], e[3].slice(0, 200), n.to(e[4])]));
+    const lap0 = lapRead(), lap = [...new Set([...lap0, ...(Array.isArray(d.lap) ? d.lap : []).filter(x => typeof x === 'string').map(x => x.slice(0, 200))])], dl = lap.length > lap0.length && lapWrite(lap);
+    const nh0 = nhapRead(), nh = { ...nh0 }; let dn = false;
+    if (d.nhap && typeof d.nhap === 'object' && !Array.isArray(d.nhap)) for (const [k, v] of Object.entries(d.nhap)) { const id = n.to(k), t = +v; if (k.length <= 100 && Number.isFinite(t) && t > 0 && t <= Date.now() + 864e5 && !(+nh[id] >= t)) { nh[id] = t; dn = true; } }
+    if (dn) nhapWrite(nh);
+    if (blank && all.length) try { localStorage.setItem(PRE + 'bk', Date.now()); } catch (e) { } // sổ trống vừa nhận từ mạng: không nhắc bản sao ngay
+    const doi = !!(ch.length || lot.length || dl || dn); if (doi && !ch.length) draw();
+    return { add: n.add, up: n.up, del: n.del, keep: n.keep, gone: n.gone, bad: n.bad, doi };
+  } finally { dbNhan--; }
+}
+const dem = d => d ? (Array.isArray(d.tx) ? d.tx.length : 0) : read().tx.size;
+function xoaMay() { // chỉ gọi khi người dùng chọn xóa sổ trên máy này lúc đăng xuất đồng bộ
+  dbNhan++; try { for (const k of [...KEYS, 'pair', 'lap', 'nhap', 'bk']) localStorage.removeItem(PRE + k); } finally { dbNhan--; }
+  refresh();
+}
 // ----- cho nhom.js (tab Nhóm) dùng chung lưu trữ và giao diện: mọi lần ghi vẫn đi qua commit() -----
 window.SO = { read, commit, put, rm, uid, body, gBody, gxBody, CLEAN, merge, unlink, back, toast, fail, why, hush, show, go, draw, openTx, money, realDate, opts, vnd, signed, E, ic, svg, catIc, catGrid, today, dayName, smooth,
-  mem: () => mem, all: () => all, srcs: () => srcs, rules: () => rules, live, sn, view: () => view };
+  mem: () => mem, all: () => all, srcs: () => srcs, rules: () => rules, live, sn, view: () => view, goi, nhan, dem, xoaMay };
 // ----- khởi động -----
 refresh(); go('home');
 const homeScr = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches, where = ok => $('where').textContent = `Bạn đang mở sổ ${homeScr ? 'từ biểu tượng ngoài Màn hình chính' : 'trong trình duyệt'}. ${ok ? 'Máy đã nhận giữ sổ này, không tự dọn.' : 'Máy có thể tự dọn sổ khi thiếu chỗ, nên bạn nhớ lưu bản sao.'}`;
 where(false); navigator.storage && navigator.storage.persist && navigator.storage.persist().then(where).catch(() => { });
-addEventListener('storage', e => { if (e.key === null || e.key.startsWith(PRE)) refresh(); });
+addEventListener('storage', e => { if (e.key === null || e.key.startsWith(PRE) && !e.key.startsWith(PRE + 'dongbo.')) refresh(); });
 document.addEventListener('visibilitychange', () => document.hidden || refresh());
 addEventListener('pageshow', e => e.persisted && refresh());
 }

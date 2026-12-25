@@ -13,6 +13,7 @@
 //  - Quỹ âm không chặn: người giữ ứng phần thiếu, chỉ cảnh báo (WARN.quyAm).
 (function (root) {
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const NOW = () => { const D = (typeof window !== "undefined") && window.DongBo; return D && typeof D.gio === "function" ? D.gio() : Date.now(); };
   const int = v => Number.isSafeInteger(v) ? v : 0, CASH = 'tien-mat';
   const vnd = n => Math.round(n).toLocaleString('vi-VN').replace('-', '−');
   const nameOf = (grp, id) => ((grp && grp.tv || []).find(t => t.id === id) || {}).ten || '';
@@ -78,7 +79,7 @@
     const me = meOf(grp), thieu = int((gx.chia || {})[me]) - payMe(gx, me); if (thieu <= 0) return null;
     const o = oldTx || {}, O = (root.VN && root.VN.OTHER) || {};
     return { type: r === 'tra' ? 'chi' : 'thu', amount: thieu, desc: (gx.desc || o.desc || '') + (r === 'tra' ? ' (phần người khác trả)' : ' (phần người khác cầm)'), cat: gx.cat || (r === 'tra' ? O.chi : O.thu) || '',
-      date: gx.date, ym: String(gx.date || '').slice(0, 7), said: '', cand: [], at: o.at || gx.at || Date.now(), nhom: gxId || gx.id || o.nhom || '', src: '', to: '', no: 1 };
+      date: gx.date, ym: String(gx.date || '').slice(0, 7), said: '', cand: [], at: o.at || gx.at || NOW(), nhom: gxId || gx.id || o.nhom || '', src: '', to: '', no: 1 };
   }
 
   // Khoản cá nhân cho khoản nhóm gx (chưa có upd, chưa có id). null = tôi không liên quan.
@@ -92,7 +93,7 @@
     const keep = srcId !== undefined ? String(srcId || '') || cash : oldR === r ? (r === 'vao' ? o.to : o.src) || cash : cash;
     const t = {
       desc: gx.desc || o.desc || '', cat: gx.cat || o.cat || '', date: gx.date, ym: String(gx.date || '').slice(0, 7), said: gx.said || o.said || '',
-      cand: [], at: o.at || gx.at || Date.now(), nhom: id,
+      cand: [], at: o.at || gx.at || NOW(), nhom: id,
       ...(o.xem ? { xem: 1 } : {}), ...(o.nghi ? { nghi: o.nghi } : {}), ...(o.imp ? { imp: 1 } : {}), ...(o.imp && o.tep ? { tep: o.tep } : {}),
     };
     const mine = Math.max(0, int((gx.chia || {})[me])), paid = payMe(gx, me), O = (root.VN && root.VN.OTHER) || {};
@@ -193,7 +194,7 @@
   const canon = v => Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.keys(v).filter(k => k !== 'upd').sort().reduce((o, k) => (o[k] = canon(v[k]), o), {}) : v;
   const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
   function save(m, gx, opts) {
-    opts = opts || {}; const now = opts.now || Date.now();
+    opts = opts || {}; const now = opts.now || NOW();
     const P0 = (k, i, v) => opts.put ? opts.put(m, k, i, v) : put(m, k, i, v, now), P = (k, i, v) => { const c = m[k].get(i); if (c && same(c, v)) return; P0(k, i, v); }, R = (k, i) => opts.rm ? opts.rm(m, k, i) : rm(m, k, i, now);
     const d = { ...gx }; delete d.id; delete d.upd; delete d.tx; delete d.tx2; delete d.boTx; d.loai = d.loai || 'chi';
     if (!d.tu) delete d.tu; if (d.giao) d.giao = 1; else delete d.giao;
@@ -249,7 +250,7 @@
   // Xóa khoản nhóm. withTx: xóa luôn khoản cá nhân (mặc định của BA: có); không thì khoản cá nhân giữ lại, bỏ liên kết.
   // Dòng sao kê (imp) không bao giờ bị xóa: chỉ bỏ liên kết.
   function drop(m, gxId, opts) {
-    opts = opts || {}; const now = opts.now || Date.now(), old = m.gx.get(gxId); if (!old) return false;
+    opts = opts || {}; const now = opts.now || NOW(), old = m.gx.get(gxId); if (!old) return false;
     const P = (k, i, v) => opts.put ? opts.put(m, k, i, v) : put(m, k, i, v, now), R = (k, i) => opts.rm ? opts.rm(m, k, i) : rm(m, k, i, now);
     // bàn giao đã đổi người giữ: xóa riêng khoản đó làm quỹ nằm sai người. Muốn đổi lại thì bàn giao ngược
     if (old.giao && !opts.force) throw { code: 'nhom', msg: 'Khoản bàn giao không xóa riêng được. Muốn đổi lại, hãy đổi người giữ quỹ lần nữa.' };
@@ -261,7 +262,7 @@
 
   // Xóa khoản cá nhân: nếu thuộc nhóm thì khoản nhóm giữ nguyên, bỏ liên kết và đánh dấu boTx để sửa khoản nhóm sau này không tạo lại.
   function dropTx(m, txId, opts) {
-    opts = opts || {}; const now = opts.now || Date.now(), t = m.tx.get(txId); if (!t) return false;
+    opts = opts || {}; const now = opts.now || NOW(), t = m.tx.get(txId); if (!t) return false;
     const P = (k, i, v) => opts.put ? opts.put(m, k, i, v) : put(m, k, i, v, now), R = (k, i) => opts.rm ? opts.rm(m, k, i) : rm(m, k, i, now);
     const g = t.nhom && m.gx && m.gx.get(t.nhom);
     if (g && g.tx === txId) { const o = { ...g, boTx: 1 }; delete o.tx; P('gx', t.nhom, o); }
@@ -287,7 +288,7 @@
   // Đổi người giữ quỹ. Q < 0: chặn. Q = 0: chỉ đổi grp.giu. Q > 0: khoản bàn giao (tra giao:1, amount Q) + đổi grp.giu, cùng commit.
   // o: { date, src (nguồn của Tôi nếu Tôi giao/nhận; mặc định Tiền mặt), put, rm, now } → gxId | ''
   function giao(m, grpId, toId, o) {
-    o = o || {}; const now = o.now || Date.now(), P = (k, i, v) => o.put ? o.put(m, k, i, v) : put(m, k, i, v, now);
+    o = o || {}; const now = o.now || NOW(), P = (k, i, v) => o.put ? o.put(m, k, i, v) : put(m, k, i, v, now);
     const grp = m.grp.get(grpId); if (!grp) throw { code: 'nhom', msg: 'Không thấy nhóm.' };
     if (!grp.quy) throw { code: 'nhom', msg: 'Nhóm này chưa bật quỹ chung.' };
     const to = (grp.tv || []).find(t => t.id === toId);

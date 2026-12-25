@@ -353,3 +353,18 @@ body{font-family:-apple-system,"SF Pro Text",system-ui,sans-serif}
 .step{flex:none}.step button{flex:none;min-width:44px;min-height:44px}.bar h1{min-width:0;overflow-wrap:anywhere}
 #grpHero .qb2 .pill,.gkf .chip,.groi,#hWho .chip,dialog .chipw .chip,#v-grp header .pill{min-height:44px}
 .wallet>.bc{min-width:0}@media(min-width:361px){.wallet{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:360px){.wallet{grid-template-columns:1fr}}
+/* Dev 1 — Cài đặt → Đồng bộ nhiều máy (dong-bo-ui.js) và chấm trạng thái ở đầu Tổng quan */
+.dbD>.seg,.dbD>form,.dbD>.dbq,.dbD>.dbmsg,.dbD>.dbdc{margin:14px 16px}.dbD>.dbp{padding:4px 16px 14px}
+.dbD .fld{margin-top:12px}.dbD .fld:first-child{margin-top:0}.dbD .fld input{background:var(--o);color:var(--chu);font-size:calc(17px*var(--co))}.dbD .fld input:disabled{opacity:.6}
+.dbD .fld span{overflow-wrap:anywhere}
+.dbwarn{margin:12px 0 0;color:var(--am);font-weight:600;font-size:calc(14px*var(--co));line-height:1.35}
+.dbq{color:var(--chu-phu);font-size:calc(14px*var(--co));line-height:1.4;margin:8px 0 0}.dbq b{color:var(--chu)}
+.dbmsg{color:var(--duong);font-weight:500;font-size:calc(15px*var(--co));line-height:1.4}.dbmsg.bad{color:var(--am)}
+.dbb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.dbb .btn{flex:1 1 auto;margin:0;min-height:44px;padding:0 14px;white-space:normal;text-align:center;font-size:calc(15px*min(var(--co),1.15))}
+.dbD .btn.soft{background:var(--nhan-nhat);color:var(--nhan-chu)}.dbD .btn.dbred{background:var(--the);color:var(--am);box-shadow:inset 0 0 0 1.5px var(--am)}
+.dbD form>.btn.wide{width:100%;margin-top:14px;min-height:48px}.dbD .btn:disabled{opacity:.6}
+.dbme{cursor:default}.dbme span small{color:var(--chu-phu)}.dbx span{color:var(--am)}
+.dbdc summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--nhan-chu);cursor:pointer}
+.dbdot{flex:none;width:10px;height:10px;border-radius:50%;margin:0 auto 0 -4px;box-shadow:0 0 0 2px var(--onhead);background:color-mix(in srgb,var(--duong) 55%,var(--onhead))}
+.dbdot[data-tt=dang]{background:var(--onhead);animation:dbnhay 1.2s ease-in-out infinite}.dbdot[data-tt=cho]{background:color-mix(in srgb,var(--canh-bao) 55%,var(--onhead))}.dbdot[data-tt=loi]{background:color-mix(in srgb,var(--am) 70%,var(--onhead))}
+@keyframes dbnhay{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.dbdot[data-tt=dang]{animation:none}}

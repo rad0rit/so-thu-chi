@@ -27,7 +27,7 @@
   const del = k => tx('readwrite', s => { s.delete(k); });
 
   // Mọi khóa sothuchi.* dạng chuỗi nguyên, đúng như đang nằm trong localStorage
-  function grab() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(PRE) && k !== PRE + 'tknh' && k !== PRE + 'giaodien') o[k] = localStorage.getItem(k); } return o; } // tknh (tài khoản nhận tiền) chỉ nằm trên máy, không vào bản chụp
+  function grab() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(PRE) && k !== PRE + 'tknh' && k !== PRE + 'giaodien' && !k.startsWith(PRE + 'dongbo.')) o[k] = localStorage.getItem(k); } return o; } // tknh (tài khoản nhận tiền) chỉ nằm trên máy, không vào bản chụp
   const count = d => { try { const a = JSON.parse(d[PRE + 'tx'] || '[]'); return Array.isArray(a) ? a.length : 0; } catch (e) { return 0; } };
   const snap = (ngay, d) => ({ ngay, at: Date.now(), n: count(d), data: d });
   // Dấu vân tay các khóa dữ liệu chính: biết sổ có đổi gì sau lần khôi phục không (kể cả ở thẻ khác)

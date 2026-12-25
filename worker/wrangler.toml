@@ -1,0 +1,18 @@
+# Máy chủ đồng bộ Sổ thu chi — Cloudflare Worker + D1 (gói Free). Không có khóa/token nào trong tệp này.
+name = "so-thu-chi-dong-bo"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# Trang được phép gọi máy chủ (CORS), cách nhau bằng dấu phẩy. Đổi khi app có miền riêng.
+NGUON = "https://rad0rit.github.io"
+# "0" (mặc định) = chỉ trang của app. Đặt "1" khi cần thử từ http://localhost / http://127.0.0.1, thử xong đặt lại "0".
+CHO_LOCALHOST = "0"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "so-thu-chi"
+# CHỦ APP ĐIỀN: tạo D1 "so-thu-chi" trong Cloudflare dashboard (Storage & Databases → D1 → Create),
+# rồi chép "Database ID" vào đây. Để trống thì Worker không chạy được phần đồng bộ.
+database_id = ""
