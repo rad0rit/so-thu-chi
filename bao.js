@@ -154,6 +154,7 @@
       for (const [re, c] of CATW) if (c === PET && re.test(kw) && /\b(nuoi|thu cung|thu y|pet)\b/.test(kw)) { cats.add(c); kw = kw.replace(new RegExp(re.source, 'g'), ' '); note = (note + ` Tính cả mục ${c}.`).trim(); }
     }
     cat = [...cats].join(', ');
+    const onlQ = type === 'chi' && /\b(online|onl|truc tuyen|tren mang)\b/.test(kw); if (onlQ) kw = kw.replace(/\b(mua sam |mua hang |mua )?(online|onl|truc tuyen|tren mang)\b/g, ' ');
     if (thu) kw = kw.replace(/\bthu\b/g, ' '); kw = kw.replace(FILL, ' ').replace(/\s+/g, ' ').trim();
     const conj = CONJ.test(kw); kw = kw.replace(/^(?:(?:va|voi|cong|hoac|cung) )+|(?: (?:va|voi|cong|hoac|cung))+$|^(?:va|voi|cong|hoac|cung)$/g, '').trim();
     const inPool = x => type === 'hoan' ? isBack(x) : type === 'thu' ? isThu(x) : x.type === 'chi' || isBack(x), pool = all.filter(inPool), hay = x => { const k = x.desc + ' ' + (x.said || ''), o = HAY.get(x); if (o && o.k === k) return o.h; const h = ' ' + words(k) + ' '; HAY.set(x, { k, h }); return h; };
@@ -171,7 +172,8 @@
       let guess = false; if (!pick && type === 'chi' && !cat) { const k = VN.classify(kw, 'chi', rules || []), c = catOf(kw) || (k.sure && k.cat !== VN.OTHER.chi ? k.cat : ''); if (c) { cat = c; cats.add(cat); guess = true; note = (note + ` Sổ không có khoản nào ghi đúng chữ này, nên tính cả mục ${cat}.`).trim(); } }
       if (!pick && !guess) return unsure(kw) || exc.length || per || R.length > 1 ? { kind: 'chua' } : { ...base, kind: 'khong', kw };
     }
-    const inCat = x => x.type === 'chi' && cats.has(x.cat), M = or ? x => pick && pick(x) || inCat(x) : x => (!pick || pick(x)) && (!cat || inCat(x));
+    const inCat = x => x.type === 'chi' && cats.has(x.cat), cat0 = cat, M0 = or ? x => pick && pick(x) || inCat(x) : x => (!pick || pick(x)) && (!cat0 || inCat(x)), isOnl = x => !!(root.THE && root.THE.online(isBack(x) ? { ...x, onl: '' } : x)), M = onlQ ? x => M0(x) && isOnl(x) : M0;
+    if (onlQ) { cat = cat ? cat + ', online' : 'Online'; }
     // loại trừ: nguồn, mục, chữ trong khoản
     const ex = [], exName = [];
     for (const { how, tg } of exc) {

@@ -224,7 +224,7 @@ const stale = () => live().filter(s => s.kind !== 'mat' && !s.im).map(s => ({ s,
 const searching = () => view === 'tx' && $('q').value.trim();
 function shown() {
   const q = VN.strip($('q').value.trim()), f = flt;
-  return (q || f.see ? all : txs).filter(t => (!f.see || todo[f.see](t)) && (!f.type || (f.type === 'nhom' ? !!t.nhom : t.type === f.type)) && (!f.src || t.src === f.src || t.to === f.src) && (!f.cat || t.cat === f.cat) && (!q || (t.hay = t.hay || VN.strip([t.desc, t.cat, sn(t.src), sn(t.to), t.said, vnd(t.amount)].join(' '))).includes(q))).sort(byNew);
+  return (q || f.see ? all : txs).filter(t => (!f.see || todo[f.see](t)) && (!f.type || (f.type === 'nhom' ? !!t.nhom : t.type === f.type)) && (!f.src || t.src === f.src || t.to === f.src) && (!f.cat || (f.cat === 'Online' ? t.type === 'chi' && THE.online(t) : t.cat === f.cat)) && (!q || (t.hay = t.hay || VN.strip([t.desc, t.cat, sn(t.src), sn(t.to), t.said, vnd(t.amount)].join(' '))).includes(q))).sort(byNew);
 }
 const amt = x => `<b class="n amt ${E(x.type)}">${x.type === 'thu' ? '+' : ''}${vnd(x.amount)}</b>`;
 // at: thẻ đang xem, khi đó dòng phụ ghi danh mục thay vì tên thẻ
@@ -315,7 +315,7 @@ function drawTx() {
   const T = [['', 'Tất cả'], ['chi', 'Chi'], ['thu', 'Thu'], ['chuyen', 'Chuyển'], ...(all.some(x => x.nhom) || flt.type === 'nhom' ? [['nhom', 'Chia nhóm']] : [])], cats = [...new Set(all.map(x => x.cat))].sort((a, b) => a.localeCompare(b, 'vi')), S = [...live(), ...srcs.filter(s => s.hidden)];
   const pick = (id, name, any, o, v) => `<label class="chip sel${v ? ' on' : ''}"><span>${E(v ? (o.find(p => p[0] === v) || [])[1] || v : name)}</span>${ic('down')}<select id="${id}" aria-label="Lọc theo ${name.toLowerCase()}">${opts([['', any], ...o], v)}</select></label>`;
   const keepX = $('chips').scrollLeft;
-  $('chips').innerHTML = flt.see ? `<button type="button" class="chip on" data-free>${{ src: 'Chưa rõ nguồn', xem: 'Cần xem lại', trung: 'Có thể ghi trùng', cho: 'Chờ hoàn tiền' }[flt.see]}${ic('close')}</button>${flt.see === 'xem' && all.filter(todo.xem).length > 1 ? '<button type="button" class="chip" id="okAll">Tất cả đều đúng</button>' : ''}` : `${T.map(([v, l]) => `<button type="button" class="chip${flt.type === v ? ' on' : ''}" aria-pressed="${flt.type === v}" data-type="${v}">${l}</button>`).join('')}${pick('fSrc', 'Nguồn', 'Mọi nguồn', S.map(s => [s.id, s.name]), flt.src)}${pick('fCat', 'Danh mục', 'Mọi danh mục', cats.map(c => [c, c]), flt.cat)}`;
+  $('chips').innerHTML = flt.see ? `<button type="button" class="chip on" data-free>${{ src: 'Chưa rõ nguồn', xem: 'Cần xem lại', trung: 'Có thể ghi trùng', cho: 'Chờ hoàn tiền' }[flt.see]}${ic('close')}</button>${flt.see === 'xem' && all.filter(todo.xem).length > 1 ? '<button type="button" class="chip" id="okAll">Tất cả đều đúng</button>' : ''}` : `${T.map(([v, l]) => `<button type="button" class="chip${flt.type === v ? ' on' : ''}" aria-pressed="${flt.type === v}" data-type="${v}">${l}</button>`).join('')}${pick('fSrc', 'Nguồn', 'Mọi nguồn', S.map(s => [s.id, s.name]), flt.src)}${pick('fCat', 'Danh mục', 'Mọi danh mục', [['Online', 'Mua online'], ...cats.map(c => [c, c])], flt.cat)}`;
   $('chips').scrollLeft = keepX;
   const rows = shown(), q = $('q').value.trim(), on = q || flt.type || flt.src || flt.cat || flt.see, c = sumOwn(rows), hoan = tot(rows, isBack), t = thuOf(rows), ban = tot(rows, isSell);
   $('sumup').innerHTML = on && rows.length ? `<p>${rows.length} khoản${q || flt.see ? ' ở mọi tháng' : ''}${c ? `, chi <b class="n">${vnd(c)}</b>` : ''}${t ? `, thu <b class="n">${vnd(t)}</b>` : ''}${hoan ? `, hoàn <b class="n">${vnd(hoan)}</b>` : ''}${ban ? `, bán tích sản <b class="n">${vnd(ban)}</b>` : ''}</p>` : '';
@@ -952,7 +952,7 @@ let qCat = 'Ăn uống';
 function openQ(shop) { hush(); $('qShop').value = shop || ''; drawQ(); show($('dQ'), 'hQ'); }
 function drawQ() {
   const shop = $('qShop').value.trim(); if (shop) { const k = VN.classify(shop, 'chi', rules); if (k.sure) qCat = k.cat; }
-  $('qCat').innerHTML = VN.catNames('chi').filter(c => c !== INV).map(c => `<button type="button" class="chip${qCat === c ? ' on' : ''}" aria-pressed="${qCat === c}" data-c="${E(c)}">${E(c)}</button>`).join('');
+  $('qCat').innerHTML = ['Online', ...VN.catNames('chi').filter(c => c !== INV)].map(c => `<button type="button" class="chip${qCat === c ? ' on' : ''}" aria-pressed="${qCat === c}" data-c="${E(c)}">${E(c)}</button>`).join('');
   const L = THE.best(live().filter(s => s.kind === 'the'), all, today(), qCat, shop);
   $('qOut').innerHTML = L.length ? `<div class="group">${L.map((o, i) => `<div class="cell${o.full ? ' off' : ''}">${swatch(o.card)}<span><b>${E(o.card.name)}</b><small>${perkHead(o.u)} · ${E(o.u.ten)}</small><small class="${o.full || o.need ? 'hot' : ''}">${E(perkNote(o))}</small></span>${!i && !o.full && !o.need ? '<em class="tag">Lợi nhất</em>' : ''}</div>`).join('')}</div><p class="foot">Xếp theo ưu đãi bạn đã lưu và số đã chi trong sổ.</p>` : '<p class="empty">Chưa thẻ nào có ưu đãi cho mục này.</p>';
 }
