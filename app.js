@@ -1079,7 +1079,7 @@ function reviewHtml(p, s) {
   for (const x of [...main].sort((a, b) => b.date.localeCompare(a.date))) days.has(x.date) ? days.get(x.date).push(x) : days.set(x.date, [x]);
   const lost = days.get(''); days.delete('');
   const seen = p.total, full = p.pics && seen && !p.errs.length && !p.miss.some(m => !m.done) && p.anh.every(a => a.dem > 0 && a.dem === a.doc), bySuy = a => a.filter(x => x.dateBy === 'suy').length;
-  return `<div class="sc">${full ? `<p class="found ok">${ic('check')}<span>Đã đọc đủ ${seen} khoản trong ${p.anh.length} ảnh</span></p>` : `<p class="found">Tìm thấy ${p.items.length} khoản</p>`}${D.length ? `<button type="button" class="dupj" id="dupJ"><span></span>${ic('down')}</button>` : ''}<p class="into">${s ? swatch(s) + E(s.name) : ''}</p>`
+  return `<div class="sc">${full ? `<p class="found ok">${ic('check')}<span>Đã đọc đủ ${seen} khoản trong ${p.anh.length} ảnh</span></p>` : `<p class="found">Tìm thấy ${p.items.length} khoản</p>`}${p.trungAnh ? `<p class="found ok">${ic('check')}<span>Đã bỏ ${p.trungAnh} khoản trùng giữa các ảnh</span></p>` : ''}${D.length ? `<button type="button" class="dupj" id="dupJ"><span></span>${ic('down')}</button>` : ''}<p class="into">${s ? swatch(s) + E(s.name) : ''}</p>`
     + (p.tong ? (() => { const c = p.items.reduce((n, x) => n + (x.type === 'chi' ? x.amount : 0), 0), d = p.tong - c; return `<p class="into${d ? ' hot' : ''}">${d ? `Sao kê ghi tổng ${vnd(p.tong)}đ, các khoản đọc được cộng ${vnd(c)}đ, lệch ${vnd(Math.abs(d))}đ` : `Khớp tổng trên sao kê ${vnd(p.tong)}đ`}</p>`; })() : '') + '<div class="duo2" aria-live="polite" aria-label="Tổng các khoản đang chọn"><div><span>Chi</span><b class="n" id="iC"></b></div><div><span>Thu</span><b class="n" id="iT"></b></div></div>'
     + (p.errs.length ? `<div class="alert">${ic('alert')}<div>${p.errs.map(e => `<p>${E(e)}</p>`).join('')}</div></div>` : '')
     + p.asks.map(askHtml).join('') + missHtml(p)
@@ -1171,7 +1171,7 @@ async function runImp(files, pics) {
     const m = p.res.length ? Statement.merge(p.res) : null, rows = m ? m.rows : [], M = m && m.meta || {};
     if (!rows.length) { if (m && !p.errs.length) p.errs.push('Không thấy giao dịch nào. Chụp rõ phần có ngày và số tiền rồi thử lại.'); p.step = 'pick'; p.fixed = !!p.src; return drawImp(); }
     p.skipped = (m.skipped || []).length;
-    Object.assign(p, { items: [], seq: 0, pairs: false, log: [], asks: (M.ask || []).map(a => ({ ...a, id: str(a.id) })), miss: (M.miss || []).map(x => ({ ...x })), anh: M.anh || [], urls: pics ? files.map(f => URL.createObjectURL(f)) : null });
+    Object.assign(p, { items: [], seq: 0, pairs: false, log: [], asks: (M.ask || []).map(a => ({ ...a, id: str(a.id) })), miss: (M.miss || []).map(x => ({ ...x })), anh: M.anh || [], trungAnh: M.trungAnh || 0, urls: pics ? files.map(f => URL.createObjectURL(f)) : null });
     take(Statement.toItems(rows, { srcId: p.src, rules, existing: [...all, ...pairOld()], today: today() }), p, true);
     p.tong = !pics && M.total > 0 ? M.total : 0;
     p.total = p.items.length; p.asks = p.asks.filter(a => askRows(a).length);

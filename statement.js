@@ -563,14 +563,27 @@
     for (let q = 1; q < o.length; q++) {
       const A = Q[o[q - 1]], B = Q[o[q]], c = laps[o[q - 1]][o[q]]; if (!c.k || c.strong || c.hit.some(([a, b]) => !rowsOf(A).includes(a) || !rowsOf(B).includes(b))) continue; const x = c.hit[0][0], n = total(x), both = o.some(i => rowsOf(Q[i]).some(y => id(y) === id(x) && y.dir !== x.dir)), merged = n - (x.dir === 'in' ? c.k : -c.k);
       if (both && n === 0) continue; if (both && merged === 0) { c.hit.forEach(([a, b]) => absorb(a, b)); const z = new Set(c.hit.map(h => h[1])); B.seq = B.seq.filter(e => !z.has(e.row)); continue; }
-      const at = `chong-${q}`; c.hit.forEach(([, b]) => (b.ask = b.ask || []).push(at)); asks.push({ id: at, kind: 'chong', A: live[o[q - 1]], B: live[o[q]], x });
+      const at = `chong-${q}`; c.hit.forEach(([, b]) => { (b.ask = b.ask || []).push(at); b.lapOff = true; }); /* bản ở ảnh sau tạm không chọn cho tới khi trả lời */ asks.push({ id: at, kind: 'chong', A: live[o[q - 1]], B: live[o[q]], x });
     }
+    // Trùng rải rác giữa hai ảnh (không phải đoạn chồng ở mép): cùng một khoản chụp ở hai màn khác nhau, hoặc chụp lại một đoạn.
+    // Ghép một-một khoản cùng ngày đã đọc, cùng số tiền, cùng chiều, tên giống, nên ảnh này có 2 khoản giống nhau mà ảnh kia có 1 thì vẫn giữ 2.
+    // Trùng giờ, hoặc cả cặp ảnh trùng từ 2 số tiền khác nhau với tên y hệt: gộp luôn. Còn lại: bản ở ảnh sau để không chọn và hỏi.
+    const dated = x => x.date && (x.dateBy === 'doc' || x.dateBy === 'suy'), rai = []; let gop = 0;
+    for (let q = 1; q < o.length; q++) for (let r = 0; r < q; r++) {
+      const A = Q[o[r]], B = Q[o[q]], used = new Set(), M = [];
+      for (const b of rowsOf(B)) { if (!dated(b) || (b.ask || []).some(k => /^chong-/.test(k))) continue; /* dòng chồng mép đã có câu hỏi riêng */ const a = rowsOf(A).find(a => !used.has(a) && dated(a) && a.date === b.date && same(a, b) && alike(a.desc, b.desc)); if (a) { used.add(a); M.push([a, b]); } }
+      if (!M.length) continue;
+      const many = new Set(M.map(([a]) => a.amount)).size > 1, sure = M.filter(([a, b]) => a.time && b.time && a.time === b.time || many && a.sure && b.sure && key(a.desc) === key(b.desc));
+      if (sure.length) { const z = new Set(sure.map(m => m[1])); sure.forEach(([a, b]) => absorb(a, b)); B.seq = B.seq.filter(e => !z.has(e.row)); gop += sure.length; }
+      const rest = M.filter(m => !sure.includes(m)); if (rest.length) { const id = `lap-${rai.length + 1}`; rest.forEach(([, b]) => { (b.ask = b.ask || []).push(id); b.lapOff = true; }); rai.push({ id, kind: 'lap', A: live[o[r]], B: live[o[q]], L: rest.map(m => m[1]) }); }
+    }
+    asks.push(...rai);
     const pos = o.map(i => live[i]), anh = [...pos, ...gone], miss = [], title = e => e ? e.row ? `${e.row.desc} ${e.row.dir === 'in' ? '+' : '-'}${e.row.amount.toLocaleString('vi-VN')}` : e.h && e.d ? dm(e.d) : '' : '';
     pos.forEach((i, at) => { const p = ps[i]; rowsOf(p).forEach(x => x.anh = at);
       p.seq.forEach((e, j) => { if (!e.miss) return; const m = e.miss, nb = m.edge === 'duoi' ? ps[pos[at + 1]] : m.edge === 'tren' ? ps[pos[at - 1]] : null, side = nb && (m.edge === 'duoi' ? rowsOf(nb)[0] : rowsOf(nb).slice(-1)[0]), pair = nb && (m.edge === 'duoi' ? laps[o[at]][o[at + 1]] : laps[o[at - 1]][o[at]]);
         if (nb && (pair.strong || side && letters(m.desc) > 2 && alike(m.desc, side.desc))) return; // dòng bị cắt ở mép đã có đủ ở ảnh kề
         const back = p.seq.slice(0, j).reverse().find(e => e.row || e.h), next = p.seq.slice(j + 1).find(e => e.row || e.h); miss.push({ anh: at, y: m.y, desc: m.desc, edge: m.edge, truoc: title(back), sau: title(next) }); }); });
-    return { rows: pos.flatMap(i => rowsOf(ps[i])), src: anh, info, asks, miss, one: ps.length === 1, D, linked: !!(ord.strong || ord.hint), anh: anh.map((i, at) => ({ name: ps[i].name, pick: (list[i].meta.file || {}).pick, dem: dem[i].rows + miss.filter(m => m.anh === at).length, doc: dem[i].rows })), meta: {} };
+    return { rows: pos.flatMap(i => rowsOf(ps[i])), src: anh, info, asks, miss, gop, one: ps.length === 1, D, linked: !!(ord.strong || ord.hint), anh: anh.map((i, at) => ({ name: ps[i].name, pick: (list[i].meta.file || {}).pick, dem: dem[i].rows + miss.filter(m => m.anh === at).length, doc: dem[i].rows })), meta: {} };
   }
   // Câu hỏi cho chủ app: gom các khoản liền nhau có cùng khả năng vào một câu
   function questions(rows, g) {
@@ -582,7 +595,7 @@
     const asks = out.map(q => { const { x, n, i } = q, where = g && !g.one ? ` ở ảnh ${x.anh + 1}` : ''; if (x.dateBy === 'doan') return { id: q.id, kind: 'ngay', n, anh: x.anh, text: `${plural(n)}${where} không có dòng ngày. ${g.linked && x.anh > 0 ? `Ảnh này nối tiếp ảnh ${x.anh} nên có` : 'Có'} thể là ${dm(x.date)}.`, goi: x.date, lo: x.lo || '', hi: x.hi || '', opts: [{ v: x.date, label: `Đúng, ${dm(x.date)}` }, { v: 'bo', label: `Bỏ ${plural(n)} này` }] };
       const why = x.lo && x.hi && x.lo === x.hi ? ` Có thể là ${dm(x.lo)}.` : x.lo && i.S && i.sh && x.lo === iso(num(i.S) + 1) ? ` Chúng nằm trên dòng ${dm(i.S)} nên phải sau ${dm(i.S)}.` : x.lo ? ` Trong khoảng ${dm(x.lo)} đến ${dm(x.hi)}.` : '';
       return { id: q.id, kind: 'ngay', n, anh: x.anh ?? 0, text: `${plural(n)}${where} không có dòng ngày.${why} Là ngày nào?`, goi: '', lo: x.lo || '', hi: x.hi || '', opts: [{ v: 'bo', label: `Bỏ ${plural(n)} này` }] }; });
-    for (const a of g ? g.asks : []) { const n = rows.filter(r => (r.ask || []).includes(a.id)).length, at = i => g.pos(i) + 1; if (n) asks.push({ id: a.id, kind: 'chong', n, anh: g.pos(a.B), text: `Cuối ảnh ${at(a.A)} và đầu ảnh ${at(a.B)} cùng có ${nameOf(a.x.desc).name} ${a.x.dir === 'in' ? '+' : '-'}${a.x.amount.toLocaleString('vi-VN')}. Là một hay hai khoản?`, goi: 'giu', lo: '', hi: '', opts: [{ v: 'giu', label: 'Hai khoản' }, { v: 'gop', label: 'Một khoản' }] }); }
+    for (const a of g ? g.asks : []) { const L = rows.filter(r => (r.ask || []).includes(a.id)), n = L.length, at = i => g.pos(i) + 1; if (n && a.kind === 'lap') { const ds = L.slice(0, 3).map(x => `${nameOf(x.desc).name} ${x.dir === 'in' ? '+' : '-'}${x.amount.toLocaleString('vi-VN')} ngày ${dm(x.date)}`).join(', ') + (n > 3 ? ` và ${n - 3} khoản khác` : ''); asks.push({ id: a.id, kind: 'chong', n, anh: g.pos(a.B), text: `Ảnh ${at(a.B)} có ${n > 1 ? n + ' khoản' : 'khoản'} giống ảnh ${at(a.A)}: ${ds}. Đang tạm không ghi bản ở ảnh ${at(a.B)}. Trùng giữa hai ảnh hay khoản khác?`, goi: 'gop', lo: '', hi: '', opts: [{ v: 'gop', label: 'Trùng, ghi một lần' }, { v: 'giu', label: 'Khoản khác, ghi cả hai' }] }); continue; } if (n && a.kind !== 'lap') asks.push({ id: a.id, kind: 'chong', n, anh: g.pos(a.B), text: `Cuối ảnh ${at(a.A)} và đầu ảnh ${at(a.B)} cùng có ${nameOf(a.x.desc).name} ${a.x.dir === 'in' ? '+' : '-'}${a.x.amount.toLocaleString('vi-VN')}. Đang tạm ghi một lần. Là một hay hai khoản?`, goi: 'gop', lo: '', hi: '', opts: [{ v: 'gop', label: 'Một khoản' }, { v: 'giu', label: 'Hai khoản' }] }); }
     const rel = rows.filter(x => x.rel !== undefined && x.date); if (rel.length) { // một câu cho cả lô; các khoản "Hôm qua" dời theo
       const m = Math.min(...rel.map(x => x.rel)), L = rel.filter(x => x.rel === m), word = ['Hôm nay', 'Hôm qua', 'Hôm kia'][m], d = L[0].date; rel.forEach(x => { x.doi = 'ngay-chup'; }); L.forEach(x => (x.ask = x.ask || []).push('ngay-chup'));
       asks.unshift({ id: 'ngay-chup', kind: 'ngay', n: L.length, anh: L[0].anh ?? 0, text: `Ảnh ghi “${word}”, đúng là ${dm(d)} nếu ảnh chụp hôm nay. Ảnh chụp hôm trước thì chọn lại ngày của nhóm này, các khoản khác ghi theo “Hôm nay”, “Hôm qua” sẽ dời theo. Ngày nào?`, goi: d, lo: '', hi: d, opts: [{ v: d, label: `Đúng, ${dm(d)}` }] });
@@ -620,7 +633,7 @@
     const rows = parts.flatMap(p => p.rows); rows.forEach(x => { if (x.dateBy === 'thieu' && x.lo === undefined) { x.lo = ''; x.hi = today; } });
     if (g) g.pos = i => g.src.indexOf(i);
     const ask = questions(rows, g);
-    Object.assign(meta, { total: totals === 1 ? total : null, anh: g ? g.anh : [], miss: g ? g.miss : [], ask }); delete meta.file; delete meta.clock; delete meta.grid;
+    Object.assign(meta, { total: totals === 1 ? total : null, anh: g ? g.anh : [], miss: g ? g.miss : [], ask, trungAnh: g ? g.gop : 0 }); delete meta.file; delete meta.clock; delete meta.grid;
     return { rows, skipped, seq: rows.map((_, k) => ({ r: k })), meta };
   }
 
@@ -695,7 +708,7 @@
   function toItems(rows, o) {
     o = o || {}; const src = o.srcId || '', rules = o.rules || [], existing = o.existing || [];
     const items = (rows || []).map(r => {
-      const t = strip(r.desc), all = strip(r.raw || r.desc), by = r.dateBy || (r.date ? 'doc' : 'thieu'), it = { type: 'chi', amount: r.amount, desc: '', cat: '', date: r.date, src, to: '', cand: [], said: r.desc, dup: '', off: false, check: !r.sure, why: r.why || (r.sure ? '' : 'Đọc chưa chắc, kiểm tra lại'), dateBy: by, lo: r.lo || '', hi: r.hi || '', anh: r.anh, ask: [...(r.ask || [])], pair: '', kind: '', doi: r.doi || '', full: !!r.full };
+      const t = strip(r.desc), all = strip(r.raw || r.desc), by = r.dateBy || (r.date ? 'doc' : 'thieu'), it = { type: 'chi', amount: r.amount, desc: '', cat: '', date: r.date, src, to: '', cand: [], said: r.desc, dup: '', off: !!r.lapOff, check: !r.sure, why: r.lapOff ? 'Có thể trùng với ảnh khác' : r.why || (r.sure ? '' : 'Đọc chưa chắc, kiểm tra lại'), dateBy: by, lo: r.lo || '', hi: r.hi || '', anh: r.anh, ask: [...(r.ask || [])], pair: '', kind: '', doi: r.doi || '', full: !!r.full };
       const mark = w => { it.check = true; it.why = it.why ? it.why + '. ' + w : w; };
       if (r.dir === 'in') {
         const refund = () => { const n = nameOf(r.desc.replace(/(giao dịch |gd )?(hoàn tiền|hoàn phí|hoan tien|hoan phi|refund|reversal|cash ?back)/gi, ' ').trim() || r.desc, []); it.name = n.name; Object.assign(it, { type: 'thu', cat: 'Hoàn tiền', desc: BACK.test(t) && own('', r.desc) ? own('', r.desc) : FEE.test(t) || /hoan phi/.test(t) ? own('Hoàn phí', r.desc) : /^(hoan|refund|reversal|cash)/.test(strip(n.name)) || letters(n.name) < 3 ? 'Hoàn tiền' : 'Hoàn tiền ' + show(n.name, r.desc) }); if (PLAN.test(all)) mark('Chuyển sang trả góp'); return n; };
@@ -771,7 +784,7 @@
       if (/^\d{4}-\d\d-\d\d$/.test(v)) { if (id === 'ngay-chup' && x === hit[0]) { const k = num(v) - num(x.date); if (k) out.forEach(y => { if (y.doi === id && !hit.includes(y) && y.date) y.date = iso(num(y.date) + k); }); } x.date = v; x.dateBy = 'doc'; x.lo = x.hi = v; drop(x, /^(Ngày là phỏng đoán|Chưa có ngày)$/); }
       else if (v === 'hoan') { const c = x.src || x.to; Object.assign(x, { type: 'thu', cat: 'Hoàn tiền', desc: own('Hoàn tiền thẻ', x.said), src: c, to: '', kind: '', off: !!x.dup }); drop(x, /^(Ngân hàng ghi chung|Trả nợ thẻ)/); }
       else if (v === 'no') { const c = x.to || x.src; setPay(x, c); x.was = x.why; x.check = false; }
-      else if (v !== 'giu') continue; x.ask = x.ask.filter(q => q !== id);
+      else if (v !== 'giu') continue; else if (/^(lap|chong)-/.test(id)) { x.off = false; drop(x, /^Có thể trùng với ảnh khác$/); } x.ask = x.ask.filter(q => q !== id);
     }
     return settle(out);
   }
