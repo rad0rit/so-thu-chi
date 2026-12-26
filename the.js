@@ -69,7 +69,10 @@
   const keys = u => VN.strip(u.noi || '').split(',').map(s => s.trim()).filter(Boolean), wide = u => !(u.cats || []).length && !keys(u).length;
   const has = (t, k) => (' ' + t.replace(/[^a-z0-9]+/g, ' ') + ' ').includes(' ' + k.replace(/[^a-z0-9]+/g, ' ').trim()) || k.length > 5 && t.replace(/[^a-z0-9]/g, '').includes(k.replace(/[^a-z0-9]/g, ''));
   const counts = x => x.cat !== 'Phí, thuế, bảo hiểm' && x.cat !== 'Tích sản, đầu tư';
-  const fits = (u, x) => { if (wide(u)) return counts(x); const t = text(x); return (u.cats || []).includes(x.cat) || keys(u).some(k => has(t, k)); };
+  // "Online": giao dịch không quẹt thẻ tại quầy. Sao kê thường không ghi rõ, nên đoán theo tên nơi bán (sàn, ví, ứng dụng, dịch vụ số, đặt vé/phòng) và chữ online/ecom/www/.com/.vn
+  const ONL = ['online', 'ecom', 'e commerce', 'internet', 'www', 'shopee', 'lazada', 'tiki', 'tiktok', 'sendo', '9pay', 'shopeepay', 'momo', 'zalopay', 'vnpay', 'grab', 'gojek', 'be group', 'xanh sm', 'netflix', 'spotify', 'youtube', 'google', 'apple com', 'itunes', 'app store', 'microsoft', 'steam', 'playstation', 'nintendo', 'facebook', 'meta', 'openai', 'chatgpt', 'anthropic', 'claude', 'canva', 'adobe', 'amazon', 'aliexpress', 'taobao', 'temu', 'shein', 'agoda', 'booking', 'traveloka', 'airbnb', 'trip com', 'klook', 'expedia', 'paypal', 'fpt play', 'vieon', 'galaxy play', 'baemin', 'shopeefood', 'foody', 'vexere'];
+  const online = x => { const t = text(x); return ONL.some(k => has(t, k)) || /[a-z0-9]\.(com|vn|net|io)\b/.test(VN.strip(String((x.desc || '') + ' ' + (x.said || ''))).toLowerCase()); };
+  const fits = (u, x) => { if (wide(u)) return counts(x); const t = text(x); return (u.cats || []).includes(x.cat) || (u.cats || []).includes('Online') && online(x) || keys(u).some(k => has(t, k)); };
   const alive = (u, today) => !u.het || u.het >= today;
   const order = list => list.slice().sort((a, b) => wide(a) - wide(b) || b.pt - a.pt); // mỗi khoản chỉ hưởng một ưu đãi: cụ thể trước, rồi % cao
   // Khóa trần chung: tên nhóm, đơn vị (đ: đồng, hoặc điểm chưa biết giá p), cách tính kỳ
@@ -122,5 +125,5 @@
       return [p.the, ...(p.find || [])].some(n => { const t = mine(o, words(n)); return t.length && (t.join('') === us.join('') || t.every(v => us.includes(v)) && us.every(v => t.includes(v) || !known.has(v))); }); // "m digi" = "mDigi"
     });
   }
-  root.THE = { mauHit, nhomWarn, poolKey, isGop, gopAt, refOf, cycle, month, due, status, diff, perks, best, spent, isReward, okDay, num };
+  root.THE = { online, mauHit, nhomWarn, poolKey, isGop, gopAt, refOf, cycle, month, due, status, diff, perks, best, spent, isReward, okDay, num };
 })(typeof window === 'undefined' ? globalThis : window);

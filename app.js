@@ -908,7 +908,7 @@ function warnU() {
   const g = $('uGia').value.trim(), t = THE.nhomWarn({ id: uE ? uE.id : '', nhom: $('uNhom').value, kieu: radio('uKieu'), ky: $('uKy').value, gia: +(/^\d{1,3}([.,]\d{3})+$/.test(g) ? g.replace(/[.,]/g, '') : g.replace(',', '.')) || 0 }, uS ? uS.uu : []); w.textContent = t; w.hidden = !t;
 }
 $('uNhom').addEventListener('input', () => warnU()); $('uKy').addEventListener('change', () => warnU()); $('uGia').addEventListener('input', () => warnU());
-function drawU() { warnU(); const diem = radio('uKieu') === 'diem'; $('lGia').hidden = !diem; $('tTran').textContent = diem ? 'Trần mỗi kỳ (điểm)' : 'Trần mỗi kỳ (đồng)'; $('uCat').innerHTML = VN.catNames('chi').filter(c => c !== INV).map(c => `<button type="button" class="chip${uCats.has(c) ? ' on' : ''}" aria-pressed="${uCats.has(c)}" data-c="${E(c)}">${E(c)}</button>`).join(''); }
+function drawU() { warnU(); const diem = radio('uKieu') === 'diem'; $('lGia').hidden = !diem; $('tTran').textContent = diem ? 'Trần mỗi kỳ (điểm)' : 'Trần mỗi kỳ (đồng)'; $('uCat').innerHTML = ['Online', ...VN.catNames('chi').filter(c => c !== INV)].map(c => `<button type="button" class="chip${uCats.has(c) ? ' on' : ''}" aria-pressed="${uCats.has(c)}" data-c="${E(c)}">${E(c)}</button>`).join(''); }
 $('uKieu').onchange = drawU; $('uCat').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; uCats.has(b.dataset.c) ? uCats.delete(b.dataset.c) : uCats.add(b.dataset.c); drawU(); };
 function addOffer(i) {
   const p = (window.PERKS || [])[i]; if (!p) return;
