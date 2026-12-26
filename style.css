@@ -368,3 +368,38 @@ body{font-family:-apple-system,"SF Pro Text",system-ui,sans-serif}
 .dbdot{flex:none;width:10px;height:10px;border-radius:50%;margin:0 auto 0 -4px;box-shadow:0 0 0 2px var(--onhead);background:color-mix(in srgb,var(--duong) 55%,var(--onhead))}
 .dbdot[data-tt=dang]{background:var(--onhead);animation:dbnhay 1.2s ease-in-out infinite}.dbdot[data-tt=cho]{background:color-mix(in srgb,var(--canh-bao) 55%,var(--onhead))}.dbdot[data-tt=loi]{background:color-mix(in srgb,var(--am) 70%,var(--onhead))}
 @keyframes dbnhay{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.dbdot[data-tt=dang]{animation:none}}
+/* ----- Sổ vàng (vang.js): thẻ Tích sản ở Tổng quan, màn #vang ----- */
+.vgcard{display:flex;align-items:center}.vgcard>.cell{flex:1;min-width:0;min-height:64px}#home>.vgcard{margin:0 0 14px}
+.vgcard .cell>span{font-size:calc(13px*var(--co));color:var(--chu-phu)}.vgcard .cell>span .n{font-size:calc(15px*var(--co));font-weight:600;color:var(--chu)}
+.vgk{display:block;font-size:calc(15px*var(--co));font-weight:600;color:var(--chu)}.vgcard small{font-size:calc(13px*var(--co))}
+.vgt{border-radius:50%;width:40px;height:40px;color:var(--canh-bao);background:var(--canh-bao-nen)}
+.vgeye{flex:none;width:48px;min-height:48px;margin-right:6px;display:grid;place-items:center;color:var(--chu-phu);border-radius:50%}.vgeye svg,#vEye svg{width:22px;height:22px}
+.vgeye[aria-pressed=true]{color:var(--nhan-chu)}.vgeye:active{background:var(--o)}
+#vHero .lab{font-size:calc(14px*var(--co));margin-top:2px;color:var(--dau-chu2)}
+#vHero .num{font-size:calc(40px*var(--co));letter-spacing:-.02em}#vHero .num small{font-size:calc(20px*var(--co));font-weight:500}
+#vHero .cmp{font-size:calc(13px*var(--co));color:var(--dau-chu2);overflow-wrap:anywhere}#vHero .cmp b{color:#fff}
+#vHero .hd3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}#vHero .hd3>div:first-child{grid-column:1/-1}
+#vHero .hd3>div{background:var(--dau-o);border-radius:14px;padding:10px 12px;min-height:58px;min-width:0}
+#vHero .hd3 span{font-size:calc(12px*var(--co));color:var(--dau-chu2)}#vHero .hd3 b{display:block;font-size:calc(17px*var(--co));font-weight:600}#vHero .hd3>div:first-child b{font-size:calc(22px*var(--co))}
+.vgtab{margin:-4px 0 14px}
+.vgf{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.vgf .chip{background:var(--the);min-height:44px}.vgact2 .pill{min-height:44px}.vgf .chip.on{background:var(--nhan);color:#fff}
+.vgact{margin-bottom:12px}.vgact2{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.vgact .foot{padding-top:0;margin-bottom:8px}.vgact .acts{margin-top:0}
+.vgsum{padding:0 4px 8px}
+.vglist .cell,#vPane .group .cell{flex-wrap:wrap}
+#vPane .cell>span:not(.rt){flex:1 1 6em;min-width:0}
+#vPane .cell>.rt,#dV .cell>.rt{flex:none;margin-left:auto;text-align:right;display:flex;flex-direction:column;align-items:flex-end;max-width:100%}
+#vPane .rt b,#dV .rt b{font-weight:600}#vPane .rt small,#dV .rt small{font-size:calc(13px*var(--co));white-space:normal}
+#vPane .cell>span small,#dV .cell>span small{color:var(--chu-phu);font-size:calc(13px*var(--co))}
+.vgb{font-size:calc(11px*var(--co));font-weight:700;letter-spacing:-.02em;overflow:hidden;line-height:1}
+.vgck{flex:none;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--chu-phu);display:grid;place-items:center;color:#fff}.vgck svg{width:16px;height:16px;stroke-width:2.6}
+.vgrow.on .vgck{background:var(--nhan);box-shadow:none}.vgrow:disabled{opacity:.45}
+.vgu{color:var(--duong);font-weight:600}.vgd{color:var(--am);font-weight:600}.vgm{color:var(--chu-phu);font-style:normal}.vgw{color:var(--canh-bao)!important;font-weight:500}
+#vPane h2{font-size:calc(18px*var(--co));margin:24px 0 8px}#vPane>.foot:first-child{padding-top:0}
+.vgg{margin-top:14px;border-radius:16px}.vgg .row input{min-width:0}.vgg .cell.row>span{flex:0 1 auto;max-width:55%}
+:root[data-co=ratlon] .vgg .cell.row{flex-wrap:wrap}:root[data-co=ratlon] .vgg .cell.row>span{max-width:none;flex:1 1 100%}:root[data-co=ratlon] .vgg .row input:not(.sw),:root[data-co=ratlon] .vgg .row select{text-align:left;text-align-last:left}
+.vgd2{margin:6px 0 4px}#dV .acts .btn.del{flex:none;width:56px}
+.vgin{flex:0 1 9em;min-width:6em;height:44px;border:0;border-radius:12px;background:var(--o);padding:0 12px;text-align:right;margin-left:auto}
+.vgdt{margin-top:16px}.vgdt summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--nhan-chu);cursor:pointer}
+#vNo h2{font-size:calc(17px*var(--co));margin:20px 0 8px}#vNo .cell b.n{font-weight:600}#vNo .btn{margin-top:14px}
+@media(max-width:360px){.vgact2 .pill{padding:0 11px}.vgf{gap:6px}.vgf .chip{padding:0 12px}}
+.duo2 b span.vgd,.duo2 b span.vgu,.duo2 b span.vgm{display:inline;font-size:inherit}.duo2 b span.vgd{color:var(--am)}.duo2 b span.vgu{color:var(--duong)}

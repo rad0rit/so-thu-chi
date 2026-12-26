@@ -16,3 +16,8 @@ database_name = "so-thu-chi"
 # CHỦ APP ĐIỀN: tạo D1 "so-thu-chi" trong Cloudflare dashboard (Storage & Databases → D1 → Create),
 # rồi chép "Database ID" vào đây. Để trống thì Worker không chạy được phần đồng bộ.
 database_id = ""
+
+# Giá vàng: Cron Trigger (miễn phí) chạy mỗi ngày một lần lúc 02:30 UTC = 9:30 sáng giờ Việt Nam, sau khi các tiệm đã niêm yết giá sáng.
+# Mỗi lần ghi tối đa 5 dòng D1. Muốn tắt một tiệm: thêm biến GIA_SJC / GIA_PNJ / GIA_DOJI / GIA_BTMH = "0" vào [vars]; đặt địa chỉ khác thì điền địa chỉ đó.
+[triggers]
+crons = ["30 2 * * *"]

@@ -45,3 +45,16 @@ CREATE TABLE IF NOT EXISTS dem (
 );
 CREATE INDEX IF NOT EXISTS dem_cua ON dem (cua);
 DROP TABLE IF EXISTS sai;
+
+-- Giá vàng công khai (Cron Trigger cào mỗi ngày một lần, GET /gia đọc). Một dòng mỗi mã giá, không có dữ liệu người dùng.
+-- mua = tiệm mua lại, ban = tiệm bán ra, đồng nguyên cho 1 chỉ. at = lúc lấy được giá (ms). nguon = tiệm đã lấy.
+-- loi = lý do lần cào gần nhất không lấy được giá (NULL khi lấy được); khi lỗi, mua/ban/at giữ nguyên giá cũ.
+-- Chạy lại cả tệp này trên D1 đã có cũng được: các bảng cũ không bị đổi.
+CREATE TABLE IF NOT EXISTS gia (
+  ma TEXT PRIMARY KEY,
+  mua INTEGER,
+  ban INTEGER,
+  at INTEGER,
+  nguon TEXT,
+  loi TEXT
+);

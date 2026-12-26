@@ -3,8 +3,10 @@
 // Trên trình duyệt: window.DongBo (tự tạo, dùng localStorage, window.SO của app.js, fetch, IndexedDB 'sothuchi-dongbo').
 // Trong Node (bài thử): require(...).tao({ ls, SO, fetch, khoa, url, hen }) để tạo nhiều "máy".
 (function (root) {
-  const PRE = 'sothuchi.', KEYS = ['tx', 'src', 'rule', 'del', 'grp', 'gx', 'gnk'], EXTRA = ['pair', 'lap', 'nhap'];
-  const BAN = 1, SO_BAN = 5; // BAN: định dạng gói; SO_BAN: phiên bản dữ liệu sổ (bản sao v5). Gói từ app mới hơn → không đẩy đè.
+  const PRE = 'sothuchi.', KEYS0 = ['tx', 'src', 'rule', 'del', 'grp', 'gx', 'gnk', 'ts'], EXTRA = ['pair', 'lap', 'nhap'];
+  // Danh sách khóa lấy từ app (SO.KEYS) khi có, để thêm khóa mới chỉ sửa một chỗ; KEYS0 là dự phòng khi chạy riêng
+  const keysOf = S => (S && Array.isArray(S.KEYS) && S.KEYS.length ? S.KEYS : KEYS0), KEYS = KEYS0;
+  const BAN = 1, SO_BAN = 6; // BAN: định dạng gói; SO_BAN: phiên bản dữ liệu sổ (bản sao v6: thêm ts). Gói từ app mới hơn → không đẩy đè.
   const ITER = 600000, PHIEN = 'dongbo.phien'; // phiên KHÔNG mang tiền tố sothuchi. để không lọt vào bản chụp / tệp tải về
   const te = new TextEncoder(), td = new TextDecoder();
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -29,9 +31,9 @@
   // ----- gói: JSON dữ liệu sổ (thứ tự cố định) → gzip → AES-GCM. Không có giaodien, tknh, ảnh, bản chụp, phiên -----
   const sortE = a => a.slice().sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0);
   // CLEAN (của app): chuẩn hóa từng mục như khi nạp bản sao, để hai máy so cùng một dạng; mục CLEAN từ chối thì không gửi (máy khác cũng sẽ bỏ)
-  function goi(ls, CLEAN) {
+  function goi(ls, CLEAN, keys) {
     const d = { v: SO_BAN, ban: BAN };
-    for (const k of KEYS) {
+    for (const k of keys || KEYS) {
       let a = []; try { a = JSON.parse(ls.getItem(PRE + k) || '[]'); } catch (e) { }
       a = Array.isArray(a) ? a.filter(e => Array.isArray(e) && typeof e[0] === 'string') : [];
       if (CLEAN && CLEAN[k]) a = a.map(e => { let x = null; try { x = e[1] && typeof e[1] === 'object' ? CLEAN[k](e[1]) : null; } catch (er) { } return x ? [e[0], x] : null; }).filter(Boolean);
@@ -41,6 +43,9 @@
     if (Array.isArray(d.lap)) d.lap = [...new Set(d.lap)].sort();
     if (Array.isArray(d.pair)) d.pair = [...new Map(d.pair.map(p => [JSON.stringify(p), p])).values()].sort((a, b) => JSON.stringify(a) < JSON.stringify(b) ? -1 : 1);
     if (d.nhap && typeof d.nhap === 'object') d.nhap = Object.fromEntries(Object.entries(d.nhap).sort());
+    // Rỗng ([] / {}) thì bỏ hẳn: máy có khóa 'sothuchi.lap' = '[]' (vd. sau khi nạp bản sao) và máy không có khóa đó phải ra cùng một gói,
+    // nếu không hai máy thấy "khác nhau" mãi và lần đồng bộ nào cũng PUT lại (tốn lượt ghi D1)
+    for (const k of EXTRA) { const v = d[k]; if (v !== undefined && (v === null || typeof v !== 'object' || (Array.isArray(v) ? !v.length : !Object.keys(v).length))) delete d[k]; }
     return d;
   }
   // Gói mã hóa dạng byte: [1 = định dạng][IV 12 byte][AES-GCM(gzip(JSON))]. Gửi thẳng byte (PUT /so nhị phân) hoặc base64 (đường JSON).
@@ -73,8 +78,8 @@
   // Cùng mã, cùng giờ sửa (upd) mà nội dung khác (hai máy sửa đúng cùng mili giây): merge() giữ bản máy đang chạy → hai máy lệch mãi.
   // Chọn bản thắng tất định: chuỗi JSON đã chuẩn hóa (CLEAN) lớn hơn thắng. Đặt vào m trước merge(); merge() thấy bằng giờ thì giữ nó.
   const stampOf = x => typeof x.upd === 'number' ? x.upd : (typeof x.at === 'number' ? x.at : 0);
-  function hoaDong(m, d, CLEAN) {
-    for (const k of KEYS) {
+  function hoaDong(m, d, CLEAN, keys) {
+    for (const k of keys || KEYS) {
       if (k === 'del' || !m[k] || !Array.isArray(d[k])) continue;
       const cl = x => { try { return CLEAN && CLEAN[k] ? CLEAN[k](x) : x; } catch (e) { return null; } };
       for (const e of d[k]) {
@@ -153,7 +158,7 @@
       if (!d || typeof d !== 'object') return;
       if (+d.v > SO_BAN) throw err('cu', 'Sổ trên mạng do bản app mới hơn ghi. Hãy tải lại trang để cập nhật app.');
       const S = SO(); apDung = true;
-      try { S.commit(m => { chotMa(m, d, strip); hoaDong(m, d, S.CLEAN); S.merge(m, d); }); gopThem(ls, d); } finally { apDung = false; }
+      try { S.commit(m => { chotMa(m, d, strip); hoaDong(m, d, S.CLEAN, keysOf(S)); S.merge(m, d); }); gopThem(ls, d); } finally { apDung = false; }
     }
     // Một vòng: kéo → hợp nhất → (nếu khác) đẩy với ifVer; 409 thì làm lại, tối đa 3 lần
     async function vong() {
@@ -161,7 +166,7 @@
       for (let i = 0; i < 4; i++) {
         const r = await api('/so'), ver = +r.ver || 0, bl = blobOf(r); let tren = null;
         if (ver && bl) { tren = await giaiMa(k, bl); hopNhat(tren); }
-        const d = goi(ls, SO().CLEAN), giong = tren && JSON.stringify({ ...tren, v: 0, ban: 0 }) === JSON.stringify({ ...d, v: 0, ban: 0 });
+        const d = goi(ls, SO().CLEAN, keysOf(SO())), giong = tren && JSON.stringify({ ...tren, v: 0, ban: 0 }) === JSON.stringify({ ...d, v: 0, ban: 0 });
         if (giong) { ph.ver = ver; break; }
         try { const w = await guiSo(ver, await maHoa(k, d)); ph.ver = +w.ver; break; }
         catch (e) { if (e.code !== '409' || i === 3) throw e.code === '409' ? err('409', 'Nhiều máy cùng ghi, sẽ thử lại') : e; }
@@ -196,7 +201,7 @@
       ph = { url: keepUrl, email, token: r.token, ver: 0, luc: 0, cho: 1 }; luuPh(); enc = k; await K.dat(k);
       // lần đầu trên máy đã có dữ liệu: báo số khoản hai bên, rồi gộp (không ghi đè)
       let mang = 0; try { const s = await api('/so'), bl = blobOf(s); if (s.ver && bl) mang = dem(await giaiMa(k, bl)); } catch (e) { if (e.code === 'khoa') { await dangXuat({ giuDuLieu: true, khongGoi: true }); throw err('sai', 'Mật khẩu không mở được dữ liệu trên mạng'); } }
-      const may = dem(goi(ls, SO().CLEAN)); phat('gop', { may, mang });
+      const may = dem(goi(ls, SO().CLEAN, keysOf(SO()))); phat('gop', { may, mang });
       await dongBoNgay(); return { may, mang };
     }
     const dangKy = (email, mk, u) => vao('/dang-ky', email, mk, u);
@@ -205,7 +210,7 @@
       opt = opt || {};
       if (ph && ph.token && !opt.khongGoi) { try { await api('/dang-xuat', {}); } catch (e) { } }
       ph = null; luuPh(); enc = null; lech = 0; mau = []; ls.removeItem('dongbo.lech'); try { await K.xoa(); } catch (e) { }
-      if (!opt.giuDuLieu) { const S = SO(); apDung = true; try { S.commit(m => { for (const k of KEYS) m[k].clear(); }); for (const k of EXTRA) ls.removeItem(PRE + k); } finally { apDung = false; } }
+      if (!opt.giuDuLieu) { const S = SO(); apDung = true; try { S.commit(m => { for (const k of keysOf(S)) if (m[k]) m[k].clear(); }); for (const k of EXTRA) ls.removeItem(PRE + k); } finally { apDung = false; } }
       dat('tat', { luc: 0, loi: '' });
     }
     // Đổi mật khẩu: thử mở dữ liệu trên mạng bằng mật khẩu cũ (sai thì dừng), hợp nhất, mã hóa lại bằng khóa mới, gửi kèm authMoi + ifVer
@@ -216,7 +221,7 @@
         const r = await api('/so'), ver = +r.ver || 0, bl = blobOf(r);
         if (ver && bl) { let d; try { d = await giaiMa(a.enc, bl); } catch (e) { throw e.code === 'khoa' ? err('sai', 'Mật khẩu cũ không đúng') : e; } hopNhat(d); }
         else { const k = await encKey(); if (!k) throw err('401', 'Chưa đăng nhập'); }
-        const bytes = await maHoa(b.enc, goi(ls, SO().CLEAN));
+        const bytes = await maHoa(b.enc, goi(ls, SO().CLEAN, keysOf(SO())));
         try {
           let w; if (!ph.json) { try { w = await api('/doi-mat-khau', null, 'POST', { ver, bytes, moi: b.auth }); } catch (e) { if (!(e.code === '400' && e.loi !== 'auth_sai' || e.status === 415)) throw e; ph.json = 1; } }
           if (!w) w = await api('/doi-mat-khau', { authMoi: b.auth, blob: b64(bytes), ifVer: ver });
@@ -238,7 +243,7 @@
     }
     const trangThai = () => ({ ...tt, email: ph && ph.email || '', daDangNhap: !!(ph && ph.token), url: url() });
     const datUrl = u => { ls.setItem('dongbo.url', String(u || '').trim()); if (ph) { ph.url = String(u || '').trim(); luuPh(); } };
-    return { gio, lechGio: () => (ph && ph.token ? lech : 0), on, dangKy, dangNhap, dangXuat, doiMatKhau, xoaTaiKhoan, dongBoNgay, daGhi, bat, trangThai, datUrl, _goi: () => goi(ls, SO().CLEAN) };
+    return { gio, lechGio: () => (ph && ph.token ? lech : 0), on, dangKy, dangNhap, dangXuat, doiMatKhau, xoaTaiKhoan, dongBoNgay, daGhi, bat, trangThai, datUrl, _goi: () => goi(ls, SO().CLEAN, keysOf(SO())) };
   }
 
   const lib = { tao, khoa, goi, maHoa, giaiMa, chotMa, ITER, KEYS, EXTRA };

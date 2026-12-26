@@ -1,18 +1,18 @@
 // Mở sổ khi mất mạng. Chỉ lưu tệp của app và thư viện đọc ảnh/PDF/Excel, KHÔNG BAO GIỜ lưu dữ liệu sổ (dữ liệu nằm ở localStorage/IndexedDB).
 // Mỗi bản phát hành: tăng V ở đây CÙNG LÚC với ?v= trong index.html và thu.html. Bản mới tải nền vào bộ nhớ đệm riêng,
 // chỉ dùng khi mọi trang cũ đã đóng hoặc người dùng chạm "Tải lại", nên trang không bao giờ chạy lẫn tệp cũ và mới.
-const V = 19, APP = 'sothuchi-app-v' + V, LIB = 'sothuchi-lib-2';
-const JS = ['giaodien', 'parse', 'chia', 'nhom-bao', 'qr', 'anh-nhom', 'receipt', 'cards', 'the', 'bao', 'uu-dai', 'voice', 'ocr', 'statement', 'luu', 'nhom-so', 'tom-tat', 'app', 'nhom', 'dong-bo-cau-hinh', 'dong-bo', 'dong-bo-ui', 'nhom-xem', 'thu'];
+const V = 20, APP = 'sothuchi-app-v' + V, LIB = 'sothuchi-lib-2';
+const JS = ['giaodien', 'parse', 'chia', 'nhom-bao', 'qr', 'anh-nhom', 'receipt', 'cards', 'the', 'bao', 'uu-dai', 'voice', 'ocr', 'statement', 'luu', 'nhom-so', 'tom-tat', 'ts-tinh', 'ts-nhap', 'gia', 'ts-so', 'app', 'vang', 'nhom', 'dong-bo-cau-hinh', 'dong-bo', 'dong-bo-ui', 'nhom-xem', 'thu'];
 const FILES = ['./', 'index.html', 'thu.html', 'nhom.html', 'style.css?v=' + V, 'hoi.css?v=' + V, ...JS.map(f => f + '.js?v=' + V), 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   ...Array.from({ length: 31 }, (_, i) => 'lich/' + String(i + 1).padStart(2, '0') + '.ics'),
   'mau/anh.png', 'mau/khoa.pdf', 'mau/bang.xlsx', 'mau/vach.png', 'mau/IMG_0001.png', 'mau/IMG_0002.png', 'mau/IMG_0003.png'];
 // Thư viện tải từ CDN: địa chỉ đã ghim phiên bản nên lưu một lần dùng mãi
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/(tesseract\.js@6\.0\.1|tesseract\.js@v6\.0\.1|tesseract\.js-core@[\w.]+|@tesseract\.js-data\/|pdfjs-dist@3\.11\.174|xlsx@0\.18\.5)|cdnjs\.cloudflare\.com\/ajax\/libs\/pdf\.js\/3\.11\.174\/)/;
 
-// DATA: bản app thấp nhất đọc-ghi đúng định dạng dữ liệu hiện tại (v16: quỹ chung gop/tu/giao). Thẻ còn chạy bản cũ hơn mà sửa khoản quỹ
+// DATA: bản app thấp nhất đọc-ghi đúng định dạng dữ liệu hiện tại (v16: quỹ chung gop/tu/giao; v20: khóa ts tích sản, bản sao/đồng bộ v6). Thẻ còn chạy bản cũ hơn mà sửa khoản quỹ
 // sẽ làm rơi trường mới (mất tu:'quy' → Quỹ còn sai). Khi máy đang có bản cũ hơn DATA thì ÉP: cài xong bật ngay và tải lại mọi thẻ đang mở
 // (dữ liệu ở localStorage không mất, chỉ mất chữ đang gõ dở). Chỉ tăng DATA khi đổi định dạng dữ liệu; bản thường vẫn chờ "Tải lại" như cũ.
-const DATA = 17, verOf = k => +(/^sothuchi-app-v(\d+)$/.exec(k) || [])[1] || 0;
+const DATA = 20, verOf = k => +(/^sothuchi-app-v(\d+)$/.exec(k) || [])[1] || 0;
 const stale = async () => (await caches.keys()).some(k => { const n = verOf(k); return n && n < DATA && k !== APP; });
 let force = false;
 

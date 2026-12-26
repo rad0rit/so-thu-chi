@@ -811,6 +811,47 @@
     w.onmessage = m => m.data.net ? done(no)(err('net')) : m.data.g ? done(ok)(m.data.g) : done(no)(/password|encrypt/i.test(m.data.bad) ? err('unsupported', { why: 'Tệp Excel có mật khẩu. Hãy mở bằng Excel rồi lưu lại không mật khẩu.' }) : err('unsupported'));
     w.onerror = () => done(no)(err('net')); w.postMessage(buf);
   })).finally(() => { w && w.terminate(); URL.revokeObjectURL(url); }); };
+  // ---------- Statement.sheetRows: hàng thô của một sheet (cho nhập Sổ vàng) ----------
+  // Chạy trong worker SheetJS (chuỗi mã ghép từ hàm này, nên hàm phải tự đủ, không dùng biến bên ngoài).
+  // Trả mảng các hàng từ hàng 1 (có cả hàng tiêu đề), cột từ A; ô trống là ''; số giữ nguyên số (không làm tròn);
+  // ô định dạng ngày ra 'YYYY-MM-DD' (đổi từ số sê-ri, không qua múi giờ); hàng trống hoàn toàn bị bỏ.
+  function sheetGrid(X, wb, name) {
+    const names = wb.SheetNames || [], pick = name ? names.find(n => n === name) || names.find(n => String(n).trim().toLowerCase() === String(name).trim().toLowerCase()) : names[0];
+    if (!pick) return { names, rows: null };
+    const ws = wb.Sheets[pick], ref = ws && ws['!ref']; if (!ref) return { names, sheet: pick, rows: [] };
+    const R = X.utils.decode_range(ref), d1904 = !!(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904), p2 = n => String(n).padStart(2, '0');
+    const ngay = v => { const n = Math.floor(v); if (!(n >= 0 && n < 2958466)) return null; const base = d1904 ? Date.UTC(1904, 0, 1) : n < 60 ? Date.UTC(1899, 11, 31) : Date.UTC(1899, 11, 30); const d = new Date(base + n * 864e5); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); };
+    const isDate = c => { if (c.t === 'd') return true; if (c.t !== 'n') return false; const z = c.z; if (typeof z === 'number') return X.SSF && X.SSF._table ? X.SSF.is_date(X.SSF._table[z] || '') : false; return !!z && z !== 'General' && X.SSF.is_date(z); };
+    const rows = [];
+    for (let r = 0; r <= R.e.r; r++) {
+      const row = []; let any = false;
+      for (let c = 0; c <= R.e.c; c++) {
+        const cell = ws[X.utils.encode_cell({ r, c })]; let v = '';
+        if (cell && cell.v !== undefined && cell.v !== null && cell.t !== 'e' && cell.t !== 'z') {
+          if (cell.t === 'd' && cell.v instanceof Date) v = cell.v.getFullYear() + '-' + p2(cell.v.getMonth() + 1) + '-' + p2(cell.v.getDate());
+          else if (isDate(cell) && typeof cell.v === 'number') v = ngay(cell.v) || cell.v;
+          else v = cell.v;
+        }
+        if (v !== '') any = true; row.push(v);
+      }
+      while (row.length && row[row.length - 1] === '') row.pop();
+      if (any) rows.push(row);
+    }
+    return { names, sheet: pick, rows };
+  }
+  // sheetRows(file, sheetName?) → Promise<mảng hàng>. Không có sheet đó: lỗi code 'sheet', kèm danh sách tên sheet (e.names).
+  const sheetRows = async (file, name) => {
+    const buf = await file.arrayBuffer(); if (!buf.byteLength) throw err('empty'); let w, url;
+    const g = await new Promise((ok, no) => {
+      const code = `var sheetGrid=${sheetGrid.toString()};try{importScripts(${JSON.stringify(XLS)})}catch(e){postMessage({net:1})}onmessage=function(m){try{var b=XLSX.read(new Uint8Array(m.data.buf),{type:'array',cellFormula:false,cellHTML:false,cellStyles:false,cellNF:true,cellDates:false});postMessage({r:sheetGrid(XLSX,b,m.data.name)})}catch(e){postMessage({bad:String(e&&e.message||e)})}}`;
+      url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); w = new Worker(url);
+      const t = setTimeout(() => no(err('timeout')), 60000), done = f => v => { clearTimeout(t); f(v); };
+      w.onmessage = m => m.data.net ? done(no)(err('net')) : m.data.r ? done(ok)(m.data.r) : done(no)(/password|encrypt/i.test(m.data.bad) ? err('unsupported', { why: 'Tệp Excel có mật khẩu. Hãy mở bằng Excel rồi lưu lại không mật khẩu.' }) : err('unsupported'));
+      w.onerror = () => done(no)(err('net')); w.postMessage({ buf, name: name || '' });
+    }).finally(() => { w && w.terminate(); url && URL.revokeObjectURL(url); });
+    if (!g.rows) throw err('sheet', { names: g.names, why: `Tệp không có sheet “${name}”. Các sheet: ${g.names.join(', ')}.` });
+    return g.rows;
+  };
   function kindOf(f, b) {
     const n = (f.name || '').toLowerCase(), t = f.type || '', s = String.fromCharCode(...b.slice(0, 8));
     if (s.startsWith('%PDF') || /\.pdf$/.test(n)) return 'pdf'; if (/^image\//.test(t) || /\.(png|jpe?g|webp|heic|heif|gif|bmp)$/.test(n)) return 'image';
@@ -839,5 +880,5 @@
     } finally { sig && sig.removeEventListener('abort', on); }
   }
 
-  root.Statement = { accept: 'image/*,.pdf,application/pdf,.xlsx,.xls,.csv,.tsv,.txt,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', read, merge, toItems, answer, parseLines, parseTable, parseGrid, parseCSV, rowsFrom, fromOCR, verify, _: { unmark, dates, money, clean, nameOf, decode, fix } };
+  root.Statement = { sheetRows, accept: 'image/*,.pdf,application/pdf,.xlsx,.xls,.csv,.tsv,.txt,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', read, merge, toItems, answer, parseLines, parseTable, parseGrid, parseCSV, rowsFrom, fromOCR, verify, _: { unmark, dates, money, clean, nameOf, decode, fix, sheetGrid } };
 })(typeof window === 'undefined' ? globalThis : window);

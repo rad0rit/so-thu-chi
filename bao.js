@@ -3,6 +3,10 @@
   const VN = root.VN, DAY = 864e5, pad = n => String(n).padStart(2, '0'), strip = s => VN.strip(String(s || ''));
   const num = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY, iso = n => new Date(n * DAY).toISOString().slice(0, 10);
   const INV = 'Tích sản, đầu tư', BACK = 'Hoàn tiền', isBack = x => x.type === 'thu' && x.cat === BACK, isInv = x => x.type === 'chi' && x.cat === INV;
+  // Thu dùng chung với ts-so.js (window.isThu): thu không phải Hoàn tiền và không phải "Bán tích sản". Gọi lúc chạy nên nạp bao.js trước ts-so.js vẫn đúng.
+  const SELL = 'Bán tích sản', thuFb = x => x.type === 'thu' && x.cat !== BACK && x.cat !== SELL, isThu = x => (typeof root.isThu === 'function' ? root.isThu : thuFb)(x);
+  // Tích sản ròng như Tổng quan (app.js): mua (chi Tích sản) − bán (thu "Bán tích sản", theo số tiền). Sổ không có khoản bán thì y như cũ.
+  const isSell = x => x.type === 'thu' && x.cat === SELL, invNet = L => sum(L.filter(isInv), own) - sum(L.filter(isSell), amt);
   const own = x => (x.type === 'chi' || x.type === 'thu') && root.Chia && root.Chia.mine ? root.Chia.mine(x) : x.amount; // khoản chi/thu nhóm: chỉ phần của tôi
   const net = x => isBack(x) ? -own(x) : x.type === 'chi' && !isInv(x) ? own(x) : 0, sum = (a, f) => a.reduce((n, x) => n + f(x), 0), amt = x => x.amount;
   const addM = (m, n) => { const k = +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1 + n; return `${Math.floor(k / 12)}-${pad(k % 12 + 1)}`; }, endOf = m => iso(num(addM(m, 1) + '-01') - 1), month = m => ({ from: m + '-01', to: endOf(m) });
@@ -140,7 +144,7 @@
     const P = { from: p.from, to: p.to, label: p.label }; if (R.length > 1) P.ranges = R.map(r => ({ from: r.from, to: r.to, label: r.label }));
     if (/\b(da )?tra (no )?(the|tin dung)\b|\btra no\b/.test(t)) { if (exc.length || per) return { kind: 'chua' }; const cards = new Set(sources.filter(s => s.kind === 'the' && (!ids || ids.has(s.id))).map(s => s.id)), L = all.filter(x => x.type === 'chuyen' && cards.has(x.to) && inR(x.date)).sort((a, b) => b.date.localeCompare(a.date)); return { p: P, named, kind: 'tong', type: 'tra', cat: '', kw: '', note: allDay ? 'Sổ không lưu giờ nên tính cả ngày.' : '', total: sum(L, amt), n: L.length, rows: L }; }
     const inP = x => inR(x.date) && (!ids || ids.has(x.src) || x.type === 'chuyen' && ids.has(x.to)), base = { p: P, named };
-    if (/\b(con lai|du bao nhieu|con bao nhieu|con du)\b/.test(rest)) { if (exc.length || per) return { kind: 'chua' }; const L = all.filter(inP), thu = sum(L.filter(x => x.type === 'thu' && !isBack(x)), own), chi = sum(L, net), inv = sum(L.filter(isInv), own); return { ...base, kind: 'con', thu, chi, inv, total: thu - chi - inv, rows: [] }; }
+    if (/\b(con lai|du bao nhieu|con bao nhieu|con du)\b/.test(rest)) { if (exc.length || per) return { kind: 'chua' }; const L = all.filter(inP), thu = sum(L.filter(isThu), own), chi = sum(L, net), inv = invNet(L); return { ...base, kind: 'con', thu, chi, inv, total: thu - chi - inv, rows: [] }; }
     const top = /\b(nhieu nhat|lon nhat|dat nhat)\b/.test(rest), count = /\b(may lan|bao nhieu lan)\b/.test(rest), last = /\b(gan nhat|gan day nhat|khi nao|bao gio|hom nao|ngay nao)\b/.test(rest), back = /\b(hoan tien|duoc hoan|hoan lai|hoan)\b/.test(rest), thu = !back && /\b(thu nhap|thu|luong|thuong|nhan duoc|kiem duoc|cho thue)\b/.test(rest.replace(/thu (cung|hai|ba|tu|nam|sau|bay|duc)\b/g, ' '));
     if (per && (top || count || last)) return { kind: 'chua' };
     if (th && (per || perDay || top || last)) return { kind: 'chua' };
@@ -152,7 +156,7 @@
     cat = [...cats].join(', ');
     if (thu) kw = kw.replace(/\bthu\b/g, ' '); kw = kw.replace(FILL, ' ').replace(/\s+/g, ' ').trim();
     const conj = CONJ.test(kw); kw = kw.replace(/^(?:(?:va|voi|cong|hoac|cung) )+|(?: (?:va|voi|cong|hoac|cung))+$|^(?:va|voi|cong|hoac|cung)$/g, '').trim();
-    const inPool = x => type === 'hoan' ? isBack(x) : type === 'thu' ? x.type === 'thu' && !isBack(x) : x.type === 'chi' || isBack(x), pool = all.filter(inPool), hay = x => { const k = x.desc + ' ' + (x.said || ''), o = HAY.get(x); if (o && o.k === k) return o.h; const h = ' ' + words(k) + ' '; HAY.set(x, { k, h }); return h; };
+    const inPool = x => type === 'hoan' ? isBack(x) : type === 'thu' ? isThu(x) : x.type === 'chi' || isBack(x), pool = all.filter(inPool), hay = x => { const k = x.desc + ' ' + (x.said || ''), o = HAY.get(x); if (o && o.k === k) return o.h; const h = ' ' + words(k) + ' '; HAY.set(x, { k, h }); return h; };
     const mk = k => { const ws = k.split(' '), core = ws.filter((w, i) => !(i === 0 && ws.length > 1 && /^(do|an|uong|nap|xem)$/.test(w))), ck = core.join(' '), all1 = L => x => L.every(w => hay(x).includes(' ' + w + ' ')), long = core.filter(w => w.length > 3);
       const tries = [x => hay(x).includes(' ' + ck + ' ') || ck.length > 4 && hay(x).replace(/ /g, '').includes(ck.replace(/ /g, '')), all1(core), ...(long.length ? [all1(long)] : [])]; // "đổ xăng" gồm cả khoản chỉ ghi "Xăng"
       return tries.find(f => pool.some(x => inP(x) && f(x))) || tries.find(f => pool.some(f)) || null; };
@@ -199,7 +203,7 @@
       const msg = `Chia cho ${U.length} ${unit}${U.length > 1 ? `, từ ${unit} ${show(U[0])} đến ${unit} ${show(U[U.length - 1])}` : ` (${unit} ${show(U[0])})`}${empty ? `, có ${empty} ${unit} không ghi khoản nào tính là 0` : ''}.${cur ? ` ${unit[0].toUpperCase() + unit.slice(1)} này chưa hết nên chưa tính.` : ''}${part}`;
       return { ...base, p: { ...P, label: `Trung bình mỗi ${unit}${R.length ? ', ' + P.label : ex.length ? P.label.slice(P.label.indexOf(', trừ')) : ''}` }, kind: 'tb', per, parts: U.length, units: U.map(u => u.k), sum: T, type, cat, kw: or ? kwShow : pick ? kw : '', note: (note + ' ' + msg).trim(), total: Math.round(T / U.length), n: rs.filter(x => !isBack(x) || type === 'hoan').length, rows: [] };
     }
-    const inv0 = type === 'chi' && !cat && !pick && !exc.some(e => catOf(e.tg) === INV) ? sum(all.filter(x => inP(x) && isInv(x)), own) : 0;
+    const inv0 = type === 'chi' && !cat && !pick && !exc.some(e => catOf(e.tg) === INV) ? invNet(all.filter(inP)) : 0;
     const r = { ...base, inv: inv0, kind: top ? 'top' : count || th ? 'lan' : last ? 'cuoi' : 'tong', type, cat, kw: or ? kwShow : pick ? kw : '', note, total: sum(rows, val), n: rows.filter(x => !isBack(x) || type === 'hoan').length, ...(th ? { nguong: th } : {}) };
     if (last) { const L = pool.filter(x => M(x) && keep(x) && (type === 'hoan' || !isBack(x)) && (!ids || ids.has(x.src)) && x.date <= today && (!p0 || inP(x))).sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0)); return { ...r, rows: L.slice(0, 5), one: L[0] || null }; }
     r.rows = top ? rows.filter(x => type !== 'chi' || !isBack(x)).sort((a, b) => own(b) - own(a)).slice(0, 5) : rows.sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0));
@@ -212,7 +216,7 @@
   // ----- báo cáo: 6 tháng, và vì sao khác tháng trước -----
   function report(all, ym, today) {
     const cur = ym === today.slice(0, 7), day = cur ? today.slice(8) : '31', pm = addM(ym, -1), first = all.reduce((m, x) => x.date < m ? x.date : m, '9999-12-31');
-    const months = []; for (let i = 5; i >= 0; i--) { const m = addM(ym, -i), L = all.filter(x => x.date.slice(0, 7) === m); months.push({ ym: m, net: sum(L, net), inv: sum(L.filter(isInv), own), thu: sum(L.filter(x => x.type === 'thu' && !isBack(x)), own), has: L.length > 0, part: first.slice(0, 7) === m && first.slice(8) > '03' }); }
+    const months = []; for (let i = 5; i >= 0; i--) { const m = addM(ym, -i), L = all.filter(x => x.date.slice(0, 7) === m); months.push({ ym: m, net: sum(L, net), inv: invNet(L), thu: sum(L.filter(isThu), own), has: L.length > 0, part: first.slice(0, 7) === m && first.slice(8) > '03' }); }
     const A = all.filter(x => x.date.slice(0, 7) === ym && x.date.slice(8) <= day && net(x)), B = all.filter(x => x.date.slice(0, 7) === pm && x.date.slice(8) <= day && net(x));
     const group = L => { const g = new Map(); for (const x of L) { const c = isBack(x) ? BACK : x.cat; g.set(c, (g.get(c) || 0) + net(x)); } return g; }, ga = group(A), gb = group(B), cats = [...new Set([...ga.keys(), ...gb.keys()])].map(c => ({ cat: c, now: ga.get(c) || 0, was: gb.get(c) || 0, d: (ga.get(c) || 0) - (gb.get(c) || 0) }));
     const why = c => { const g = new Map(), add = (L, s) => L.filter(x => (isBack(x) ? BACK : x.cat) === c).forEach(x => { const k = key(x) || strip(x.desc), o = g.get(k) || { name: x.desc, d: 0, n: 0, m: 0 }; o.d += s * net(x); s > 0 ? (o.n++, o.name = x.desc) : o.m++; g.set(k, o); }); add(A, 1); add(B, -1); return [...g.values()]; };

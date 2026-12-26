@@ -14,9 +14,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="giaodien.js?v=19"></script>
-<link rel="stylesheet" href="style.css?v=19">
-<link rel="stylesheet" href="hoi.css?v=19">
+<script src="giaodien.js?v=20"></script>
+<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="hoi.css?v=20">
 </head><body>
 
 <div id="warn" role="alert" hidden><p id="warnT"></p><div id="warnB"><button type="button" id="warnD">Tải dữ liệu gốc</button><button type="button" id="warnR">Nạp bản sao</button><button type="button" id="warnX">Đã hiểu, ẩn đi</button></div></div>
@@ -93,6 +93,14 @@
     <div id="grpHero"></div>
   </div></header>
   <div class="in body" id="grp"></div>
+</section>
+
+<section class="view" id="v-vang" aria-label="Tích sản" hidden>
+  <header class="top hero"><div class="in">
+    <div class="bar"><button type="button" class="back" id="vBack"><i data-ic="left"></i>Tổng quan</button><div class="step"><button type="button" id="vEye" aria-pressed="false" aria-label="Ẩn số tiền"></button><button type="button" id="vAdd" aria-label="Thêm vàng đã mua" data-ic="plus"></button></div></div>
+    <div id="vHero"></div>
+  </div></header>
+  <div class="in body" id="vang"></div>
 </section>
 </main>
 
@@ -291,6 +299,9 @@
 </form></dialog>
 
 <!-- Nhận nhóm từ link vào sổ -->
+<!-- Sổ vàng: mua, sửa, bán, tặng, giá, nhập Excel (vang.js thay nội dung) -->
+<dialog id="dV" aria-labelledby="hV"><div class="head"><h2 id="hV" tabindex="-1">Sổ vàng</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div><div id="vBody"></div></dialog>
+
 <dialog id="dR" aria-labelledby="hR"><div class="head"><h2 id="hR" tabindex="-1">Nhận nhóm vào sổ</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
 <form id="fR">
   <p class="foot" id="rInfo"></p>
@@ -300,24 +311,29 @@
   <button class="btn wide" id="rOk">Mở link</button>
 </form></dialog>
 
-<script src="parse.js?v=19"></script>
-<script src="chia.js?v=19"></script>
-<script src="nhom-bao.js?v=19"></script>
-<script src="receipt.js?v=19"></script>
-<script src="cards.js?v=19"></script>
-<script src="the.js?v=19"></script>
-<script src="bao.js?v=19"></script>
-<script src="uu-dai.js?v=19"></script>
-<script src="voice.js?v=19"></script>
-<script src="ocr.js?v=19"></script>
-<script src="statement.js?v=19"></script>
-<script src="luu.js?v=19"></script>
-<script src="nhom-so.js?v=19"></script>
-<script src="qr.js?v=19"></script>
-<script src="anh-nhom.js?v=19"></script>
-<script src="tom-tat.js?v=19"></script>
-<script src="app.js?v=19"></script>
-<script src="nhom.js?v=19"></script>
-<script src="dong-bo-cau-hinh.js?v=19"></script>
-<script src="dong-bo.js?v=19"></script>
-<script src="dong-bo-ui.js?v=19"></script></body></html>
+<script src="parse.js?v=20"></script>
+<script src="chia.js?v=20"></script>
+<script src="nhom-bao.js?v=20"></script>
+<script src="receipt.js?v=20"></script>
+<script src="cards.js?v=20"></script>
+<script src="the.js?v=20"></script>
+<script src="bao.js?v=20"></script>
+<script src="uu-dai.js?v=20"></script>
+<script src="voice.js?v=20"></script>
+<script src="ocr.js?v=20"></script>
+<script src="statement.js?v=20"></script>
+<script src="luu.js?v=20"></script>
+<script src="nhom-so.js?v=20"></script>
+<script src="qr.js?v=20"></script>
+<script src="anh-nhom.js?v=20"></script>
+<script src="tom-tat.js?v=20"></script>
+<script src="ts-tinh.js?v=20"></script>
+<script src="ts-nhap.js?v=20"></script>
+<script src="ts-so.js?v=20"></script>
+<script src="app.js?v=20"></script>
+<script src="nhom.js?v=20"></script>
+<script src="dong-bo-cau-hinh.js?v=20"></script>
+<script src="gia.js?v=20"></script>
+<script src="dong-bo.js?v=20"></script>
+<script src="dong-bo-ui.js?v=20"></script>
+<script src="vang.js?v=20"></script></body></html>
