@@ -1,7 +1,7 @@
 // Mở sổ khi mất mạng. Chỉ lưu tệp của app và thư viện đọc ảnh/PDF/Excel, KHÔNG BAO GIỜ lưu dữ liệu sổ (dữ liệu nằm ở localStorage/IndexedDB).
 // Mỗi bản phát hành: tăng V ở đây CÙNG LÚC với ?v= trong index.html và thu.html. Bản mới tải nền vào bộ nhớ đệm riêng,
 // chỉ dùng khi mọi trang cũ đã đóng hoặc người dùng chạm "Tải lại", nên trang không bao giờ chạy lẫn tệp cũ và mới.
-const V = 23, APP = 'sothuchi-app-v' + V, LIB = 'sothuchi-lib-2';
+const V = 24, APP = 'sothuchi-app-v' + V, LIB = 'sothuchi-lib-2';
 const JS = ['giaodien', 'parse', 'chia', 'nhom-bao', 'qr', 'anh-nhom', 'receipt', 'cards', 'the', 'bao', 'uu-dai', 'voice', 'ocr', 'statement', 'luu', 'nhom-so', 'tom-tat', 'ts-tinh', 'ts-nhap', 'gia', 'ts-so', 'app', 'vang', 'nhom', 'dong-bo-cau-hinh', 'dong-bo', 'dong-bo-ui', 'nhom-xem', 'thu'];
 const FILES = ['./', 'index.html', 'thu.html', 'nhom.html', 'style.css?v=' + V, 'hoi.css?v=' + V, ...JS.map(f => f + '.js?v=' + V), 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   ...Array.from({ length: 31 }, (_, i) => 'lich/' + String(i + 1).padStart(2, '0') + '.ics'),

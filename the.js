@@ -71,7 +71,7 @@
   const counts = x => x.cat !== 'Phí, thuế, bảo hiểm' && x.cat !== 'Tích sản, đầu tư';
   // "Online": giao dịch không quẹt thẻ tại quầy. Sao kê thường không ghi rõ, nên đoán theo tên nơi bán (sàn, ví, ứng dụng, dịch vụ số, đặt vé/phòng) và chữ online/ecom/www/.com/.vn
   const ONL = ['online', 'ecom', 'e commerce', 'internet', 'www', 'shopee', 'lazada', 'tiki', 'tiktok', 'sendo', '9pay', 'shopeepay', 'momo', 'zalopay', 'vnpay', 'grab', 'gojek', 'be group', 'xanh sm', 'netflix', 'spotify', 'youtube', 'google', 'apple com', 'itunes', 'app store', 'microsoft', 'steam', 'playstation', 'nintendo', 'facebook', 'meta', 'openai', 'chatgpt', 'anthropic', 'claude', 'canva', 'adobe', 'amazon', 'aliexpress', 'taobao', 'temu', 'shein', 'agoda', 'booking', 'traveloka', 'airbnb', 'trip com', 'klook', 'expedia', 'paypal', 'fpt play', 'vieon', 'galaxy play', 'baemin', 'shopeefood', 'foody', 'vexere'];
-  const online = x => { const t = text(x); return ONL.some(k => has(t, k)) || /[a-z0-9]\.(com|vn|net|io)\b/.test(VN.strip(String((x.desc || '') + ' ' + (x.said || ''))).toLowerCase()); };
+  const online = x => { if (x.onl === 'y') return true; if (x.onl === 'n') return false; const t = text(x); return ONL.some(k => has(t, k)) || /[a-z0-9]\.(com|vn|net|io)\b/.test(VN.strip(String((x.desc || '') + ' ' + (x.said || ''))).toLowerCase()); };
   const fits = (u, x) => { if (wide(u)) return counts(x); const t = text(x); return (u.cats || []).includes(x.cat) || (u.cats || []).includes('Online') && online(x) || keys(u).some(k => has(t, k)); };
   const alive = (u, today) => !u.het || u.het >= today;
   const order = list => list.slice().sort((a, b) => wide(a) - wide(b) || b.pt - a.pt); // mỗi khoản chỉ hưởng một ưu đãi: cụ thể trước, rồi % cao
