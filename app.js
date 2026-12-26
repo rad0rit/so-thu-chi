@@ -1091,14 +1091,14 @@ function reviewHtml(p, s) {
 }
 // Làm sạch khoản nhận từ Statement. Khoản không rõ ngày để trống, không bao giờ tự thay bằng hôm nay
 function tidy(list, p, first) {
-  // Thẻ có ngày sao kê cần khoản trả nợ để biết còn phải trả bao nhiêu: tích sẵn, trừ khi sổ đã có khoản trả cùng số tiền gần đó
+  // Khoản trả nợ thẻ cần có trong sổ để biết thẻ còn nợ bao nhiêu: tích sẵn (có hay chưa có ngày sao kê), trừ khi sổ đã có khoản trả cùng số tiền gần đó
   const cs = srcs.find(s => s.id === p.src);
   const plans = all.filter(x => x.src === p.src && THE.isGop(x)), usedG = new Set();
   if (plans.length) list = Object.assign(list.map(x => {
     if (!x || x.type !== 'chi' || x.dup || x.pair || !realDate(x.date)) return x; const w = VN.strip(str(x.desc) + ' ' + str(x.said)), named = /\b(gop|tra gop|installment|instalment|epp|ipp|trg)\b/.test(w), frac = /(?:^|\s)(\d{1,2})\/(\d{1,2})(?=\s|$)/.exec(w), c0 = cs && cs.chot || 31;
     const g = plans.find(g => { const b = g.amount / g.gop, id = g.id + x.date.slice(0, 7), a = THE.gopAt(g, c0, THE.cycle(c0, x.date).to, THE.refOf(g, all)); return !usedG.has(id) && x.date > g.date && Math.abs(x.amount - b) <= Math.max(2000, b * .02) && (a.pay || THE.gopAt(g, c0, THE.cycle(c0, x.date, 1).to).pay) && (named || frac && +frac[2] === g.gop && Math.abs(+frac[1] - a.k) <= 1); }); if (!g) return x; usedG.add(g.id + x.date.slice(0, 7)); return { ...x, off: true, check: false, why: `Đã nằm trong khoản trả góp “${g.desc}”` };
   }), { asks: list.asks });
-  if (cs && cs.chot) {
+  if (cs) {
     const pays = list.filter(x => x && x.type === 'chuyen' && x.to === p.src && !x.pair), can = [], got = new Map(), used = new Set(), gap = (a, b) => realDate(a) && realDate(b) ? Math.abs(new Date(a) - new Date(b)) / DAY : 4;
     for (const x of pays) for (const t of all) if (t.type === 'chuyen' && t.to === p.src && t.amount === x.amount && gap(t.date, x.date) <= 5) can.push({ x, t, n: gap(t.date, x.date) });
     for (const c of can.sort((a, b) => a.n - b.n)) if (!got.has(c.x) && !used.has(c.t.id)) { got.set(c.x, c.t.id); used.add(c.t.id); } // mỗi khoản trong sổ chỉ nhận một dòng: trả hai lần cùng số tiền là hai khoản
