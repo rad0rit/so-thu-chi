@@ -64,7 +64,8 @@
   ].flatMap(([m, s]) => s.split(',').map(k => [strip(k), m])).sort((a, b) => b[0].length - a[0].length);
   // Nơi bán đứng trước trong tên thắng ("CGV Vincom" là rạp phim, không phải trung tâm thương mại); cùng chỗ thì khóa dài hơn thắng
   const at = (t, k) => { const i = (' ' + t + ' ').indexOf(' ' + k + ' '); return i >= 0 ? i : k.length > 5 ? t.replace(/ /g, '').indexOf(k.replace(/ /g, '')) : -1; };
-  const guess = desc => { const t = strip(desc); if (!t) return null; let best = null; for (const [k, m] of SHOPS) { const i = at(t, k); if (i >= 0 && (!best || i < best.i || i === best.i && k.length > best.k.length)) best = { i, k, m }; } return best ? best.m : null; };
+  // prefix: đang gõ dở ("highland", "bach hoa"): từ 4 chữ trở lên thì nhận nơi bán có tên bắt đầu bằng chữ đã gõ
+  const guess = (desc, prefix) => { const t = strip(desc); if (!t) return null; let best = null; for (const [k, m] of SHOPS) { const i = at(t, k); if (i >= 0 && (!best || i < best.i || i === best.i && k.length > best.k.length)) best = { i, k, m }; } if (!best && prefix && t.length >= 4) { const h = SHOPS.find(([k]) => k.startsWith(t) || k.replace(/ /g, '').startsWith(t.replace(/ /g, ''))); if (h) return h[1]; } return best ? best.m : null; };
   const ok = n => Number.isInteger(n) && n >= 0 && n <= 9999;
   // MCC của một khoản: MCC đã ghi, không có thì đoán theo tên nơi bán
   const of = x => ok(x && x.mcc) ? x.mcc : guess(((x && x.desc) || '') + ' ' + ((x && x.said) || ''));
