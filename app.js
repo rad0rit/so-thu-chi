@@ -1527,4 +1527,8 @@ where(false); navigator.storage && navigator.storage.persist && navigator.storag
 addEventListener('storage', e => { if (e.key === null || e.key.startsWith(PRE) && !e.key.startsWith(PRE + 'dongbo.')) refresh(); });
 document.addEventListener('visibilitychange', () => document.hidden || refresh());
 addEventListener('pageshow', e => e.persisted && refresh());
+// Mở thẳng một màn hoặc một việc từ đường dẫn (widget, phím tắt, dấu trang). #vang do vang.js lo
+const ROUTE = { '#tx': () => go('tx'), '#giaodich': () => go('tx'), '#cards': () => go('cards'), '#the': () => go('cards'), '#nhom': () => go('nhom'), '#settings': () => go('set'), '#caidat': () => go('set'), '#ghi': () => openG(), '#nhap': () => openI(''), '#quet': () => openQ(), '#baocao': () => openB() };
+function route() { const f = ROUTE[location.hash]; if (!f) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } setTimeout(f, 0); }
+addEventListener('hashchange', route); route();
 }
