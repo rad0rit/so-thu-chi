@@ -21,6 +21,14 @@
     [7311, 7311, 'Kinh doanh'], [7333, 7333, 'Kinh doanh'], [7399, 7399, 'Kinh doanh'],
     [5960, 5960, 'Phí, thuế, bảo hiểm'], [6300, 6399, 'Phí, thuế, bảo hiểm'], [9211, 9399, 'Phí, thuế, bảo hiểm'],
     [5094, 5094, 'Tích sản, đầu tư'], [5944, 5944, 'Tích sản, đầu tư'], [6211, 6211, 'Tích sản, đầu tư'],
+    [780, 780, 'Nhà cửa, hóa đơn'], [1520, 1799, 'Nhà cửa, hóa đơn'], [5039, 5039, 'Nhà cửa, hóa đơn'], [5072, 5074, 'Nhà cửa, hóa đơn'], [5198, 5198, 'Nhà cửa, hóa đơn'], [7210, 7217, 'Nhà cửa, hóa đơn'], [7342, 7342, 'Nhà cửa, hóa đơn'], [7622, 7629, 'Nhà cửa, hóa đơn'], [7641, 7699, 'Nhà cửa, hóa đơn'],
+    [5298, 5298, 'Siêu thị, đi chợ'], [5921, 5921, 'Siêu thị, đi chợ'],
+    [5021, 5021, 'Kinh doanh'], [5044, 5046, 'Kinh doanh'], [5085, 5085, 'Kinh doanh'], [5169, 5169, 'Kinh doanh'], [2741, 2791, 'Kinh doanh'], [7332, 7339, 'Kinh doanh'], [7361, 7361, 'Kinh doanh'], [7389, 7394, 'Kinh doanh'], [8734, 8743, 'Kinh doanh'], [8911, 8999, 'Kinh doanh'],
+    [7251, 7251, 'Quần áo, làm đẹp'], [7295, 7295, 'Gia đình, quà tặng'], [8351, 8351, 'Gia đình, quà tặng'], [7261, 7261, 'Gia đình, quà tặng'], [8641, 8699, 'Gia đình, quà tặng'],
+    [7276, 7276, 'Phí, thuế, bảo hiểm'], [7321, 7322, 'Phí, thuế, bảo hiểm'], [8110, 8111, 'Phí, thuế, bảo hiểm'], [9402, 9411, 'Phí, thuế, bảo hiểm'],
+    [7221, 7221, 'Giải trí'], [7273, 7273, 'Giải trí'], [7395, 7395, 'Giải trí'], [7800, 7802, 'Giải trí'], [9754, 9754, 'Giải trí'],
+    [4729, 4729, 'Đi lại'], [5013, 5013, 'Đi lại'], [7511, 7511, 'Đi lại'], [7524, 7524, 'Đi lại'], [8675, 8675, 'Đi lại'],
+    [5099, 5099, 'Mua sắm khác'], [5131, 5131, 'Mua sắm khác'], [5199, 5199, 'Mua sắm khác'], [5297, 5297, 'Mua sắm khác'], [5832, 5832, 'Mua sắm khác'], [5961, 5963, 'Mua sắm khác'], [7278, 7278, 'Mua sắm khác'], [7631, 7631, 'Mua sắm khác'],
     [5262, 5262, 'Mua sắm khác'], [5300, 5399, 'Mua sắm khác'], [5931, 5941, 'Mua sắm khác'], [5949, 5950, 'Mua sắm khác'], [5964, 5969, 'Mua sắm khác'], [5970, 5974, 'Mua sắm khác'], [5978, 5999, 'Mua sắm khác'],
   ];
   const NAMES = { 5811: 'Dịch vụ ăn uống', 5812: 'Nhà hàng', 5813: 'Quán bar', 5814: 'Đồ ăn nhanh, cà phê', 5411: 'Siêu thị', 5499: 'Cửa hàng tiện lợi', 5451: 'Cửa hàng sữa', 4121: 'Taxi, xe công nghệ', 4131: 'Xe khách', 4111: 'Vận tải hành khách', 4784: 'Phí cầu đường', 5541: 'Cây xăng', 5542: 'Cây xăng tự động', 4511: 'Hãng bay', 4722: 'Đại lý du lịch, đặt vé', 7011: 'Khách sạn', 7832: 'Rạp chiếu phim', 5815: 'Nội dung số', 5816: 'Trò chơi số', 5817: 'Ứng dụng số', 5818: 'Dịch vụ số', 4899: 'Truyền hình, dịch vụ mạng', 4814: 'Viễn thông', 4900: 'Điện, nước', 5262: 'Sàn thương mại điện tử', 5311: 'Cửa hàng bách hóa', 5331: 'Cửa hàng tạp hóa', 5399: 'Bán lẻ tổng hợp', 5999: 'Bán lẻ khác', 5651: 'Quần áo', 5941: 'Đồ thể thao', 5732: 'Điện máy, điện thoại', 5912: 'Nhà thuốc', 6300: 'Bảo hiểm', 7399: 'Dịch vụ doanh nghiệp', 5734: 'Phần mềm' };
@@ -66,7 +74,13 @@
   const LISTS = new Map(), inList = (m, s) => { if (!ok(m) || !s) return false; let L = LISTS.get(s); if (!L) LISTS.set(s, L = parse(s)); return L.some(([a, b]) => m >= a && m <= b); };
   const clean = s => parse(s).map(([a, b]) => a === b ? String(a).padStart(4, '0') : String(a).padStart(4, '0') + '-' + String(b).padStart(4, '0')).join(', ').slice(0, 400);
   const say = m => ok(m) ? String(m).padStart(4, '0') + (NAMES[m] ? ' · ' + NAMES[m] : catOf(m) ? ' · ' + catOf(m) : '') : '';
-  root.MCC = { of, guess, catOf, parse, inList, clean, say, ok };
+  // Tra cứu: theo mã ("5814"), theo chữ ("cà phê", "hotel") hoặc theo tên nơi bán quen ("highlands"). Cần mcc-data.js
+  const find = (q, max = 30) => { const D = root.MCC_DATA; if (!D) return []; const s = strip(q); if (!s) return [];
+    const row = r => ({ mcc: r[0], vi: r[1], en: r[2], nhom: D.nhom[r[3]] || '', cat: catOf(r[0]), the: D.the.filter(b => Object.values(b.dm).some(L => inList(r[0], L))).map(b => b.the + ': ' + Object.keys(b.dm).filter(k => inList(r[0], b.dm[k])).join(', ')), tru: D.the.filter(b => b.tru && inList(r[0], b.tru)).map(b => b.the) });
+    if (/^\d{1,4}$/.test(s)) { const n = +s; return D.ma.filter(r => String(r[0]).padStart(4, '0').startsWith(s.padStart(Math.min(4, s.length), '0')) || r[0] === n).slice(0, max).map(row); }
+    const g = guess(q), hit = r => strip(r[1] + ' ' + r[2]).includes(s);
+    return [...(g ? D.ma.filter(r => r[0] === g) : []), ...D.ma.filter(r => r[0] !== g && hit(r))].slice(0, max).map(row); };
+  root.MCC = { of, guess, catOf, parse, inList, clean, say, ok, find };
   // Tên nơi bán quen mà từ khóa của sổ chưa chắc: lấy danh mục theo MCC thường gặp
   if (VN && VN.classify && !VN.classify.mcc) {
     const base = VN.classify, findCat0 = VN.findCat;
