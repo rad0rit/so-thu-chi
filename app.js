@@ -957,7 +957,8 @@ function drawQ() {
   // Gõ tên nơi bán online (Shopee, Lazada, TikTok…) thì chọn Online, vẫn xét cả ưu đãi theo danh mục của nơi bán đó
   // Mỗi lần gõ đoán lại từ đầu (không giữ chip của lần gõ trước); xóa hết chữ thì về chip đã chọn. Gõ dở ("highland") vẫn nhận nơi bán quen
   const shop = $('qShop').value.trim(); let kCat = '';
-  if (shop) { const k = VN.classify(shop, 'chi', rules); kCat = k.sure ? k.cat : window.MCC && MCC.catOf(MCC.guess(shop, true)) || ''; qCat = THE.online({ desc: shop }) || window.MCC && MCC.guess(shop, true) === 5262 ? 'Online' : kCat; } else qCat = qPick;
+  if (shop) { const k = VN.classify(shop, 'chi', rules); const nm = VN.strip(shop), byName = VN.catNames('chi').find(c => c.split(', ').some(w => VN.strip(w) === nm || nm.length >= 4 && VN.strip(w).startsWith(nm)));   // gõ tên danh mục ("siêu thị", "ăn uống")
+    kCat = byName || (k.sure ? k.cat : window.MCC && MCC.catOf(MCC.guess(shop, true)) || ''); qCat = THE.online({ desc: shop }) || window.MCC && MCC.guess(shop, true) === 5262 ? 'Online' : kCat; } else qCat = qPick;
   $('qCat').innerHTML = ['Online', ...VN.catNames('chi').filter(c => c !== INV)].map(c => `<button type="button" class="chip${qCat === c ? ' on' : ''}" aria-pressed="${qCat === c}" data-c="${E(c)}">${E(c)}</button>`).join('');
   const L = THE.best(live().filter(s => s.kind === 'the'), all, today(), qCat === 'Online' && kCat ? kCat : qCat, shop, qCat === 'Online');
   $('qOut').innerHTML = L.length ? `<div class="group">${L.map((o, i) => `<div class="cell${o.full ? ' off' : ''}">${swatch(o.card)}<span><b>${E(o.card.name)}</b><small>${perkHead(o.u)} · ${E(o.u.ten)}</small><small class="${o.full || o.need ? 'hot' : ''}">${E(perkNote(o))}</small></span>${!i && !o.full && !o.need ? '<em class="tag">Lợi nhất</em>' : ''}</div>`).join('')}</div><p class="foot">Xếp theo ưu đãi bạn đã lưu và số đã chi trong sổ.${mccHint(shop)}</p>` : '<p class="empty">Chưa thẻ nào có ưu đãi cho mục này.</p>';
