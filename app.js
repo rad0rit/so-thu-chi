@@ -131,6 +131,7 @@ const IC = {
   photo: 'M5.500 4.500h13A1.500 1.500 0 0 1 20 6v12a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18V6a1.500 1.500 0 0 1 1.500-1.500ZM4.300 16.500 9 11.800l3.800 3.800 2.200-2.200 4.700 4.300M15.300 9h.01', import: 'M12 3.800v10.400M8 10.500l4 4 4-4M4 15.500V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.500',
   save: 'M12 14.500V4M8 7.700l4-4 4 4M4 15.500V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.500', restore: 'M4.500 5v5h5M5 10a7.500 7.500 0 1 1-.4 4.200', sheet: 'M6.500 3.500h7.800L19 8.200V19a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19V5a1.500 1.500 0 0 1 1.500-1.500ZM14 3.800v4.700h4.700M8.500 12.500h7M8.500 16h7', lock: 'M7 10.500h10a1.500 1.500 0 0 1 1.500 1.500v6.500A1.500 1.500 0 0 1 17 20H7a1.500 1.500 0 0 1-1.500-1.500V12A1.500 1.500 0 0 1 7 10.500ZM8.500 10.300V7.500a3.500 3.500 0 0 1 7 0v2.800',
   users: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM3 19.500c.6-3.300 3-5.300 6-5.300s5.400 2 6 5.300M16 4.300a3.300 3.300 0 0 1 0 6.400M18 14.500c1.700.7 2.800 2.400 3.200 5',
+  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3.5 12h17M12 3c2.400 2.500 3.600 5.500 3.600 9s-1.200 6.500-3.600 9M12 3c-2.400 2.500-3.600 5.500-3.600 9s1.200 6.500 3.600 9',
   trash: 'M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12a1.300 1.300 0 0 0 1.300 1.200h6.800a1.300 1.300 0 0 0 1.300-1.200l.8-12M10.200 11v5.500M13.800 11v5.500', alert: 'M12 8v5M12 16.200h.01M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17Z', bank: 'M4 9.500 12 4.500l8 5ZM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16', cash: 'M4 6.500h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14.400a2.400 2.400 0 1 0 0-4.800 2.400 2.400 0 0 0 0 4.800ZM6.300 12h.01M17.700 12h.01', wallet: 'M18 7.500V6a1.500 1.500 0 0 0-1.500-1.500H6A2 2 0 0 0 4 6.500V17a2.500 2.500 0 0 0 2.500 2.500h12A1.500 1.500 0 0 0 20 18V9a1.500 1.500 0 0 0-1.500-1.500H6M16 13.500h.01',
 };
 // Danh mục: [màu theo vòng sắc độ, nét vẽ]
@@ -351,9 +352,15 @@ function perkNote(o) {
   if (o.need > 0) return `Chi thêm ${vnd(o.need)}đ trước ${end} mới đủ mức tối thiểu ${vnd(u.toi)}đ`;
   return o.full ? `Đã đạt trần tới ${end}, nên dùng thẻ khác` : o.room !== null ? `Còn chi được ${vnd(o.room)}đ nữa tới khi đạt trần, đến ${end}` : `Tính đến ${end}`;
 }
+// Các khoản được tính vào ưu đãi trong kỳ, mới nhất trước, để đối chiếu với sao kê. Hoàn tiền trả hàng thì trừ đi
+function perkItems(o) {
+  if (!o.live || !o.items || !o.items.length) return '';
+  const L = o.items.slice().sort((a, b) => b.x.date.localeCompare(a.x.date)), per = o.u.kieu === 'diem' ? o.u.gia || 1 : 1, n = L.length;
+  return `<details class="uuL"><summary>Xem ${n} khoản được tính kỳ này</summary>${L.map(({ x, s }) => `<button type="button" class="uuR" data-gtx="${E(x.id)}"><span>${E(dm(x.date))}</span><b>${E(x.desc || x.cat)}</b><span class="n">${s < 0 ? "−" : ""}${vnd(x.amount)}đ</span><small class="n">${s < 0 ? '−' : '+'}${vnd(Math.floor(x.amount * o.u.pt / 100 / per))}${unit(o.u)}</small></button>`).join('')}</details>`;
+}
 function perkHtml(s) {
   const L = THE.perks(s, all, today());
-  return `<h2>Ưu đãi của thẻ</h2><div class="group">${L.map(o => `<button type="button" class="cell uu${o.live ? '' : ' no'}" data-uu="${E(o.u.id)}"><span><b>${perkHead(o.u)} · ${E(o.u.ten)}</b>${perkWhere(o.u) === o.u.ten ? '' : `<small>${E(perkWhere(o.u))}</small>`}${o.live ? `${o.u.tran ? `<i class="track"><i style="width:${Math.min(100, o.allGot / o.u.tran * 100)}%"></i></i>` : ''}<small class="n">Tạm tính ${vnd(o.got)}${o.u.tran ? ' / ' + vnd(o.u.tran) : ''}${unit(o.u)}${o.u.nhom && o.u.tran ? `, cả nhóm ${vnd(o.allGot)}` : ''}</small>` : ''}<small class="${o.full || o.need ? 'hot' : ''}">${E(perkNote(o))}</small></span>${ic('right')}</button>`).join('')}<button type="button" class="cell link" data-c2="uu">${ic('plus')}Thêm ưu đãi</button></div>${L.length ? `<p class="foot">Số tạm tính theo sổ. Ngân hàng còn loại trừ một số giao dịch.${L.some(o => o.u.ky === 'sk' && !o.byCycle) ? ' Chưa có ngày sao kê nên đang tính theo tháng.' : ''}</p>` : ''}`;
+  return `<h2>Ưu đãi của thẻ</h2><div class="group">${L.map(o => `<button type="button" class="cell uu${o.live ? '' : ' no'}" data-uu="${E(o.u.id)}"><span><b>${perkHead(o.u)} · ${E(o.u.ten)}</b>${perkWhere(o.u) === o.u.ten ? '' : `<small>${E(perkWhere(o.u))}</small>`}${o.live ? `${o.u.tran ? `<i class="track"><i style="width:${Math.min(100, o.allGot / o.u.tran * 100)}%"></i></i>` : ''}<small class="n">Tạm tính ${vnd(o.got)}${o.u.tran ? ' / ' + vnd(o.u.tran) : ''}${unit(o.u)}${o.u.nhom && o.u.tran ? `, cả nhóm ${vnd(o.allGot)}` : ''}</small>` : ''}<small class="${o.full || o.need ? 'hot' : ''}">${E(perkNote(o))}</small></span>${ic('right')}</button>${perkItems(o)}`).join('')}<button type="button" class="cell link" data-c2="uu">${ic('plus')}Thêm ưu đãi</button></div>${L.length ? `<p class="foot">Số tạm tính theo sổ. Ngân hàng còn loại trừ một số giao dịch.${L.some(o => o.u.ky === 'sk' && !o.byCycle) ? ' Chưa có ngày sao kê nên đang tính theo tháng.' : ''}</p>` : ''}`;
 }
 function freshHtml(s) {
   const f = s.kind !== 'mat' && lastIn(s.id); if (!f) return '';
@@ -649,9 +656,10 @@ function pump() {
 // ----- sửa giao dịch -----
 const opts = (a, v) => a.map(([k, l]) => `<option value="${E(k)}"${k === v ? ' selected' : ''}>${E(l)}</option>`).join('');
 const radio = (id, v) => { const a = $$('input', $(id)); if (v !== undefined) a.forEach(r => r.checked = r.value === v); return (a.find(r => r.checked) || {}).value; };
+const onlTile = () => `<button type="button" data-onl aria-pressed="${$('eOnl').checked}"><i class="cat" style="${tint('Điện tử, công nghệ')}">${svg(IC.globe)}</i><span>Online</span></button>`;   // bật/tắt Mua online, không đổi danh mục
 const catGrid = (t, cur) => { const a = VN.catNames(t); if (cur && !a.includes(cur)) a.push(cur); return a.map(c => `<button type="button" data-c="${E(c)}" aria-pressed="${c === cur}">${catIc(c)}<span>${E(c)}</span></button>`).join(''); };
 let eCat = '';
-function setCat(c) { eCat = c; $('eCat').innerHTML = `<span>Danh mục</span><b>${catIc(c)}${E(c)}</b>${ic('down')}`; $$('button', $('eGrid')).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === c))); }
+function setCat(c) { eCat = c; const onl = radio('eType') === 'chi' && $('eOnl').checked; $('eCat').innerHTML = `<span>Danh mục</span><b>${catIc(c)}${E(c)}${onl ? ' · Online' : ''}</b>${ic('down')}`; $$('button[data-c]', $('eGrid')).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === c))); }
 const grid = on => { $('eGrid').hidden = !on; $('eCat').setAttribute('aria-expanded', String(on)); };
 const gopUI = () => { const c = srcs.find(s => s.id === $('eSrc').value); $('lGop').hidden = radio('eType') !== 'chi' || !!(edit && (edit.row || edit.nhom)) || !(c && c.kind === 'the' || $('eGop').value); };
 $('eSrc').addEventListener('change', gopUI);
@@ -659,11 +667,14 @@ $('eSrc').addEventListener('change', gopUI);
 const onlGuess = (desc, said) => !!(window.THE && THE.online({ desc, said }));
 // MCC: ô để trống thì sổ đoán theo tên nơi bán (MCC thường gặp), ghi số thì dùng số đó
 function mccUI(x) { $('eMcc').value = window.MCC && MCC.ok(x.mcc) ? String(x.mcc).padStart(4, '0') : ''; const g = window.MCC && !MCC.ok(x.mcc) && MCC.guess((x.desc || '') + ' ' + (x.said || '')); $('eMccH').textContent = g ? 'Thường gặp: ' + MCC.say(g) : ''; }
-function onlUI(x) { const g = onlGuess(x.desc, x.said); $('eOnl').checked = x.onl === 'y' || x.onl !== 'n' && g; $('eOnlH').textContent = x.onl ? 'Bạn đã chọn' : g ? 'Tự nhận theo tên nơi bán' : ''; }
+function onlUI(x) { const g = onlGuess(x.desc, x.said); $('eOnl').checked = x.onl === 'y' || x.onl !== 'n' && g; $('eOnlH').textContent = x.onl ? 'Bạn đã chọn' : g ? 'Tự nhận theo tên nơi bán' : ''; onlShow(); }
 const onlPick = (desc, said) => { const v = $('eOnl').checked; return v === onlGuess(desc, said) ? '' : v ? 'y' : 'n'; };
-function typeUI(cat) { $('lCho').hidden = radio('eType') !== 'chi' || !!(edit && edit.row); $('lOnl').hidden = radio('eType') !== 'chi'; $('lMcc').hidden = radio('eType') !== 'chi'; const t = radio('eType'), names = VN.catNames(t); $('eGrid').innerHTML = catGrid(t, cat); setCat(cat || names[names.length - 1]); grid(false); $('eCat').hidden = t === 'chuyen'; $('lTo').hidden = t !== 'chuyen'; $('lSrc').textContent = t === 'thu' ? 'Vào nguồn' : t === 'chuyen' ? 'Từ nguồn' : 'Nguồn tiền'; gopUI(); }
+function typeUI(cat) { $('lCho').hidden = radio('eType') !== 'chi' || !!(edit && edit.row); $('lOnl').hidden = radio('eType') !== 'chi'; $('lMcc').hidden = radio('eType') !== 'chi'; const t = radio('eType'), names = VN.catNames(t); $('eGrid').innerHTML = catGrid(t, cat) + (t === 'chi' ? onlTile() : ''); setCat(cat || names[names.length - 1]); grid(false); $('eCat').hidden = t === 'chuyen'; $('lTo').hidden = t !== 'chuyen'; $('lSrc').textContent = t === 'thu' ? 'Vào nguồn' : t === 'chuyen' ? 'Từ nguồn' : 'Nguồn tiền'; gopUI(); }
 $('eCat').onclick = () => { grid($('eGrid').hidden); if (!$('eGrid').hidden) $('eCat').scrollIntoView({ block: 'nearest', behavior: smooth() }); };
-$('eGrid').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { setCat(b.dataset.c); grid(false); } };
+$('eGrid').onclick = e => { const o = e.target.closest('[data-onl]'); if (o) { $('eOnl').checked = !$('eOnl').checked; onlSync(); return; } const b = e.target.closest('[data-c]'); if (b) { setCat(b.dataset.c); grid(false); } };
+function onlShow() { const t = $('eGrid').querySelector('[data-onl]'); if (t) t.setAttribute('aria-pressed', String($('eOnl').checked)); if (eCat) setCat(eCat); }
+function onlSync() { $('eOnlH').textContent = 'Bạn đã chọn'; onlShow(); }
+$('eOnl').addEventListener('change', onlSync);
 const err = t => { $('eErr').textContent = t || ''; $('eErr').hidden = !t; };
 function openTx(x, msg) {
   if (x.id) hush(); err('');

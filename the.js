@@ -88,14 +88,14 @@
   }
   function perks(card, txs, today) {
     const list = card.uu || [], mine = txs.filter(x => x.src === card.id && !isGop(x)), out = new Map();
-    for (const u of list) { const byCycle = u.ky !== 'thang' && okDay(card.chot), p = byCycle ? cycle(card.chot, today) : month(today); out.set(u, { u, ...p, byCycle, sum: 0, all: 0, live: alive(u, today) }); }
+    for (const u of list) { const byCycle = u.ky !== 'thang' && okDay(card.chot), p = byCycle ? cycle(card.chot, today) : month(today); out.set(u, { u, ...p, byCycle, sum: 0, all: 0, items: [], live: alive(u, today) }); }
     const rank = order(list.filter(u => alive(u, today)));
     for (const x of mine) {
       const s = x.type === 'chi' ? 1 : isBack(x) && !isReward(x) ? -1 : 0; if (!s) continue;
       // khoản hoàn mang danh mục "Hoàn tiền": xét theo danh mục đoán từ tên nơi bán
       const y = s > 0 ? x : { ...x, cat: VN.findCat(x.desc || '', 'chi', []) };
       if (counts(y)) for (const u of rank) { const o = out.get(u); if (inside(x, o)) o.all += s * x.amount; }
-      const u = rank.find(u => inside(x, out.get(u)) && fits(u, y)); if (u) out.get(u).sum += s * x.amount;
+      const u = rank.find(u => inside(x, out.get(u)) && fits(u, y)); if (u) { out.get(u).sum += s * x.amount; out.get(u).items.push({ x, s }); }   // items: các khoản được tính, để đối chiếu
     }
     const per = u => u.kieu === 'diem' ? u.gia || 1 : 1, raw = u => Math.max(0, out.get(u).sum) * u.pt / 100 / per(u), used = new Map();
     // Cùng nhóm thì chung một trần, tính bằng đồng (điểm × giá trị một điểm). Chỉ gộp khi cùng cách tính kỳ và quy được về cùng đơn vị

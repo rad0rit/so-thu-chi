@@ -403,3 +403,11 @@ body{font-family:-apple-system,"SF Pro Text",system-ui,sans-serif}
 #vNo h2{font-size:calc(17px*var(--co));margin:20px 0 8px}#vNo .cell b.n{font-weight:600}#vNo .btn{margin-top:14px}
 @media(max-width:360px){.vgact2 .pill{padding:0 11px}.vgf{gap:6px}.vgf .chip{padding:0 12px}}
 .duo2 b span.vgd,.duo2 b span.vgu,.duo2 b span.vgm{display:inline;font-size:inherit}.duo2 b span.vgd{color:var(--am)}.duo2 b span.vgu{color:var(--duong)}
+/* Ưu đãi: danh sách khoản được tính để đối chiếu */
+.uuL{border-top:1px solid var(--vien);margin:0 16px}
+.uuL summary{min-height:44px;display:flex;align-items:center;color:var(--nhan-chu);font-weight:600;cursor:pointer;list-style:none}
+.uuL summary::-webkit-details-marker{display:none}
+.uuL summary::after{content:'▾';margin-left:6px;font-size:.8em}.uuL[open] summary::after{content:'▴'}
+.uuR{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;row-gap:2px;align-items:baseline;width:100%;padding:10px 0;border:0;border-top:1px solid var(--vien);background:none;color:inherit;font:inherit;text-align:left}
+.uuR span:first-child{color:var(--chu-phu);font-size:.9em}.uuR b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uuR small{grid-column:3;justify-self:end;color:var(--chu-phu)}
