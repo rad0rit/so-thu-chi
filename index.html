@@ -14,9 +14,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="giaodien.js?v=28"></script>
-<link rel="stylesheet" href="style.css?v=28">
-<link rel="stylesheet" href="hoi.css?v=28">
+<script src="giaodien.js?v=29"></script>
+<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="hoi.css?v=29">
 </head><body>
 
 <div id="warn" role="alert" hidden><p id="warnT"></p><div id="warnB"><button type="button" id="warnD">Tải dữ liệu gốc</button><button type="button" id="warnR">Nạp bản sao</button><button type="button" id="warnX">Đã hiểu, ẩn đi</button></div></div>
@@ -154,6 +154,7 @@
     <button type="button" class="cell row" id="eCat" aria-expanded="false" aria-controls="eGrid"></button>
     <div id="eGrid" class="grid" hidden></div>
     <label class="cell row" id="lOnl"><span>Mua online<small id="eOnlH"></small></span><input id="eOnl" type="checkbox"></label>
+    <label class="cell row" id="lMcc"><span>Mã MCC<small id="eMccH"></small></span><input id="eMcc" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Không bắt buộc"></label>
     <label class="cell row"><span id="lSrc">Nguồn tiền</span><select id="eSrc"></select></label>
     <label class="cell row" id="lTo"><span>Chuyển đến</span><select id="eTo"></select></label>
     <label class="cell row"><span>Ngày</span><input id="eDate" type="date"></label>
@@ -197,6 +198,8 @@
   <div class="two2"><label class="fld"><span>Nhận lại (%)</span><input id="uPt" inputmode="decimal" autocomplete="off" placeholder="10"></label><label class="fld" id="lGia"><span>1 điểm đổi được (đồng)</span><input id="uGia" inputmode="decimal" autocomplete="off" placeholder="1"></label></div>
   <p class="lb">Áp dụng cho danh mục nào? Bỏ trống là mọi chi tiêu</p><div class="chipw" id="uCat"></div>
   <label class="fld"><span>Hoặc theo nơi bán, ngăn bằng dấu phẩy</span><input id="uNoi" maxlength="300" autocomplete="off" autocapitalize="off" placeholder="shopee, lazada, tiki"></label>
+  <label class="fld"><span>Hoặc theo mã MCC, ví dụ 5811-5814, 5411</span><input id="uMcc" maxlength="400" inputmode="numeric" autocomplete="off" placeholder="Bỏ trống nếu không xét MCC"></label>
+  <label class="fld"><span>Trừ mã MCC, nếu có</span><input id="uTruMcc" maxlength="400" inputmode="numeric" autocomplete="off" placeholder="Ví dụ 4900, 4814, 6300"></label>
   <div class="two2"><label class="fld"><span id="tTran">Trần mỗi kỳ (đồng)</span><input id="uTran" inputmode="numeric" autocomplete="off" placeholder="300.000"></label><label class="fld"><span>Phải chi tối thiểu (đồng)</span><input id="uToi" inputmode="numeric" autocomplete="off" placeholder="3.000.000"></label></div>
   <label class="fld"><span>Chỉ tính giao dịch từ (đồng)</span><input id="uMin1" inputmode="numeric" autocomplete="off" placeholder="Bỏ trống nếu giao dịch nào cũng được, ví dụ 100.000"></label>
   <div class="group ug"><label class="cell row"><span>Tính theo</span><select id="uKy"><option value="sk">Kỳ sao kê</option><option value="thang">Tháng dương lịch</option></select></label><label class="cell row"><span>Hết hạn</span><input id="uHet" type="date"></label></div>
@@ -313,29 +316,30 @@
   <button class="btn wide" id="rOk">Mở link</button>
 </form></dialog>
 
-<script src="parse.js?v=28"></script>
-<script src="chia.js?v=28"></script>
-<script src="nhom-bao.js?v=28"></script>
-<script src="receipt.js?v=28"></script>
-<script src="cards.js?v=28"></script>
-<script src="the.js?v=28"></script>
-<script src="bao.js?v=28"></script>
-<script src="uu-dai.js?v=28"></script>
-<script src="voice.js?v=28"></script>
-<script src="ocr.js?v=28"></script>
-<script src="statement.js?v=28"></script>
-<script src="luu.js?v=28"></script>
-<script src="nhom-so.js?v=28"></script>
-<script src="qr.js?v=28"></script>
-<script src="anh-nhom.js?v=28"></script>
-<script src="tom-tat.js?v=28"></script>
-<script src="ts-tinh.js?v=28"></script>
-<script src="ts-nhap.js?v=28"></script>
-<script src="ts-so.js?v=28"></script>
-<script src="app.js?v=28"></script>
-<script src="nhom.js?v=28"></script>
-<script src="dong-bo-cau-hinh.js?v=28"></script>
-<script src="gia.js?v=28"></script>
-<script src="dong-bo.js?v=28"></script>
-<script src="dong-bo-ui.js?v=28"></script>
-<script src="vang.js?v=28"></script></body></html>
+<script src="parse.js?v=29"></script>
+<script src="mcc.js?v=29"></script>
+<script src="chia.js?v=29"></script>
+<script src="nhom-bao.js?v=29"></script>
+<script src="receipt.js?v=29"></script>
+<script src="cards.js?v=29"></script>
+<script src="the.js?v=29"></script>
+<script src="bao.js?v=29"></script>
+<script src="uu-dai.js?v=29"></script>
+<script src="voice.js?v=29"></script>
+<script src="ocr.js?v=29"></script>
+<script src="statement.js?v=29"></script>
+<script src="luu.js?v=29"></script>
+<script src="nhom-so.js?v=29"></script>
+<script src="qr.js?v=29"></script>
+<script src="anh-nhom.js?v=29"></script>
+<script src="tom-tat.js?v=29"></script>
+<script src="ts-tinh.js?v=29"></script>
+<script src="ts-nhap.js?v=29"></script>
+<script src="ts-so.js?v=29"></script>
+<script src="app.js?v=29"></script>
+<script src="nhom.js?v=29"></script>
+<script src="dong-bo-cau-hinh.js?v=29"></script>
+<script src="gia.js?v=29"></script>
+<script src="dong-bo.js?v=29"></script>
+<script src="dong-bo-ui.js?v=29"></script>
+<script src="vang.js?v=29"></script></body></html>
