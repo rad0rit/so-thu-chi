@@ -68,7 +68,7 @@
     return { gap, hints: out.filter(h => h.k !== 'trong').slice(0, 3).concat(out.filter(h => h.k === 'trong').sort((a, b) => num(b.to) - num(b.from) - num(a.to) + num(a.from)).slice(0, 2)) };
   }
 
-  // ----- ưu đãi: { id, ten, kieu: tien|diem, pt: % giá trị nhận lại, gia: đồng mỗi điểm, cats, noi, tran, toi, min1: chỉ tính giao dịch từ số này, ky: sk|thang, het, ghi }
+  // ----- ưu đãi: { id, ten, kieu: tien|diem, pt: % giá trị nhận lại, gia: đồng mỗi điểm, cats, noi, tran, trannhom: trần chung cả nhóm, toi, min1: chỉ tính giao dịch từ số này, ky: sk|thang, het, ghi }
   const keys = u => VN.strip(u.noi || '').split(',').map(s => s.trim()).filter(Boolean), wide = u => !(u.cats || []).length && !keys(u).length && !u.mcc;
   // MCC: u.mcc là danh sách được tính, u.trumcc danh sách loại trừ ("5811-5814, 5411"). MCC của khoản: đã ghi, hoặc đoán theo tên nơi bán (mcc.js)
   const M = () => root.MCC, mccIn = (x, s) => !!(s && M() && M().inList(M().of(x), s));
@@ -103,10 +103,17 @@
     const per = u => u.kieu === 'diem' ? u.gia || 1 : 1, raw = u => Math.max(0, out.get(u).sum) * u.pt / 100 / per(u), used = new Map();
     // Cùng nhóm thì chung một trần, tính bằng đồng (điểm × giá trị một điểm). Chỉ gộp khi cùng cách tính kỳ và quy được về cùng đơn vị
     const mul = u => u.kieu === 'diem' && u.gia > 0 ? u.gia : 1, pool = u => u.nhom ? poolKey(u) + '/' + out.get(u).from + out.get(u).to : u;
-    for (const u of list) if (alive(u, today)) used.set(pool(u), (used.get(pool(u)) || 0) + raw(u) * mul(u));
+    for (const u of list) if (alive(u, today)) used.set(pool(u), (used.get(pool(u)) || 0) + (u.nhom && u.trannhom > 0 && u.tran ? Math.min(raw(u), u.tran) : raw(u)) * mul(u));
     return list.map(u => {
-      const o = out.get(u), all = used.get(pool(u)) || 0, cap = u.tran * mul(u), got = Math.floor((u.tran ? Math.min(raw(u), u.tran) : raw(u)) + 1e-6), allGot = Math.floor((u.tran ? Math.min(all, cap) : all) / mul(u) + 1e-6);
-      return { ...o, sum: Math.max(0, o.sum), got, allGot, full: !!u.tran && all >= cap - 1e-6, need: Math.max(0, (u.toi || 0) - Math.max(0, o.all)), room: u.tran && u.pt ? Math.max(0, Math.ceil((cap - all) * 100 / u.pt - 1e-6)) : null };
+      const o = out.get(u), all = used.get(pool(u)) || 0, cap = u.tran * mul(u), got = Math.floor((u.tran ? Math.min(raw(u), u.tran) : raw(u)) + 1e-6);
+      const base = { ...o, sum: Math.max(0, o.sum), got, need: Math.max(0, (u.toi || 0) - Math.max(0, o.all)) };
+      // Hai tầng trần: u.tran là trần riêng của ưu đãi này, u.trannhom là trần chung của cả nhóm (VIB Super Card: 500.000 điểm mỗi danh mục, 1.000.000 cả kỳ)
+      if (u.nhom && u.trannhom > 0) {
+        const gcap = u.trannhom * mul(u), mine = raw(u) * mul(u), left = Math.min(u.tran ? cap - mine : Infinity, gcap - all);
+        return { ...base, allGot: Math.floor(Math.min(all, gcap) / mul(u) + 1e-6), full: left <= 1e-6, room: u.pt ? Math.max(0, Math.ceil(left * 100 / u.pt - 1e-6)) : null, gtran: u.trannhom };
+      }
+      const allGot = Math.floor((u.tran ? Math.min(all, cap) : all) / mul(u) + 1e-6);
+      return { ...base, allGot, full: !!u.tran && all >= cap - 1e-6, room: u.tran && u.pt ? Math.max(0, Math.ceil((cap - all) * 100 / u.pt - 1e-6)) : null };
     });
   }
   // Quẹt thẻ nào cho một danh mục (hoặc tên nơi bán)
