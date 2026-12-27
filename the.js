@@ -6,10 +6,13 @@
   // Ngày thứ d của tháng (m có thể âm hoặc quá 12). Tháng không có ngày đó thì lấy ngày cuối tháng; 31 là "cuối tháng"
   const at = (y, m, d) => { const a = new Date(Date.UTC(y, m - 1, 1)), yy = a.getUTCFullYear(), mm = a.getUTCMonth() + 1, last = new Date(Date.UTC(yy, mm, 0)).getUTCDate(); return `${yy}-${pad(mm)}-${pad(Math.min(d, last))}`; };
   const okDay = d => Number.isInteger(d) && d >= 1 && d <= 31;
-  // Kỳ chứa ngày day; back = 1 là kỳ liền trước
+  // Kỳ chứa ngày day; back = 1 là kỳ liền trước. Ngày sao kê là ngày ĐẦU kỳ mới: sao kê ngày 5 thì kỳ từ ngày 5 tới ngày 4 tháng sau.
+  // key: ngày sao kê chốt kỳ đó (ngày sau ngày cuối kỳ), dùng làm khóa số ngân hàng báo (card.sk)
   function cycle(chot, day, back) {
-    let y = +day.slice(0, 4), m = +day.slice(5, 7); if (at(y, m, chot) < day) m++; m -= back || 0;
-    return { from: iso(num(at(y, m - 1, chot)) + 1), to: at(y, m, chot) };
+    let y = +day.slice(0, 4), m = +day.slice(5, 7);
+    if (chot === 31) { if (at(y, m, 31) < day) m++; m -= back || 0; const to = at(y, m, 31); return { from: iso(num(at(y, m - 1, 31)) + 1), to, key: to }; }   // 31 = cuối tháng: kỳ là cả tháng
+    if (at(y, m, chot) <= day) m++; m -= back || 0;
+    const key = at(y, m, chot); return { from: at(y, m - 1, chot), to: iso(num(key) - 1), key };
   }
   const month = day => ({ from: day.slice(0, 8) + '01', to: at(+day.slice(0, 4), +day.slice(5, 7), 31) });
   // Hạn trả: lần đầu gặp ngày han, cách ngày chốt ít nhất 5 ngày
@@ -42,13 +45,13 @@
   function status(card, txs, today) {
     if (!okDay(card.chot)) return null;
     const cur = cycle(card.chot, today), old = cycle(card.chot, today, 1), id = card.id;
-    const book = spent(txs, id, old, card.chot), bank = card.sk && Number.isSafeInteger(card.sk[old.to]) ? card.sk[old.to] : null;
+    const book = spent(txs, id, old, card.chot), bank = card.sk && Number.isSafeInteger(card.sk[old.key]) ? card.sk[old.key] : null;
     const pays = (a, b) => txs.reduce((n, x) => n + (x.type === 'chuyen' && x.to === id && x.date >= a && x.date <= b ? x.amount : 0), 0), paid = pays(iso(num(old.to) + 1), today), owe = bank === null ? book : bank;
     // Trả trước ngày chốt: chỉ trừ phần dư khi biết chắc kỳ trước nữa phải trả bao nhiêu (ngân hàng báo). Không chắc thì chỉ nhắc, không trừ: thà báo dư nợ còn hơn báo thiếu
-    const pre = cycle(card.chot, today, 2), preBank = card.sk && Number.isSafeInteger(card.sk[pre.to]) ? card.sk[pre.to] : null, early = bank === null ? pays(old.from, old.to) : 0;
+    const pre = cycle(card.chot, today, 2), preBank = card.sk && Number.isSafeInteger(card.sk[pre.key]) ? card.sk[pre.key] : null, early = bank === null ? pays(old.from, old.to) : 0;
     const extra = preBank !== null ? Math.max(0, early - preBank) : 0, maybe = preBank === null && early > 0 ? early : 0, left = Math.max(0, owe - paid - extra);
     const du = owe < 0 ? paid + extra - owe : 0; // ngân hàng báo số âm: thẻ đang dư có, không phải trả
-    const han = okDay(card.han) ? due(old.to, card.han) : '';
+    const han = okDay(card.han) ? due(old.key, card.han) : '';
     return { cur: { ...cur, sum: spent(txs, id, cur, card.chot) }, old: { ...old, book, bank, paid, extra, maybe, owe, left, du, due: han, days: han ? num(han) - num(today) : null }, n: perCycle(txs, old, card.chot).filter(x => x.src === id && inside(x, old)).length };
   }
 
