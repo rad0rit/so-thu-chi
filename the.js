@@ -105,8 +105,8 @@
     });
   }
   // Quẹt thẻ nào cho một danh mục (hoặc tên nơi bán)
-  function best(cards, txs, today, cat, shop) {
-    const x = { type: 'chi', cat, desc: shop || '', said: '', ...(cat === 'Online' ? { onl: 'y' } : {}) }, out = [];
+  function best(cards, txs, today, cat, shop, onl) {
+    const x = { type: 'chi', cat, desc: shop || '', said: '', ...(onl || cat === 'Online' ? { onl: 'y' } : {}) }, out = [];
     for (const c of cards) {
       const st = perks(c, txs, today), u = order((c.uu || []).filter(u => alive(u, today))).find(u => fits(u, x)); if (!u) continue;
       out.push({ card: c, ...st.find(s => s.u === u) });
