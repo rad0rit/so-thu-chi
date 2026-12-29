@@ -411,3 +411,7 @@ body{font-family:-apple-system,"SF Pro Text",system-ui,sans-serif}
 .uuR{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;row-gap:2px;align-items:baseline;width:100%;padding:10px 0;border:0;border-top:1px solid var(--vien);background:none;color:inherit;font:inherit;text-align:left}
 .uuR span:first-child{color:var(--chu-phu);font-size:.9em}.uuR b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .uuR small{grid-column:3;justify-self:end;color:var(--chu-phu)}
+/* Thanh menu dưới: số cột theo mục đang bật (app.js applyMenu), tự ẩn khi cuộn */
+#tabs{--fabc:68px;transition:transform .25s ease}@media(max-width:360px){#tabs{--fabc:58px}}
+body.mnAn #tabs{transform:translateY(calc(100% + 12px))}
+@media(prefers-reduced-motion:reduce){#tabs{transition:none}}

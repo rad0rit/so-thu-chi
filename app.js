@@ -130,6 +130,7 @@ const IC = {
   camera: 'M4.800 7.500h2.700L9.200 5h5.600l1.700 2.500h2.700A1.800 1.800 0 0 1 21 9.300v8a1.800 1.800 0 0 1-1.800 1.800H4.800A1.800 1.800 0 0 1 3 17.300v-8a1.800 1.800 0 0 1 1.800-1.800ZM12 16.200a3.400 3.400 0 1 0 0-6.800 3.400 3.400 0 0 0 0 6.800Z',
   photo: 'M5.500 4.500h13A1.500 1.500 0 0 1 20 6v12a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18V6a1.500 1.500 0 0 1 1.500-1.500ZM4.300 16.500 9 11.800l3.800 3.800 2.200-2.200 4.700 4.300M15.300 9h.01', import: 'M12 3.800v10.400M8 10.500l4 4 4-4M4 15.500V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.500',
   save: 'M12 14.500V4M8 7.700l4-4 4 4M4 15.500V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2.500', restore: 'M4.500 5v5h5M5 10a7.500 7.500 0 1 1-.4 4.200', sheet: 'M6.500 3.500h7.800L19 8.200V19a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19V5a1.500 1.500 0 0 1 1.500-1.500ZM14 3.800v4.700h4.700M8.500 12.500h7M8.500 16h7', lock: 'M7 10.500h10a1.500 1.500 0 0 1 1.500 1.500v6.500A1.500 1.500 0 0 1 17 20H7a1.500 1.500 0 0 1-1.500-1.500V12A1.500 1.500 0 0 1 7 10.500ZM8.500 10.300V7.500a3.500 3.500 0 0 1 7 0v2.800',
+  coins: 'M9 10c3.3 0 6-1.300 6-3s-2.700-3-6-3-6 1.300-6 3 2.700 3 6 3ZM3 7v4c0 1.700 2.700 3 6 3s6-1.300 6-3V7M3 11v4c0 1.700 2.700 3 6 3 1.100 0 2.100-.1 3-.4M15 13c3.300 0 6 1.300 6 3s-2.700 3-6 3-6-1.300-6-3 2.700-3 6-3ZM21 16v3c0 1.700-2.700 3-6 3s-6-1.300-6-3v-3',
   users: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM3 19.500c.6-3.300 3-5.300 6-5.300s5.400 2 6 5.300M16 4.300a3.300 3.300 0 0 1 0 6.400M18 14.500c1.700.7 2.800 2.400 3.200 5',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3.5 12h17M12 3c2.400 2.500 3.600 5.500 3.600 9s-1.200 6.500-3.600 9M12 3c-2.400 2.500-3.600 5.500-3.600 9s1.200 6.500 3.600 9',
   trash: 'M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12a1.300 1.300 0 0 0 1.300 1.200h6.800a1.300 1.300 0 0 0 1.300-1.200l.8-12M10.200 11v5.500M13.800 11v5.500', alert: 'M12 8v5M12 16.200h.01M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17Z', bank: 'M4 9.500 12 4.500l8 5ZM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16', cash: 'M4 6.500h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14.400a2.400 2.400 0 1 0 0-4.800 2.400 2.400 0 0 0 0 4.800ZM6.300 12h.01M17.700 12h.01', wallet: 'M18 7.500V6a1.500 1.500 0 0 0-1.500-1.500H6A2 2 0 0 0 4 6.500V17a2.500 2.500 0 0 0 2.500 2.500h12A1.500 1.500 0 0 0 20 18V9a1.500 1.500 0 0 0-1.500-1.500H6M16 13.500h.01',
@@ -388,9 +389,25 @@ function draw() {
 }
 function go(v, top) {
   if (v !== view) { posY[view] = scrollY; $('v-' + view).hidden = true; view = v; $('v-' + v).hidden = false; } else top = true;
-  $$('#tabs [data-tab]').forEach(b => { const on = b.dataset.tab === (v === 'card' ? 'cards' : v === 'grp' ? 'nhom' : v === 'vang' ? 'home' : v); b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  $$('#tabs [data-tab]').forEach(b => { const on = b.dataset.tab === (v === 'card' ? 'cards' : v === 'grp' ? 'nhom' : v === 'vang' ? (menu().vang ? 'vang' : 'home') : v); b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   draw(); scrollTo(0, top ? 0 : posY[v] || 0);
 }
+// Thanh menu dưới: người dùng bật/tắt từng mục (Cài đặt → Thanh menu dưới). Chỉ lưu trên máy này, không đồng bộ, không vào bản sao
+const MN = 'sothuchi.menu', MN0 = { tx: true, cards: true, nhom: true, vang: false, an: false };
+function menu() { try { return { ...MN0, ...JSON.parse(localStorage.getItem(MN) || '{}') }; } catch (e) { return { ...MN0 }; } }
+function applyMenu() {
+  const m = menu(), nav = $('tabs'), fab = $('fab'), order = ['home', 'tx', 'cards', 'nhom', 'vang', 'set'];
+  const on = order.filter(k => k === 'home' || k === 'set' || m[k]), L = Math.max(1, Math.floor(on.length / 2));
+  for (const k of order) { const b = nav.querySelector(`[data-tab="${k}"]`); if (b) b.hidden = !on.includes(k); }
+  on.forEach((k, i) => { if (i === L) nav.appendChild(fab); nav.appendChild(nav.querySelector(`[data-tab="${k}"]`)); }); if (L >= on.length) nav.appendChild(fab);
+  nav.style.gridTemplateColumns = `repeat(${L}, 1fr) var(--fabc, 68px) repeat(${on.length - L}, 1fr)`;
+  $$('#mnD [data-mn]').forEach(c => { c.checked = !!m[c.dataset.mn]; });
+  if (!m.an) document.body.classList.remove('mnAn');
+}
+$('mnD').addEventListener('change', e => { const c = e.target.closest('[data-mn]'); if (!c) return; const m = menu(); m[c.dataset.mn] = c.checked; try { localStorage.setItem(MN, JSON.stringify(m)); } catch (er) { } applyMenu(); });
+// Tự ẩn khi cuộn xuống, hiện lại khi cuộn lên hoặc tới đầu/cuối trang
+{ let y0 = scrollY; addEventListener('scroll', () => { if (!menu().an) return; const y = scrollY, d = y - y0; if (Math.abs(d) < 8) return; document.body.classList.toggle('mnAn', d > 0 && y > 60 && y + innerHeight < document.documentElement.scrollHeight - 8); y0 = y; }, { passive: true }); }
+applyMenu();
 $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; if (flt.see) flt = { ...FREE }; go(b.dataset.tab); };
 $('fab').onclick = () => openG();
 $('cardBack').onclick = () => go('cards');

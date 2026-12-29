@@ -14,10 +14,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="giaodien.js?v=36"></script>
-<script src="so-tien.js?v=36" defer></script>
-<link rel="stylesheet" href="style.css?v=36">
-<link rel="stylesheet" href="hoi.css?v=36">
+<script src="giaodien.js?v=37"></script>
+<script src="so-tien.js?v=37" defer></script>
+<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="hoi.css?v=37">
 </head><body>
 
 <div id="warn" role="alert" hidden><p id="warnT"></p><div id="warnB"><button type="button" id="warnD">Tải dữ liệu gốc</button><button type="button" id="warnR">Nạp bản sao</button><button type="button" id="warnX">Đã hiểu, ẩn đi</button></div></div>
@@ -56,6 +56,15 @@
     <h2>Giao diện</h2>
     <div class="group gdD" id="gdD"></div>
     <p class="foot">Chỉ lưu trên máy này, không vào bản sao.</p>
+    <h2>Thanh menu dưới</h2>
+    <div class="group" id="mnD">
+      <label class="cell row"><span>Giao dịch</span><input type="checkbox" class="sw" role="switch" data-mn="tx"></label>
+      <label class="cell row"><span>Thẻ</span><input type="checkbox" class="sw" role="switch" data-mn="cards"></label>
+      <label class="cell row"><span>Nhóm</span><input type="checkbox" class="sw" role="switch" data-mn="nhom"></label>
+      <label class="cell row"><span>Sổ vàng</span><input type="checkbox" class="sw" role="switch" data-mn="vang"></label>
+      <label class="cell row"><span>Tự ẩn thanh khi cuộn xuống</span><input type="checkbox" class="sw" role="switch" data-mn="an"></label>
+    </div>
+    <p class="foot">Tổng quan, nút ghi khoản và Cài đặt luôn hiện. Mục đã ẩn vẫn mở được từ Tổng quan hoặc đường dẫn. Chỉ lưu trên máy này.</p>
     <h2>Đồng bộ nhiều máy</h2>
     <div class="group dbD" id="dbD"></div>
     <p class="foot" id="dbF"></p>
@@ -111,6 +120,7 @@
   <button type="button" id="fab" aria-label="Ghi khoản mới" data-ic="mic"></button>
   <button type="button" data-tab="cards"><i data-ic="card"></i>Thẻ</button>
   <button type="button" data-tab="nhom"><i data-ic="users"></i>Nhóm</button>
+  <button type="button" data-tab="vang" hidden><i data-ic="coins"></i>Sổ vàng</button>
   <button type="button" data-tab="set"><i data-ic="gear"></i>Cài đặt</button>
 </nav>
 
@@ -318,30 +328,30 @@
   <button class="btn wide" id="rOk">Mở link</button>
 </form></dialog>
 
-<script src="parse.js?v=36"></script>
-<script src="mcc.js?v=36"></script>
-<script src="chia.js?v=36"></script>
-<script src="nhom-bao.js?v=36"></script>
-<script src="receipt.js?v=36"></script>
-<script src="cards.js?v=36"></script>
-<script src="the.js?v=36"></script>
-<script src="bao.js?v=36"></script>
-<script src="uu-dai.js?v=36"></script>
-<script src="voice.js?v=36"></script>
-<script src="ocr.js?v=36"></script>
-<script src="statement.js?v=36"></script>
-<script src="luu.js?v=36"></script>
-<script src="nhom-so.js?v=36"></script>
-<script src="qr.js?v=36"></script>
-<script src="anh-nhom.js?v=36"></script>
-<script src="tom-tat.js?v=36"></script>
-<script src="ts-tinh.js?v=36"></script>
-<script src="ts-nhap.js?v=36"></script>
-<script src="ts-so.js?v=36"></script>
-<script src="app.js?v=36"></script>
-<script src="nhom.js?v=36"></script>
-<script src="dong-bo-cau-hinh.js?v=36"></script>
-<script src="gia.js?v=36"></script>
-<script src="dong-bo.js?v=36"></script>
-<script src="dong-bo-ui.js?v=36"></script>
-<script src="vang.js?v=36"></script></body></html>
+<script src="parse.js?v=37"></script>
+<script src="mcc.js?v=37"></script>
+<script src="chia.js?v=37"></script>
+<script src="nhom-bao.js?v=37"></script>
+<script src="receipt.js?v=37"></script>
+<script src="cards.js?v=37"></script>
+<script src="the.js?v=37"></script>
+<script src="bao.js?v=37"></script>
+<script src="uu-dai.js?v=37"></script>
+<script src="voice.js?v=37"></script>
+<script src="ocr.js?v=37"></script>
+<script src="statement.js?v=37"></script>
+<script src="luu.js?v=37"></script>
+<script src="nhom-so.js?v=37"></script>
+<script src="qr.js?v=37"></script>
+<script src="anh-nhom.js?v=37"></script>
+<script src="tom-tat.js?v=37"></script>
+<script src="ts-tinh.js?v=37"></script>
+<script src="ts-nhap.js?v=37"></script>
+<script src="ts-so.js?v=37"></script>
+<script src="app.js?v=37"></script>
+<script src="nhom.js?v=37"></script>
+<script src="dong-bo-cau-hinh.js?v=37"></script>
+<script src="gia.js?v=37"></script>
+<script src="dong-bo.js?v=37"></script>
+<script src="dong-bo-ui.js?v=37"></script>
+<script src="vang.js?v=37"></script></body></html>
