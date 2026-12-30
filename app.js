@@ -370,7 +370,7 @@ function freshHtml(s) {
 function drawCard() {
   const s = srcs.find(s => s.id === cardId); if (!s) return go('cards');
   const rows = txs.filter(x => x.src === s.id || x.to === s.id).sort(byNew);
-  $('card').innerHTML = `${cardFace(s, 1)}<div class="pair"><button type="button" class="btn" data-do="impc">${ic('import')}Nhập giao dịch thẻ</button><button type="button" class="btn soft" id="edS">Sửa</button></div>${lots().some(l => l.src === s.id) ? `<button type="button" class="btn quiet lotb" data-do="lotc">Xem lại và xóa theo lần nhập</button>` : ''}${freshHtml(s)}${s.kind === 'the' ? cycleHtml(s) + gopHtml(s) + perkHtml(s) : ''}${rows.length && s.kind === 'the' ? '<h2>Giao dịch</h2>' : ''}`;
+  $('card').innerHTML = `${cardFace(s, 1)}<div class="pair"><button type="button" class="btn" data-do="impc">${ic('import')}Nhập giao dịch thẻ</button><button type="button" class="btn soft" data-do="tayc" aria-label="Nhập tay một khoản cho thẻ này">${ic('plus')}Nhập tay</button><button type="button" class="btn soft" id="edS">Sửa</button></div>${lots().some(l => l.src === s.id) ? `<button type="button" class="btn quiet lotb" data-do="lotc">Xem lại và xóa theo lần nhập</button>` : ''}${freshHtml(s)}${s.kind === 'the' ? cycleHtml(s) + gopHtml(s) + perkHtml(s) : ''}${rows.length && s.kind === 'the' ? '<h2>Giao dịch</h2>' : ''}`;
   if (rows.length) fill($('cardList'), rows, s.id, ym + s.id); else $('cardList').innerHTML = `<p class="empty">${mShort(ym)} chưa có khoản nào của ${E(s.name)}. Nhập lịch sử giao dịch để sổ tự tách thành từng khoản.</p>`;
 }
 function drawSet() {
@@ -415,7 +415,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-step]'), d = e.target.closest('[data-do]'), c = e.target.closest('button[data-card]');
   if (b) { ym = addM(ym, +b.dataset.step); pull(); }
   if (c) { cardId = c.dataset.card; go('card', true); }
-  if (d) ({ noi: () => openG(), imp: () => openI(''), impc: () => openI(cardId), lot: () => openL(''), lotc: () => openL(cardId), which: () => openQ(), bao: () => openB(), the: () => openS(null), rs: () => $('rsF').click() })[d.dataset.do]();
+  if (d) ({ noi: () => openG(), imp: () => openI(''), impc: () => openI(cardId), tayc: () => { const c = srcs.find(x => x.id === cardId); openTx({ id: null, type: 'chi', amount: 0, desc: '', cat: VN.OTHER.chi, date: today(), src: cardId, to: '', cand: [], said: '', autoCat: true }, 'Ghi tay một khoản' + (c ? ' của ' + c.name : '') + '.'); }, lot: () => openL(''), lotc: () => openL(cardId), which: () => openQ(), bao: () => openB(), the: () => openS(null), rs: () => $('rsF').click() })[d.dataset.do]();
 });
 $('home').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'), s = e.target.closest('[data-see]');
@@ -688,7 +688,9 @@ function onlUI(x) { const g = onlGuess(x.desc, x.said); $('eOnl').checked = x.on
 const onlPick = (desc, said) => { const v = $('eOnl').checked; return v === onlGuess(desc, said) ? '' : v ? 'y' : 'n'; };
 function typeUI(cat) { $('lCho').hidden = radio('eType') !== 'chi' || !!(edit && edit.row); $('lOnl').hidden = radio('eType') !== 'chi'; $('lMcc').hidden = radio('eType') !== 'chi'; const t = radio('eType'), names = VN.catNames(t); $('eGrid').innerHTML = catGrid(t, cat) + (t === 'chi' ? onlTile() : ''); setCat(cat || names[names.length - 1]); grid(false); $('eCat').hidden = t === 'chuyen'; $('lTo').hidden = t !== 'chuyen'; $('lSrc').textContent = t === 'thu' ? 'Vào nguồn' : t === 'chuyen' ? 'Từ nguồn' : 'Nguồn tiền'; gopUI(); }
 $('eCat').onclick = () => { grid($('eGrid').hidden); if (!$('eGrid').hidden) $('eCat').scrollIntoView({ block: 'nearest', behavior: smooth() }); };
-$('eGrid').onclick = e => { const o = e.target.closest('[data-onl]'); if (o) { $('eOnl').checked = !$('eOnl').checked; onlSync(); return; } const b = e.target.closest('[data-c]'); if (b) { setCat(b.dataset.c); grid(false); } };
+$('eGrid').onclick = e => { const o = e.target.closest('[data-onl]'); if (o) { $('eOnl').checked = !$('eOnl').checked; onlSync(); return; } const b = e.target.closest('[data-c]'); if (b) { if (edit) edit.autoCat = false; setCat(b.dataset.c); grid(false); } };
+// Ghi tay: chưa chọn danh mục thì đoán theo nội dung đang gõ (Phở 24 → Ăn uống), kèm Mua online và MCC thường gặp
+$('eDesc').addEventListener('input', () => { if (!edit || !edit.autoCat) return; const d = $('eDesc').value.trim(), t = radio('eType'); if (!d) return; const c = VN.findCat(d, t, rules); if (c) setCat(c); if (t === 'chi') { onlUI({ desc: d }); mccUI({ desc: d }); } });
 function onlShow() { const t = $('eGrid').querySelector('[data-onl]'); if (t) t.setAttribute('aria-pressed', String($('eOnl').checked)); if (eCat) setCat(eCat); }
 function onlSync() { $('eOnlH').textContent = 'Bạn đã chọn'; onlShow(); }
 $('eOnl').addEventListener('change', onlSync);
