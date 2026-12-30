@@ -88,7 +88,7 @@ button.cell:active,.item .tx:active,.ir .tx:active{background:var(--line)}
 .bs{font-size:calc(13px*var(--co));line-height:1.25;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;margin-top:1px}
 .ba{margin-top:auto}.ba small{display:block;font-size:calc(12px*var(--co));color:#fff}.ba b{font-size:calc(18px*var(--co))}
 .xl{border-radius:20px;padding:20px 22px;max-width:374px;margin-inline:auto}.xl .bt b{font-size:calc(22px*var(--co))}.xl .bt svg{width:34px;height:34px}.xl .bt .chipg{width:52px;height:52px;margin:-8px -6px 0 0;stroke-width:.9}.xl .bs{font-size:calc(16px*var(--co))}.xl .ba small{font-size:calc(14px*var(--co))}.xl .ba b{font-size:calc(32px*var(--co));line-height:1.15}
-.pair{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 28px}.pair .btn:first-child{flex:1 1 100%}.pair .btn:not(:first-child){flex:1 1 0}
+.pair{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 28px}.pair .btn:first-child{flex:1 1 100%}.pair .btn:not(:first-child){flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap;font-size:15px}
 .blank{padding:18px;margin-top:20px}.blank p{color:var(--mute);font-size:calc(15px*var(--co));margin-bottom:14px}.blank p b{display:block;color:var(--ink);font-size:calc(17px*var(--co));margin-bottom:4px}
 .mini{width:44px;height:28px;border-radius:6px;background:linear-gradient(135deg,var(--a),var(--z));flex:none}
 

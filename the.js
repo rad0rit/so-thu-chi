@@ -47,12 +47,29 @@
     const cur = cycle(card.chot, today), old = cycle(card.chot, today, 1), id = card.id;
     const book = spent(txs, id, old, card.chot), bank = card.sk && Number.isSafeInteger(card.sk[old.key]) ? card.sk[old.key] : null;
     const pays = (a, b) => txs.reduce((n, x) => n + (x.type === 'chuyen' && x.to === id && x.date >= a && x.date <= b ? x.amount : 0), 0), paid = pays(iso(num(old.to) + 1), today), owe = bank === null ? book : bank;
-    // Trả trước ngày chốt: chỉ trừ phần dư khi biết chắc kỳ trước nữa phải trả bao nhiêu (ngân hàng báo). Không chắc thì chỉ nhắc, không trừ: thà báo dư nợ còn hơn báo thiếu
-    const pre = cycle(card.chot, today, 2), preBank = card.sk && Number.isSafeInteger(card.sk[pre.key]) ? card.sk[pre.key] : null, early = bank === null ? pays(old.from, old.to) : 0;
-    const extra = preBank !== null ? Math.max(0, early - preBank) : 0, maybe = preBank === null && early > 0 ? early : 0, left = Math.max(0, owe - paid - extra);
+    // Trả trước ngày chốt: đi từng kỳ từ khoản đầu tiên của thẻ (tối đa 36 kỳ). Tiền trả trong một kỳ trước hết trả phần còn nợ của kỳ trước nó,
+    // phần dư thành tiền trả trước, trừ vào kỳ đó khi chốt. Kỳ có số ngân hàng báo thì số đó đã gồm tiền trả trong kỳ.
+    const bankOf = p => card.sk && Number.isSafeInteger(card.sk[p.key]) ? card.sk[p.key] : null, mine = txs.filter(x => x.src === id && x.type !== 'chuyen');
+    // Khoản trả nợ trước khoản chi đầu tiên ghi trong sổ là trả nợ cũ chưa ghi: không tính thành tiền trả trước
+    const first = mine.reduce((m, x) => (x.date && x.date < m ? x.date : m), '9999-12-31');
+    // Kỳ trước chưa biết đủ (sổ bắt đầu giữa kỳ, chưa có số ngân hàng báo): tiền trả trong kỳ sau có thể là trả nợ cũ chưa ghi,
+    // nên chưa tính là trả trước, chỉ nhắc. Thà báo còn nợ còn hơn báo đã trả đủ rồi trễ hạn.
+    let rem = 0, cr = 0, extra = 0, exSo = false, maybe = 0, known = false;
+    for (let k = 36; k >= 1; k--) {
+      const p = cycle(card.chot, today, k); if (p.to < first && bankOf(p) === null && k > 1) continue;
+      const b = bankOf(p), o = b !== null ? b : spent(txs, id, p, card.chot);
+      if (b !== null) { rem = Math.max(0, b); cr = Math.max(0, -b); known = true; continue; }
+      const got = p.to < first ? 0 : pays(p.from < first ? first : p.from, p.to), pre = known ? Math.max(0, got + cr - rem) : 0;
+      if (k === 1) { extra = pre; exSo = pre > 0 && bankOf(cycle(card.chot, today, 2)) === null; maybe = known ? 0 : got; }
+      rem = Math.max(0, o - pre); cr = Math.max(0, pre - o); known = p.from >= first;
+    }
+    const left = Math.max(0, owe - paid - extra);
     const du = owe < 0 ? paid + extra - owe : 0; // ngân hàng báo số âm: thẻ đang dư có, không phải trả
+    // Trả dư sau ngày chốt: phần vượt số phải trả của kỳ đã chốt là trả trước cho kỳ đang chạy, ngày chốt tới sẽ trừ ra.
+    // Kỳ đã chốt chưa biết đủ thì chưa tính, chỉ báo số đã trả (chua)
+    const oldKnown = bank !== null || known, truoc = owe < 0 || !oldKnown ? 0 : Math.max(0, paid + extra - owe), chua = oldKnown ? 0 : pays(iso(num(old.to) + 1), today), curSum = spent(txs, id, cur, card.chot);
     const han = okDay(card.han) ? due(old.key, card.han) : '';
-    return { cur: { ...cur, sum: spent(txs, id, cur, card.chot) }, old: { ...old, book, bank, paid, extra, maybe, owe, left, du, due: han, days: han ? num(han) - num(today) : null }, n: perCycle(txs, old, card.chot).filter(x => x.src === id && inside(x, old)).length };
+    return { cur: { ...cur, sum: curSum, truoc, chua, left: Math.max(0, curSum - truoc) }, old: { ...old, book, bank, paid, extra, exSo, maybe, owe, left, du, due: han, days: han ? num(han) - num(today) : null }, n: perCycle(txs, old, card.chot).filter(x => x.src === id && inside(x, old)).length };
   }
 
   // Ngân hàng báo bank, sổ có book: gợi ý chỗ lệch, không tự thêm hay bớt khoản nào
