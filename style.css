@@ -420,3 +420,4 @@ body.mnAn #tabs{transform:translateY(calc(100% + 12px))}
 .vlockf{text-align:center}.vlockf .link{min-height:44px;padding:0 4px}
 #khD .cell.row>span{flex:1 1 auto;min-width:0;color:var(--ink);font-size:calc(16px*var(--co))}#khD .cell.row>span small{color:var(--mute);font-size:calc(13px*var(--co));margin:2px 0 0}#khD .sw{flex:0 0 51px}
 .bct{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 12px;margin:0 -20px;scrollbar-width:none;flex:none}.bct::-webkit-scrollbar{display:none}.bct .chip{flex:none;white-space:nowrap}
+section.view>.body:has(+.verF){padding-bottom:16px}.verF{text-align:center;color:var(--mute);font-size:12px;margin:0;padding:4px 16px calc(var(--tab) + var(--pad) + 44px)}
