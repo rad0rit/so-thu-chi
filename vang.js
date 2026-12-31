@@ -386,7 +386,7 @@
   function dongBoCongTac() {
     const c = $('khV'), n = $('khN'), k = K(); if (!c) return;
     c.checked = !!(k && k.dangBat()); c.disabled = !(k && k.coThe());
-    if (n) n.textContent = !(k && k.coThe()) ? 'Trình duyệt này chưa hỗ trợ Face ID / Touch ID cho trang web' : c.checked ? 'Đang bật. Mở Sổ vàng phải quét Face ID / Touch ID' : 'Tắt. Ai cầm máy cũng xem được Sổ vàng';
+    if (n) n.textContent = !(k && k.coThe()) ? 'Trình duyệt này chưa hỗ trợ Face ID / Touch ID cho trang web' : c.checked ? 'Đang bật' : 'Đang tắt, ai cầm máy cũng xem được';
   }
   { const c = $('khV'); if (c) c.addEventListener('click', e => {
     e.preventDefault(); const k = K(); if (!k) return; const bat = !k.dangBat();
