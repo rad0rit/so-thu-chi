@@ -93,6 +93,15 @@
     const meta = G.meta(), giaT = newest ? `Giá tiệm mua lại ${newest.tay ? 'nhập tay' : 'tự động'} ${newest.luc ? hm(newest.luc) : dmy(newest.at)}${newest.cu ? ', cũ hơn 2 ngày' : ''}` : 'Chưa có giá: mở Bảng giá để nhập';
     hero.innerHTML = `<h1 class="vh">Sổ vàng</h1><p class="lab">Đang giữ (của ${E(who)})</p><p class="num n">${an ? '•••' : chi(g.slm)}<small>chỉ</small></p><p class="cmp">${E(giaT)}${d.cu.length && !/cũ hơn/.test(giaT) ? ' · <b>có giá cũ hơn 2 ngày</b>' : ''}${meta.loi ? ' · ' + E(meta.loi) : ''}</p>
       <div class="duo hd3 trio"><div><span>Giá trị hôm nay</span><b class="n">${g.coGia ? tien(g.giaTri) : '—'}</b></div><div><span>Lãi tạm tính</span><b class="n">${g.lai == null ? '—' : an ? '•••••' : (g.lai < 0 ? '−' : '+') + vnd(Math.abs(g.lai))}</b></div><div><span>Không tính công</span><b class="n">${g.laiKC == null ? '—' : an ? '•••••' : (g.laiKC < 0 ? '−' : '+') + vnd(Math.abs(g.laiKC))}</b></div></div>`;
+    // Lọc "Đã bán" / "Đã tặng" ở Danh sách: phần đầu đổi theo, tính trên đúng các món đang lọc (chủ, loại, chưa chắc)
+    if (st.tab === 'ds' && (st.tt === 'ban' || st.tt === 'tang')) {
+      const f = L.filter(x => locChu(x) && (!st.loai || (x.maGia || x.loai) === st.loai) && t.ttOf(x) === st.tt && (!st.cc || x.chuaChac)), rs = f.map(x => t.laiLo(x, gia));
+      const sum = k => rs.reduce((n, r) => n + (r[k] || 0), 0), sl = f.reduce((n, x) => n + slm(x), 0), dau = n => an ? '•••••' : (n < 0 ? '−' : '+') + vnd(Math.abs(n));
+      const ban = st.tt === 'ban', thieu = ban ? rs.filter(r => !r.thu).length : 0;
+      hero.innerHTML = `<h1 class="vh">Sổ vàng</h1><p class="lab">${ban ? 'Đã bán' : 'Đã tặng'} (của ${E(who)})</p><p class="num n">${an ? '•••' : chi(sl)}<small>chỉ</small></p><p class="cmp">${f.length} món${thieu ? ` · ${thieu} món chưa ghi tiền bán` : ''}</p>`
+        + (ban ? `<div class="duo hd3 trio"><div><span>Tiền bán được</span><b class="n">${tien(sum('thu'))}</b></div><div><span>Lãi đã chốt</span><b class="n">${dau(sum('lai'))}</b></div><div><span>Không tính công</span><b class="n">${dau(sum('laiKC'))}</b></div></div>`
+          : `<div class="duo hd3"><div><span>Giá vốn đã tặng</span><b class="n">${tien(sum('von'))}</b></div></div>`);
+    }
     const TABS = [['ds', 'Danh sách'], ['gia', 'Bảng giá'], ['bc', 'Báo cáo']];
     let h = `<div class="seg gseg vgtab" role="tablist" aria-label="Xem">${TABS.map(([k, l]) => `<button type="button" role="tab" id="vt-${k}" aria-selected="${st.tab === k}" aria-controls="vPane" class="${st.tab === k ? 'on' : ''}" data-vtab="${k}">${l}</button>`).join('')}</div><div id="vPane" role="tabpanel" aria-labelledby="vt-${st.tab}">`;
     h += st.tab === 'gia' ? paneGia(L, gia, d) : st.tab === 'bc' ? paneBc(L, gia) : paneDs(L, gia, chus);
