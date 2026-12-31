@@ -12,3 +12,5 @@
     ve(id, ctx) { const t = tabs.find(x => x.id === id); if (!t || !t.ve) return ''; try { return t.ve(ctx); } catch (e) { console.error(e); return '<p class="empty">Chưa vẽ được báo cáo này. Tải lại trang giúp nhé.</p>'; } },
   };
 })();
+// Cài đặt: hiện số phiên bản để biết máy đã nhận bản mới chưa
+addEventListener('DOMContentLoaded', () => { const b = document.getElementById('banV'), m = document.querySelector('script[src^="app.js?v="]'); if (b && m) b.textContent = 'Phiên bản ' + m.getAttribute('src').split('v=')[1]; });
