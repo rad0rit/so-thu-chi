@@ -966,6 +966,10 @@ const lapRead = () => { try { const a = JSON.parse(localStorage.getItem(PRE + 'l
 const lapWrite = a => { try { localStorage.setItem(PRE + 'lap', JSON.stringify(a.slice(-200))); dbBao(); return true; } catch (e) { return false; } };
 function openB() { hush(); drawB(); show($('dB'), 'hB'); }
 function drawB() {
+  // Thanh tab loại báo cáo (bc.js). Tab khác Tháng: tệp bc-*.js vẽ
+  const BCx = window.BC, tab = BCx ? BCx.cur() : 'thang';
+  if (BCx) $('bcT').innerHTML = BCx.tabs().filter(t => t.id === 'thang' || t.ve).map(t => `<button type="button" role="tab" class="chip${t.id === tab ? ' on' : ''}" aria-selected="${t.id === tab}" data-bct="${t.id}">${E(t.ten)}</button>`).join('');
+  if (BCx && tab !== 'thang') { $('bao').innerHTML = BCx.ve(tab, { all, ym, today: today(), srcs, rules, S: window.SO, H: BAO.h, mShort, short }); return; }
   const r = BAO.report(all, ym, today()), top = Math.max(1, ...r.months.map(m => m.net)), T = mShort(r.ym).toLowerCase(), P = mShort(r.pm).toLowerCase(), old = r.cur ? stale().filter(o => all.some(x => x.src === o.s.id && x.ym === r.pm)) : [], rep = BAO.repeats(all, today(), lapRead());
   const line = o => `<small>${E(o.name)} ${o.d > 0 ? '+' : '−'}${vnd(Math.abs(o.d))}đ${!o.m ? ', tháng trước chưa có' : o.n !== o.m ? `, ${o.n} lần thay vì ${o.m}` : ''}</small>`, part = (c, s) => `<button type="button" class="cell" data-bcat="${E(c.cat)}">${catIc(c.cat)}<span>${E(c.cat)}${(c.why || []).map(line).join('')}</span><b class="n ${s > 0 ? 'hot' : 'amt thu'}">${s > 0 ? '+' : '−'}${vnd(Math.abs(c.d))}</b></button>`;
   $('bao').innerHTML = `<section class="bk" aria-label="Đã chi 6 tháng"><div class="bars" role="img" aria-label="${E(r.months.map(m => `${mShort(m.ym)}: ${vnd(Math.max(0, m.net))} đồng`).join(', '))}">${r.months.map(m => `<span class="${m.ym === r.ym ? 'on' : ''}"><b class="n">${m.has ? short(m.net) : ''}</b><i style="height:${Math.max(m.has ? 2 : 0, m.net / top * 100)}%"></i><em>T${+m.ym.slice(5)}</em></span>`).join('')}</div>`
@@ -974,6 +978,7 @@ function drawB() {
     + `<section class="bk"><h3 class="q1">Khoản lặp hằng tháng</h3>${rep.length ? `<div class="group">${rep.map(o => `<div class="cell">${catIc(o.x.cat)}<span>${E(o.x.desc)}<small>${o.same ? '' : 'khoảng '}${vnd(o.x.amount)}đ, ${o.days < 0 ? `đáng lẽ ngày ${dm(o.next)}` : `lần tới khoảng ${dm(o.next)}`}</small></span><button type="button" class="pill" data-lap="${E(o.id)}" aria-label="Không nhắc ${E(o.x.desc)}">Không nhắc</button></div>`).join('')}</div><p class="foot">Cộng khoảng ${vnd(rep.reduce((n, o) => n + o.x.amount, 0))}đ mỗi tháng. Sổ chỉ nhắc, không tự ghi.</p>` : '<p class="foot">Chưa thấy khoản nào lặp. Sổ cần khoảng 3 tháng dữ liệu để nhận ra.</p>'}</section>`;
 }
 const short = n => { const a = Math.abs(n), s = n < 0 ? '−' : ''; return s + (a >= 1e9 ? (a / 1e9).toFixed(1).replace('.', ',') + ' tỷ' : a >= 1e6 ? (a / 1e6).toFixed(a < 1e7 ? 1 : 0).replace('.', ',') + 'tr' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : a); };
+$('bcT').onclick = e => { const b = e.target.closest('[data-bct]'); if (!b || !window.BC) return; BC.chon(b.dataset.bct); drawB(); $('bao').scrollTop = 0; b.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
 $('bao').onclick = e => {
   const l = e.target.closest('[data-lap]'), c = e.target.closest('[data-bcat]');
   if (l) { const was = lapRead(); if (!lapWrite([...was, l.dataset.lap])) return toast('Máy hết chỗ lưu nên chưa tắt nhắc được.'); drawB(); draw(); toast('Sẽ không nhắc khoản này nữa', () => { lapWrite(was); drawB(); draw(); }); }

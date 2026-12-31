@@ -263,5 +263,6 @@
     }
     return out.sort((a, b) => a.ym.localeCompare(b.ym));
   }
-  root.BAO = { ask, when, report, repeats, yearly, addM };
+  // h: các hàm cộng dùng chung cho các tab báo cáo (bc-*.js), để mọi tab cộng giống tab Tháng và Tổng quan
+  root.BAO = { ask, when, report, repeats, yearly, addM, h: { net, own, isThu, isInv, isBack, isSell, invNet, sum, amt, addM, endOf, month, key, words, strip, num, iso, INV, BACK, SELL } };
 })(typeof window === 'undefined' ? globalThis : window);

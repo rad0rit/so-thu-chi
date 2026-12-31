@@ -419,3 +419,4 @@ body.mnAn #tabs{transform:translateY(calc(100% + 12px))}
 .vlh{font-size:calc(24px*var(--co));font-weight:700;margin:0 0 6px}.vlock .cmp{margin:0 0 18px}.vlock .btn{width:100%;background:#fff;color:#14513f;font-weight:700}.vlock .err{text-align:center;min-height:1.2em}
 .vlockf{text-align:center}.vlockf .link{min-height:44px;padding:0 4px}
 #khD .cell.row>span{flex:1 1 auto;min-width:0;color:var(--ink);font-size:calc(16px*var(--co))}#khD .cell.row>span small{color:var(--mute);font-size:calc(13px*var(--co));margin:2px 0 0}#khD .sw{flex:0 0 51px}
+.bct{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 12px;margin:0 -20px;scrollbar-width:none;flex:none}.bct::-webkit-scrollbar{display:none}.bct .chip{flex:none;white-space:nowrap}
