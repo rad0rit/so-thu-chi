@@ -415,3 +415,6 @@ body{font-family:-apple-system,"SF Pro Text",system-ui,sans-serif}
 #tabs{--fabc:68px;transition:transform .25s ease}@media(max-width:360px){#tabs{--fabc:58px}}
 body.mnAn #tabs{transform:translateY(calc(100% + 12px))}
 @media(prefers-reduced-motion:reduce){#tabs{transition:none}}
+.vlock{text-align:center;padding:8px 0 4px}.vlock .tile{width:60px;height:60px;border-radius:18px;margin:4px auto 14px}.vlock .tile svg{width:30px;height:30px}
+.vlh{font-size:calc(24px*var(--co));font-weight:700;margin:0 0 6px}.vlock .cmp{margin:0 0 18px}.vlock .btn{width:100%;background:#fff;color:#14513f;font-weight:700}.vlock .err{text-align:center;min-height:1.2em}
+.vlockf{text-align:center}.vlockf .link{min-height:44px;padding:0 4px}

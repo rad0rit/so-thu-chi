@@ -22,6 +22,8 @@
   const laGia = x => window.Gia && Gia.laGia ? Gia.laGia(x) : !!x && x.kieu === 'gia'; // mục giá tay (gia.js) nằm chung sothuchi.ts, không phải món
   const items = () => [...S.mem().ts].map(([id, d]) => ({ ...d, id })).filter(x => !laGia(x));
   const toiOf = x => (x.chu || TOI) === TOI;
+  // Khoá Face ID / Touch ID (khoa.js). Thiếu khoa.js thì không khoá
+  const K = () => window.Khoa, khoa = () => !!(K() && K().dangKhoa());
 
   // ----- giá: gia.js (Gia.layBang gộp giá tự động trên máy với giá tay trong sothuchi.ts). Thiếu gia.js: chỉ giá tay trong ts. -----
   const G = {
@@ -52,7 +54,8 @@
   function the() {
     const t = T(), L = items(), mine = L.filter(toiOf);
     let sub = 'Ghi vàng đã mua, nhập từ Excel', big = 'Sổ vàng';
-    if (t && L.length) {
+    if (khoa()) sub = 'Đã khoá, chạm để mở bằng Face ID / Touch ID';
+    else if (t && L.length) {
       const d = t.dinhGia(mine, G.bang(), x => (x.nhom || 'vang') === 'vang'), g = d.tong;
       big = an ? '••• chỉ vàng' : `${chi(g.slm)} chỉ vàng`;
       sub = g.n ? (g.lai == null ? 'Chưa có giá để tạm tính' : `Tạm tính ${an ? 'lãi •••••' : (g.lai < 0 ? 'lỗ ' : 'lãi ') + vnd(Math.abs(g.lai)) + 'đ'}${g.thieuGia ? `, ${g.thieuGia} món chưa có giá` : ''}`) : 'Không còn món nào đang giữ';
@@ -67,11 +70,20 @@
   // ----- màn #vang -----
   const st = { tab: 'ds', chu: TOI, loai: '', tt: 'giu', cc: false, chon: null };
   let layLuc = 0;
-  function mo() { if (S.view() !== 'vang') S.go('vang', true); if (G.co() && Date.now() - layLuc > 6e4) { layLuc = Date.now(); G.lay().then(() => S.view() === 'vang' && S.draw(), () => { }); } if (location.hash !== '#vang') try { history.replaceState(null, '', '#vang'); } catch (e) { } }
+  // cham: gọi từ một lần chạm, mở khoá luôn (Safari chỉ cho hỏi Face ID khi người dùng vừa chạm)
+  function moKhoa() { const k = K(); if (!k) return; const e = $('vKErr'); if (e) e.textContent = ''; k.mo().then(() => S.draw(), er => { const x = $('vKErr'); if (x) x.textContent = er.message; }); }
+  function mo(cham) { if (cham && khoa()) moKhoa(); if (S.view() !== 'vang') S.go('vang', true); if (G.co() && Date.now() - layLuc > 6e4) { layLuc = Date.now(); G.lay().then(() => S.view() === 'vang' && S.draw(), () => { }); } if (location.hash !== '#vang') try { history.replaceState(null, '', '#vang'); } catch (e) { } }
   function ve() { st.chon = null; try { if (location.hash === '#vang') history.replaceState(null, '', location.pathname + location.search); } catch (e) { } S.go('home'); }
   const locChu = x => st.chu === '*' || (x.chu || TOI) === st.chu;
   function draw() {
     const t = T(), body = $('vang'), hero = $('vHero'); if (!body) return;
+    const kh = khoa(); $('vEye').hidden = kh; $('vAdd').hidden = kh;
+    if (kh) {
+      if (dlg().open) dlg().close();
+      hero.innerHTML = `<div class="vlock"><i class="tile" aria-hidden="true">${ic('lock')}</i><h1 class="vlh">Sổ vàng đang khoá</h1><p class="cmp">Mở bằng Face ID hoặc Touch ID để xem.</p><button type="button" class="btn wide" data-vmo>Mở khoá</button><p class="err" id="vKErr" role="alert"></p></div>`;
+      body.innerHTML = '<p class="foot vlockf">Không mở được (đã xoá passkey “Sổ vàng” trong Mật khẩu)? <button type="button" class="link" data-vdk>Đăng ký lại Face ID</button></p>';
+      return;
+    }
     $('vEye').innerHTML = eye(an); $('vEye').setAttribute('aria-pressed', an); $('vEye').setAttribute('aria-label', an ? 'Hiện số tiền' : 'Ẩn số tiền');
     if (!t) { hero.innerHTML = ''; body.innerHTML = '<p class="empty">Chưa tải được phần tính vàng. Tải lại trang giúp nhé.</p>'; return; }
     const L = items(), gia = G.bang(), chus = [...new Set([TOI, ...L.map(x => x.chu || TOI)])];
@@ -341,14 +353,17 @@
 
   // ----- sự kiện -----
   document.addEventListener('click', e => {
-    if (e.target.closest('[data-govang]')) return mo();
+    if (e.target.closest('[data-govang]')) return mo(true);
     if (e.target.closest('[data-vang-an]')) return doiAn();
   });
   function wire() {
     const v = $('v-vang'); if (!v) return;
     $('vBack').onclick = ve; $('vEye').onclick = doiAn; $('vAdd').onclick = () => moMon('');
     v.addEventListener('click', e => {
-      const q = s => e.target.closest(s), tb = q('[data-vtab]'); if (tb) { st.tab = tb.dataset.vtab; st.chon = null; return draw(); }
+      const q = s => e.target.closest(s);
+      if (q('[data-vmo]')) return moKhoa();
+      if (q('[data-vdk]')) { const k = K(); return k && k.bat().then(() => { S.toast('Đã đăng ký lại Face ID cho Sổ vàng.'); S.draw(); }, er => { const x = $('vKErr'); if (x) x.textContent = er.message; }); }
+      const tb = q('[data-vtab]'); if (tb) { st.tab = tb.dataset.vtab; st.chon = null; return draw(); }
       const tt = q('[data-vtt]'); if (tt) { st.tt = tt.dataset.vtt; return draw(); }
       if (q('[data-vcc]')) { st.cc = !st.cc; return draw(); }
       if (q('[data-vthem]')) return moMon('');
@@ -367,6 +382,18 @@
     d.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('[data-vtien]')) { const n = S.money(e.target.value); if (typeof n === 'number') e.target.value = vnd(n); } });
   }
   wire();
+  // Cài đặt: công tắc khoá Face ID / Touch ID
+  function dongBoCongTac() {
+    const c = $('khV'), n = $('khN'), k = K(); if (!c) return;
+    c.checked = !!(k && k.dangBat()); c.disabled = !(k && k.coThe());
+    if (n) n.textContent = !(k && k.coThe()) ? 'Trình duyệt này chưa hỗ trợ Face ID / Touch ID cho trang web' : c.checked ? 'Đang bật. Mở Sổ vàng phải quét Face ID / Touch ID' : 'Tắt. Ai cầm máy cũng xem được Sổ vàng';
+  }
+  { const c = $('khV'); if (c) c.addEventListener('click', e => {
+    e.preventDefault(); const k = K(); if (!k) return; const bat = !k.dangBat();
+    (bat ? k.bat() : k.tat()).then(() => { dongBoCongTac(); S.toast(bat ? 'Đã khoá Sổ vàng bằng Face ID / Touch ID.' : 'Đã tắt khoá Sổ vàng.'); }, er => { dongBoCongTac(); S.toast(er.message); });
+  }); }
+  dongBoCongTac();
+  addEventListener('sothuchi-khoa', () => { dongBoCongTac(); S.draw(); });
   addEventListener('hashchange', () => { if (location.hash === '#vang') mo(); else if (S.view() === 'vang') { st.chon = null; S.go('home'); } });
   // Giá mới về (gia.js báo) thì vẽ lại thẻ và màn
   addEventListener('sothuchi-gia', () => S.draw());
