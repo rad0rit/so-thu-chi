@@ -1005,8 +1005,10 @@ function mauLink(id) {
 function mauSync() {
   const L = mauL(), D = L.length ? MAU.due(srcs, L) : []; if (!D.length) return;
   try {
-    const ch = commit(m => D.forEach(d => { const c = m.src.get(d.id), p = L.find(x => x.id === c.mau); if (c && p) put(m, 'src', d.id, sBody({ ...c, ...MAU.apply({ ...c, id: d.id }, p, false) })); }));
-    toast(D.length === 1 ? `Ưu đãi thẻ ${D[0].name} đã cập nhật theo điều khoản ${dm(D[0].kiem)}` : `Đã cập nhật ưu đãi ${D.length} thẻ theo điều khoản mới của ngân hàng`, back(ch));
+    // Danh mục kiểm lại hằng tháng nên ngày kiểm đổi dù điều khoản giữ nguyên: chỉ báo thẻ có ưu đãi thật sự đổi, còn lại cập nhật lặng lẽ
+    const sig = uu => JSON.stringify((uu || []).filter(u => u.tu).map(({ id, ...r }) => r)), doi = [];
+    const ch = commit(m => D.forEach(d => { const c = m.src.get(d.id), p = c && L.find(x => x.id === c.mau); if (!p) return; const n = MAU.apply({ ...c, id: d.id }, p, false); if (sig(n.uu) !== sig(c.uu)) doi.push(d); put(m, 'src', d.id, sBody({ ...c, ...n })); }));
+    if (doi.length) toast(doi.length === 1 ? `Ưu đãi thẻ ${doi[0].name} đã cập nhật theo điều khoản ${dm(doi[0].kiem)}` : `Đã cập nhật ưu đãi ${doi.length} thẻ theo điều khoản mới của ngân hàng`, back(ch));
   } catch (e) { console.error(e); }
 }
 $('uMau').onclick = e => { const b = e.target.closest('[data-mau]'); if (b) addOffer(+b.dataset.mau); }; $('uMau').onchange = e => { if (e.target.value !== '') addOffer(+e.target.value); e.target.value = ''; };
