@@ -1,0 +1,435 @@
+[
+ {
+  "id": "hsbc-cash-back",
+  "bank": "HSBC",
+  "the": "HSBC Visa Cash Back",
+  "find": [
+   "HSBC Cash Back",
+   "HSBC Cashback",
+   "HSBC Visa Cash Back"
+  ],
+  "nguon": "https://www.hsbc.com.vn/en-vn/credit-cards/products/cashback/",
+  "nguon_phu": [
+   "https://www.hsbc.com.vn/content/dam/hsbc/hbvn/documents/en/credit-cards/credit-card-cashback-terms.pdf"
+  ],
+  "kiem": "2026-12-31",
+  "chac": false,
+  "hieu_luc": {
+   "tu": "2021-10-04",
+   "den": ""
+  },
+  "phi_nam": 880000,
+  "ghi_chu": "Theo trang sản phẩm. Điều khoản PDF (hiệu lực 04/10/2021) chỉ ghi siêu thị MCC 5411 cho nhóm 6% và ghi nhóm 1% khác trang sản phẩm, bạn kiểm lại. Nhận lương qua HSBC được thêm 2% (tổng 8%). Trần tính theo tháng dương lịch. Không tính rút tiền, phí, trả góp, ví điện tử, nạp thẻ trả trước, thanh toán hóa đơn qua HSBC Online.",
+  "uu": [
+   {
+    "ten": "Siêu thị, taxi",
+    "kieu": "tien",
+    "pt": 6,
+    "cats": [
+     "Siêu thị, đi chợ"
+    ],
+    "noi": "taxi, limousine, mai linh, vinasun",
+    "tran": 200000,
+    "mcc": "5411",
+    "ky": "thang",
+    "ghi": "Thêm 2% (tổng 8%) nếu nhận lương qua HSBC. Taxi, limousine theo trang sản phẩm."
+   },
+   {
+    "ten": "Y tế, giáo dục",
+    "kieu": "tien",
+    "pt": 1,
+    "cats": [
+     "Sức khỏe",
+     "Học tập, công việc"
+    ],
+    "noi": "",
+    "tran": 0,
+    "ky": "thang",
+    "ghi": "Không giới hạn."
+   },
+   {
+    "ten": "Chi tiêu khác",
+    "kieu": "tien",
+    "pt": 0.3,
+    "cats": [],
+    "noi": "",
+    "tran": 0,
+    "ky": "thang",
+    "ghi": "Không giới hạn, trong và ngoài nước."
+   }
+  ]
+ },
+ {
+  "id": "hsbc-live-plus",
+  "bank": "HSBC",
+  "the": "HSBC Live+",
+  "find": [
+   "HSBC Live+",
+   "HSBC Live Plus",
+   "HSBC Liveplus"
+  ],
+  "nguon": "https://hsbc.com.vn/content/dam/hsbc/hbvn/documents/vi/credit-cards/tcs-hsbc-live-plus-credit-card-vn.pdf",
+  "nguon_phu": [
+   "https://www.hsbc.com.vn/en-vn/credit-cards/products/liveplus/"
+  ],
+  "kiem": "2026-12-31",
+  "chac": true,
+  "hieu_luc": {
+   "tu": "2024-07-02",
+   "den": ""
+  },
+  "phi_nam": 880000,
+  "ghi_chu": "Trần 200.000đ/tháng dương lịch dùng chung cho ẩm thực và mua sắm. Nhận lương chuyển khoản hợp lệ qua HSBC được thêm 2% (tổng 8%). Tiền hoàn ghi có sau ngày sao kê. Không tính rút tiền, phí, trả góp, ví điện tử, thanh toán hóa đơn trực tuyến, chứng khoán, PayPal.",
+  "uu": [
+   {
+    "ten": "Ăn uống",
+    "kieu": "tien",
+    "pt": 6,
+    "cats": [
+     "Ăn uống"
+    ],
+    "noi": "",
+    "tran": 200000,
+    "mcc": "5812, 5813, 5814",
+    "nhom": "Ăn uống, mua sắm",
+    "trannhom": 200000,
+    "ky": "thang",
+    "ghi": "Trần dùng chung với mua sắm. Thêm 2% nếu nhận lương qua HSBC."
+   },
+   {
+    "ten": "Mua sắm",
+    "kieu": "tien",
+    "pt": 6,
+    "cats": [
+     "Quần áo, làm đẹp",
+     "Mua sắm khác"
+    ],
+    "noi": "",
+    "tran": 200000,
+    "mcc": "5137, 5262, 5311, 5399, 5611, 5621, 5651, 5655, 5661, 5691, 5948, 5977",
+    "nhom": "Ăn uống, mua sắm",
+    "trannhom": 200000,
+    "ky": "thang",
+    "ghi": "Gồm cả mua online theo MCC. Trần dùng chung với ăn uống."
+   },
+   {
+    "ten": "Giải trí",
+    "kieu": "tien",
+    "pt": 1,
+    "cats": [
+     "Giải trí"
+    ],
+    "noi": "netflix, spotify",
+    "tran": 0,
+    "mcc": "4899, 5735, 5815, 5817, 5818, 7829, 7832, 7841",
+    "ky": "thang",
+    "ghi": "Không giới hạn. Rạp phim, dịch vụ xem phim nghe nhạc."
+   },
+   {
+    "ten": "Chi tiêu khác",
+    "kieu": "tien",
+    "pt": 0.3,
+    "cats": [],
+    "noi": "",
+    "tran": 0,
+    "ky": "thang",
+    "ghi": "Không giới hạn."
+   }
+  ]
+ },
+ {
+  "id": "uob-one",
+  "bank": "UOB",
+  "the": "UOB One",
+  "find": [
+   "UOB One",
+   "UOB One Card"
+  ],
+  "nguon": "https://www.uob.com.vn/personal/cards/credit-card/cashback/one-card.page",
+  "nguon_phu": [
+   "https://www.uob.com.vn/assets/web-resources/personal/pdf/en/cards/one-card/uobv-cashback-program.pdf"
+  ],
+  "kiem": "2026-12-31",
+  "chac": false,
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  },
+  "phi_nam": 1200000,
+  "ghi_chu": "Tỷ lệ theo trang sản phẩm (đọc 31/12/2026). Trần chung 600.000đ/kỳ và MCC lấy từ điều khoản PDF đã đọc 20/12/2026, lần này không mở lại được PDF, bạn kiểm lại. Phí thường niên chưa gồm VAT.",
+  "uu": [
+   {
+    "ten": "Grab, vận tải đường bộ",
+    "kieu": "tien",
+    "pt": 10,
+    "cats": [
+     "Đi lại"
+    ],
+    "noi": "grab, xanh sm, be, taxi",
+    "tran": 600000,
+    "mcc": "4121, 4789",
+    "nhom": "Bốn nhóm",
+    "trannhom": 600000,
+    "ky": "sk",
+    "ghi": "Trần dùng chung bốn nhóm."
+   },
+   {
+    "ten": "Thanh toán định kỳ",
+    "kieu": "tien",
+    "pt": 5,
+    "cats": [
+     "Giải trí"
+    ],
+    "noi": "apple music, spotify, linkedin",
+    "tran": 600000,
+    "nhom": "Bốn nhóm",
+    "trannhom": 600000,
+    "ky": "sk",
+    "ghi": "Dịch vụ thanh toán định kỳ. Trần dùng chung."
+   },
+   {
+    "ten": "Bảo hiểm",
+    "kieu": "tien",
+    "pt": 3,
+    "cats": [
+     "Phí, thuế, bảo hiểm"
+    ],
+    "noi": "",
+    "tran": 600000,
+    "mcc": "5960, 6300",
+    "nhom": "Bốn nhóm",
+    "trannhom": 600000,
+    "ky": "sk",
+    "ghi": "Trần dùng chung bốn nhóm."
+   },
+   {
+    "ten": "Trung tâm thương mại, thời trang",
+    "kieu": "tien",
+    "pt": 2,
+    "cats": [
+     "Quần áo, làm đẹp"
+    ],
+    "noi": "",
+    "tran": 600000,
+    "nhom": "Bốn nhóm",
+    "trannhom": 600000,
+    "ky": "sk",
+    "ghi": "Trần dùng chung bốn nhóm."
+   },
+   {
+    "ten": "Chi tiêu khác",
+    "kieu": "tien",
+    "pt": 0.3,
+    "cats": [],
+    "noi": "",
+    "tran": 0,
+    "ky": "sk",
+    "ghi": "Không giới hạn."
+   }
+  ]
+ },
+ {
+  "id": "sc-platinum-cashback",
+  "bank": "Standard Chartered",
+  "the": "Standard Chartered Platinum CashBack",
+  "find": [
+   "Standard Chartered CashBack",
+   "SC CashBack",
+   "Standard Chartered Platinum CashBack"
+  ],
+  "nguon": "https://www.sc.com/global/av/vn-redemption-instructions-cashback-platinum.pdf",
+  "nguon_phu": [
+   "https://www.sc.com/global/av/vn-08-credit-cards-cashback-redemption-instructions-tnc.pdf",
+   "https://www.sc.com/vn/credit-cards/compare/"
+  ],
+  "kiem": "2026-12-31",
+  "chac": false,
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  },
+  "ghi_chu": "Hoàn 0,5% giao dịch trong nước, 1% giao dịch ngoại tệ (theo địa chỉ ngân hàng thanh toán của cửa hàng), không giới hạn. Văn bản không ghi ngày hiệu lực. Không tính xăng dầu và từ thiện. Đổi tối thiểu 100.000đ, hết hạn sau 24 tháng. Sổ chưa tách được giao dịch ngoại tệ nên chỉ điền mức 0,5%.",
+  "uu": [
+   {
+    "ten": "Mọi chi tiêu",
+    "kieu": "tien",
+    "pt": 0.5,
+    "cats": [],
+    "noi": "",
+    "tran": 0,
+    "trumcc": "5541, 5542, 8398",
+    "ky": "sk",
+    "ghi": "Giao dịch ngoại tệ được 1%. Không tính xăng dầu, từ thiện."
+   }
+  ]
+ },
+ {
+  "id": "home-credit-the-tin-dung",
+  "bank": "Home Credit",
+  "the": "Thẻ tín dụng Home Credit",
+  "find": [
+   "Home Credit",
+   "thẻ Home Credit"
+  ],
+  "nguon": "https://www.homecredit.vn/upload/01_Flexible_Loyalty_Reward_Point_Scheme_T_and_C_Apr26_Dec26_8f7d21aa74.pdf",
+  "kiem": "2026-12-31",
+  "chac": true,
+  "hieu_luc": {
+   "tu": "2026-04-01",
+   "den": "2026-12-31"
+  },
+  "ghi_chu": "Chọn 1 gói mỗi kỳ sao kê rồi XOÁ các ưu đãi không thuộc gói: Gia đình (siêu thị, điện máy, hóa đơn; trần cả gói 300.000 điểm/kỳ), Tiêu chuẩn (siêu thị, nhà hàng cuối tuần, sàn TMĐT), Tận hưởng (nhà hàng cuối tuần, spa, du lịch), Sống số (sàn TMĐT, gọi xe, giao đồ ăn), Thiết yếu (giao đồ ăn, cửa hàng tiện lợi, sàn TMĐT). 1 điểm = 1đ, đổi tối thiểu 100.000 điểm, hết hạn sau 12 kỳ. Không áp dụng thẻ Home Credit – Bách Hóa Xanh và Tiền Mặt Linh Hoạt. Thể lệ HẾT HẠN 31/12/2026, chờ thể lệ năm 2027.",
+  "uu": [
+   {
+    "ten": "Siêu thị",
+    "kieu": "diem",
+    "pt": 10,
+    "gia": 1,
+    "cats": [
+     "Siêu thị, đi chợ"
+    ],
+    "noi": "",
+    "tran": 100000,
+    "mcc": "5411",
+    "ky": "sk",
+    "het": "2026-12-31",
+    "ghi": "Không tính online. Gói Gia đình, Tiêu chuẩn."
+   },
+   {
+    "ten": "Điện máy",
+    "kieu": "diem",
+    "pt": 10,
+    "gia": 1,
+    "cats": [
+     "Điện tử, công nghệ"
+    ],
+    "noi": "",
+    "tran": 100000,
+    "mcc": "5732",
+    "ky": "sk",
+    "het": "2026-12-31",
+    "ghi": "Không tính online. Gói Gia đình."
+   },
+   {
+    "ten": "Hóa đơn điện nước",
+    "kieu": "diem",
+    "pt": 10,
+    "gia": 1,
+    "cats": [
+     "Nhà cửa, hóa đơn"
+    ],
+    "noi": "",
+    "tran": 100000,
+    "mcc": "4900",
+    "ky": "sk",
+    "het": "2026-12-31",
+    "ghi": "Chỉ trên ứng dụng Home Credit. Gói Gia đình."
+   },
+   {
+    "ten": "Nhà hàng cuối tuần",
+    "kieu": "diem",
+    "pt": 10,
+    "gia": 1,
+    "cats": [
+     "Ăn uống"
+    ],
+    "noi": "",
+    "tran": 100000,
+    "mcc": "5462, 5811-5814",
+    "ky": "sk",
+    "het": "2026-12-31",
+    "ghi": "Thứ bảy, chủ nhật, không tính online. Gói Tiêu chuẩn, Tận hưởng."
+   },
+   {
+    "ten": "Sàn thương mại điện tử",
+    "kieu": "diem",
+    "pt": 10,
+    "gia": 1,
+    "cats": [
+     "Online"
+    ],
+    "noi": "lazada, shopee, tiktok shop, tiki",
+    "tran": 100000,
+    "mcc": "5262",
+    "ky": "sk",
+    "het": "2026-12-31",
+    "ghi": "Gói Tiêu chuẩn, Sống số, Thiết yếu."
+   },
+   {
+    "ten": "Spa, làm đẹp",
+    "kieu": "diem",
+    "pt": 10,
+    "gia": 1,
+    "cats": [
+     "Quần áo, làm đẹp"
+    ],
+    "noi": "",
+    "tran": 100000,
+    "mcc": "7297, 7298, 7230",
+    "ky": "sk",
+    "het": "2026-12-31",
+    "ghi": "Gói Tận hưởng."
+   },
+   {
+    "ten": "Du lịch",
+    "kieu": "diem",
+    "pt": 10,
+    "gia": 1,
+    "cats": [
+     "Du lịch"
+    ],
+    "noi": "",
+    "tran": 100000,
+    "mcc": "3501-3505, 7011, 7012, 4511, 4722, 4131",
+    "ky": "sk",
+    "het": "2026-12-31",
+    "ghi": "Gói Tận hưởng."
+   },
+   {
+    "ten": "Gọi xe",
+    "kieu": "diem",
+    "pt": 10,
+    "gia": 1,
+    "cats": [
+     "Đi lại"
+    ],
+    "noi": "grab, be, xanh sm",
+    "tran": 100000,
+    "mcc": "4121",
+    "ky": "sk",
+    "het": "2026-12-31",
+    "ghi": "Chỉ Grab, be, Xanh SM. Gói Sống số."
+   },
+   {
+    "ten": "Giao đồ ăn",
+    "kieu": "diem",
+    "pt": 10,
+    "gia": 1,
+    "cats": [
+     "Ăn uống"
+    ],
+    "noi": "grabfood, shopeefood, befood",
+    "tran": 100000,
+    "mcc": "5812, 5814",
+    "ky": "sk",
+    "het": "2026-12-31",
+    "ghi": "Gói Sống số, Thiết yếu."
+   },
+   {
+    "ten": "Cửa hàng tiện lợi",
+    "kieu": "diem",
+    "pt": 10,
+    "gia": 1,
+    "cats": [
+     "Siêu thị, đi chợ"
+    ],
+    "noi": "7-eleven, bs mart, circle k, familymart, gs25, ministop",
+    "tran": 100000,
+    "mcc": "5499",
+    "ky": "sk",
+    "het": "2026-12-31",
+    "ghi": "Chỉ các chuỗi kể tên. Gói Thiết yếu."
+   }
+  ]
+ }
+]

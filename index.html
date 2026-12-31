@@ -14,10 +14,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="giaodien.js?v=46"></script>
-<script src="so-tien.js?v=46" defer></script>
-<link rel="stylesheet" href="style.css?v=46">
-<link rel="stylesheet" href="hoi.css?v=46">
+<script src="giaodien.js?v=47"></script>
+<script src="so-tien.js?v=47" defer></script>
+<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="hoi.css?v=47">
 </head><body>
 
 <div id="warn" role="alert" hidden><p id="warnT"></p><div id="warnB"><button type="button" id="warnD">Tải dữ liệu gốc</button><button type="button" id="warnR">Nạp bản sao</button><button type="button" id="warnX">Đã hiểu, ẩn đi</button></div></div>
@@ -184,6 +184,7 @@
 <!-- Thêm, sửa nguồn tiền -->
 <dialog id="dS" aria-labelledby="hS"><div class="head"><h2 id="hS" tabindex="-1">Nguồn tiền</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
 <form id="fS">
+  <button type="button" class="btn soft wide" id="nMau" data-do="chon">Chọn từ danh sách thẻ có sẵn ưu đãi</button>
   <div class="seg four" role="radiogroup" aria-label="Loại nguồn" id="nKind"><label><input type="radio" name="k" value="the"><span>Thẻ tín dụng</span></label><label><input type="radio" name="k" value="tk"><span>Tài khoản</span></label><label><input type="radio" name="k" value="vi"><span>Ví</span></label><label><input type="radio" name="k" value="mat"><span>Tiền mặt</span></label></div>
   <label class="fld"><span>Tên</span><input id="nName" required maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug"></label>
   <div id="sug" role="listbox" aria-label="Gợi ý" hidden></div><p class="foot" id="sugN" role="status"></p>
@@ -193,6 +194,14 @@
   <p class="err" id="nErr" role="alert" hidden></p>
   <button class="btn wide">Lưu</button><button type="button" class="btn quiet" id="nHide">Ẩn nguồn này</button>
 </form></dialog>
+
+<!-- Chọn thẻ bạn có: danh mục ưu đãi (mau-the.js) -->
+<dialog id="dM" class="tall" aria-labelledby="hM"><div class="head"><h2 id="hM" tabindex="-1">Chọn thẻ bạn có</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
+<p class="hint">Chọn các thẻ tín dụng bạn đang có. Sổ tự gắn ưu đãi theo điều khoản ngân hàng và tự cập nhật khi ngân hàng đổi.</p>
+<label class="find"><i data-ic="search"></i><input id="mQ" type="search" placeholder="Tìm ngân hàng, tên thẻ" aria-label="Tìm ngân hàng hoặc tên thẻ" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+<div id="mL"></div>
+<p class="err" id="mErr" role="alert" hidden></p>
+<div class="mBar"><button type="button" class="btn wide" id="mOk" disabled>Chọn ít nhất một thẻ</button></div></dialog>
 
 <!-- Nhập giao dịch thẻ -->
 <dialog id="dI" class="tall" aria-labelledby="hI"><div class="head"><h2 id="hI" tabindex="-1">Nhập giao dịch thẻ</h2><button type="button" class="x" data-x aria-label="Đóng" data-ic="close"></button></div>
@@ -333,37 +342,38 @@
   <button class="btn wide" id="rOk">Mở link</button>
 </form></dialog>
 
-<script src="parse.js?v=46"></script>
-<script src="mcc.js?v=46"></script>
-<script src="chia.js?v=46"></script>
-<script src="nhom-bao.js?v=46"></script>
-<script src="receipt.js?v=46"></script>
-<script src="cards.js?v=46"></script>
-<script src="the.js?v=46"></script>
-<script src="bao.js?v=46"></script>
-<script src="uu-dai.js?v=46"></script>
-<script src="voice.js?v=46"></script>
-<script src="ocr.js?v=46"></script>
-<script src="statement.js?v=46"></script>
-<script src="luu.js?v=46"></script>
-<script src="nhom-so.js?v=46"></script>
-<script src="qr.js?v=46"></script>
-<script src="anh-nhom.js?v=46"></script>
-<script src="tom-tat.js?v=46"></script>
-<script src="ts-tinh.js?v=46"></script>
-<script src="ts-nhap.js?v=46"></script>
-<script src="ts-so.js?v=46"></script>
-<script src="bc.js?v=46"></script>
-<script src="app.js?v=46"></script>
-<script src="bc-nam.js?v=46"></script>
-<script src="bc-xu.js?v=46"></script>
-<script src="bc-noi.js?v=46"></script>
-<script src="bc-tq.js?v=46"></script>
-<script src="bc-ns.js?v=46"></script>
-<script src="nhom.js?v=46"></script>
-<script src="dong-bo-cau-hinh.js?v=46"></script>
-<script src="gia.js?v=46"></script>
-<script src="dong-bo.js?v=46"></script>
-<script src="dong-bo-ui.js?v=46"></script>
-<script src="khoa.js?v=46"></script>
-<script src="vang.js?v=46"></script></body></html>
+<script src="parse.js?v=47"></script>
+<script src="mcc.js?v=47"></script>
+<script src="chia.js?v=47"></script>
+<script src="nhom-bao.js?v=47"></script>
+<script src="receipt.js?v=47"></script>
+<script src="cards.js?v=47"></script>
+<script src="the.js?v=47"></script>
+<script src="bao.js?v=47"></script>
+<script src="uu-dai.js?v=47"></script>
+<script src="voice.js?v=47"></script>
+<script src="ocr.js?v=47"></script>
+<script src="statement.js?v=47"></script>
+<script src="luu.js?v=47"></script>
+<script src="nhom-so.js?v=47"></script>
+<script src="qr.js?v=47"></script>
+<script src="anh-nhom.js?v=47"></script>
+<script src="tom-tat.js?v=47"></script>
+<script src="ts-tinh.js?v=47"></script>
+<script src="ts-nhap.js?v=47"></script>
+<script src="ts-so.js?v=47"></script>
+<script src="bc.js?v=47"></script>
+<script src="mau-the.js?v=47"></script>
+<script src="app.js?v=47"></script>
+<script src="bc-nam.js?v=47"></script>
+<script src="bc-xu.js?v=47"></script>
+<script src="bc-noi.js?v=47"></script>
+<script src="bc-tq.js?v=47"></script>
+<script src="bc-ns.js?v=47"></script>
+<script src="nhom.js?v=47"></script>
+<script src="dong-bo-cau-hinh.js?v=47"></script>
+<script src="gia.js?v=47"></script>
+<script src="dong-bo.js?v=47"></script>
+<script src="dong-bo-ui.js?v=47"></script>
+<script src="khoa.js?v=47"></script>
+<script src="vang.js?v=47"></script></body></html>

@@ -328,7 +328,7 @@ function drawTx() {
 function drawCards() {
   const L = live(), part = (t, a) => a.length ? `<h2>${t}</h2><div class="wallet">${a.map(s => cardFace(s)).join('')}</div>` : '';
   const cr = L.filter(s => s.kind === 'the'), ac = L.filter(s => s.kind === 'tk' || s.kind === 'vi'), ca = L.filter(s => s.kind === 'mat');
-  $('cards').innerHTML = `<button type="button" class="btn wide" data-do="imp">${ic('import')}Nhập giao dịch thẻ</button>${cr.some(s => s.uu && s.uu.length) ? `<div class="group which"><button type="button" class="cell" data-do="which"><i class="tile">${ic('card')}</i><span>Quẹt thẻ nào lợi hơn?<small>So ưu đãi còn lại của các thẻ</small></span>${ic('right')}</button></div>` : ''}${cr.length ? part('Thẻ tín dụng', cr) : `<div class="group blank"><p><b>Chưa có thẻ nào</b>Thêm thẻ để sổ nhận ra khi bạn nhắc tên, và để nhập lịch sử giao dịch của thẻ.</p><button type="button" class="btn soft" data-do="the">Thêm thẻ</button></div>`}${part('Tài khoản và ví', ac)}${part('Tiền mặt', ca)}`;
+  $('cards').innerHTML = `<button type="button" class="btn wide" data-do="imp">${ic('import')}Nhập giao dịch thẻ</button><div class="group which"><button type="button" class="cell" data-do="chon"><i class="tile">${ic('card')}</i><span>Chọn thẻ bạn có<small>Sổ tự gắn ưu đãi theo điều khoản ngân hàng và tự cập nhật</small></span>${ic('right')}</button></div>${cr.some(s => s.uu && s.uu.length) ? `<div class="group which"><button type="button" class="cell" data-do="which"><i class="tile">${ic('card')}</i><span>Quẹt thẻ nào lợi hơn?<small>So ưu đãi còn lại của các thẻ</small></span>${ic('right')}</button></div>` : ''}${cr.length ? part('Thẻ tín dụng', cr) : `<div class="group blank"><p><b>Chưa có thẻ nào</b>Thêm thẻ để sổ nhận ra khi bạn nhắc tên, và để nhập lịch sử giao dịch của thẻ.</p><button type="button" class="btn soft" data-do="chon">Chọn thẻ bạn có</button><button type="button" class="btn quiet" data-do="the">Tự nhập tên thẻ</button></div>`}${part('Tài khoản và ví', ac)}${part('Tiền mặt', ca)}`;
 }
 // ----- kỳ sao kê và ưu đãi của thẻ (the.js tính) -----
 const dueText = n => n > 1 ? `còn ${n} ngày đến hạn trả` : n === 1 ? 'mai là hạn trả' : n === 0 ? 'hôm nay là hạn trả' : `quá hạn trả ${-n} ngày`;
@@ -360,9 +360,18 @@ function perkItems(o) {
   const L = o.items.slice().sort((a, b) => b.x.date.localeCompare(a.x.date)), per = o.u.kieu === 'diem' ? o.u.gia || 1 : 1, n = L.length;
   return `<details class="uuL"><summary>Xem ${n} khoản được tính kỳ này</summary>${L.map(({ x, s }) => `<button type="button" class="uuR" data-gtx="${E(x.id)}"><span>${E(dm(x.date))}</span><b>${E(x.desc || x.cat)}</b><span class="n">${s < 0 ? "−" : ""}${vnd(x.amount)}đ</span><small class="n">${s < 0 ? '−' : '+'}${vnd(Math.floor(x.amount * o.u.pt / 100 / per))}${unit(o.u)}</small></button>`).join('')}</details>`;
 }
+// Danh mục ưu đãi (mau-the.js): thẻ đã gắn thì ghi nguồn và ngày kiểm; thẻ cũ khớp tên thì gợi ý gắn 1 chạm
+const mauL = () => window.MAU ? MAU.list(window.PERKS || [], window.CARDS || []) : [];
+const dmy = d => d ? d.split('-').reverse().join('/') : '';
+function mauHtml(s) {
+  const L = mauL(), p = s.mau && L.find(x => x.id === s.mau);
+  if (p) return `<p class="foot mauF">Theo điều khoản ngân hàng, kiểm ${dmy(p.kiem)}${p.nguon ? ` · <a href="${E(p.nguon)}" target="_blank" rel="noopener">Xem điều khoản</a>` : ''} · Tự cập nhật${p.chac === false ? '. Điều khoản không ghi rõ còn hiệu lực, bạn kiểm lại giúp' : ''}${MAU.het(p, today()) ? `. Chương trình đã hết hạn ${dmy(p.hieu_luc.den)}` : ''}.${p.ghi_chu ? `<br>${E(p.ghi_chu)}` : ''}</p>`;
+  const h = window.MAU && MAU.hit(s, L, window.CARDS || []);
+  return h ? `<div class="group which"><button type="button" class="cell" data-do="mauc"><i class="tile">${ic('check')}</i><span>Gắn ưu đãi tự cập nhật cho thẻ này<small>Theo điều khoản ${E(h.the)}, kiểm ${dmy(h.kiem)}. Sổ tự cập nhật khi ngân hàng đổi</small></span>${ic('right')}</button></div>` : '';
+}
 function perkHtml(s) {
   const L = THE.perks(s, all, today());
-  return `<h2>Ưu đãi của thẻ</h2><div class="group">${L.map(o => `<button type="button" class="cell uu${o.live ? '' : ' no'}" data-uu="${E(o.u.id)}"><span><b>${perkHead(o.u)} · ${E(o.u.ten)}</b>${perkWhere(o.u) === o.u.ten ? '' : `<small>${E(perkWhere(o.u))}</small>`}${o.live ? `${o.u.tran ? `<i class="track"><i style="width:${Math.min(100, o.allGot / o.u.tran * 100)}%"></i></i>` : ''}<small class="n">Tạm tính ${vnd(o.got)}${o.u.tran ? ' / ' + vnd(o.u.tran) : ''}${unit(o.u)}${o.u.nhom && o.u.tran ? `, cả nhóm ${vnd(o.allGot)}${o.gtran ? ' / ' + vnd(o.gtran) : ''}` : ''}</small>` : ''}<small class="${o.full || o.need ? 'hot' : ''}">${E(perkNote(o))}</small></span>${ic('right')}</button>${perkItems(o)}`).join('')}<button type="button" class="cell link" data-c2="uu">${ic('plus')}Thêm ưu đãi</button></div>${L.length ? `<p class="foot">Số tạm tính theo sổ. Ngân hàng còn loại trừ một số giao dịch.${L.some(o => o.u.ky === 'sk' && !o.byCycle) ? ' Chưa có ngày sao kê nên đang tính theo tháng.' : ''}</p>` : ''}`;
+  return `<h2>Ưu đãi của thẻ</h2><div class="group">${L.map(o => `<button type="button" class="cell uu${o.live ? '' : ' no'}" data-uu="${E(o.u.id)}"><span><b>${perkHead(o.u)} · ${E(o.u.ten)}</b>${perkWhere(o.u) === o.u.ten ? '' : `<small>${E(perkWhere(o.u))}</small>`}${o.live ? `${o.u.tran ? `<i class="track"><i style="width:${Math.min(100, o.allGot / o.u.tran * 100)}%"></i></i>` : ''}<small class="n">Tạm tính ${vnd(o.got)}${o.u.tran ? ' / ' + vnd(o.u.tran) : ''}${unit(o.u)}${o.u.nhom && o.u.tran ? `, cả nhóm ${vnd(o.allGot)}${o.gtran ? ' / ' + vnd(o.gtran) : ''}` : ''}</small>` : ''}<small class="${o.full || o.need ? 'hot' : ''}">${E(perkNote(o))}</small></span>${ic('right')}</button>${perkItems(o)}`).join('')}<button type="button" class="cell link" data-c2="uu">${ic('plus')}Thêm ưu đãi</button></div>${mauHtml(s)}${L.length ? `<p class="foot">Số tạm tính theo sổ. Ngân hàng còn loại trừ một số giao dịch.${L.some(o => o.u.ky === 'sk' && !o.byCycle) ? ' Chưa có ngày sao kê nên đang tính theo tháng.' : ''}</p>` : ''}`;
 }
 function freshHtml(s) {
   const f = s.kind !== 'mat' && lastIn(s.id); if (!f) return '';
@@ -416,7 +425,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-step]'), d = e.target.closest('[data-do]'), c = e.target.closest('button[data-card]');
   if (b) { ym = addM(ym, +b.dataset.step); pull(); }
   if (c) { cardId = c.dataset.card; go('card', true); }
-  if (d) ({ noi: () => openG(), imp: () => openI(''), impc: () => openI(cardId), trac: () => { const c = srcs.find(x => x.id === cardId), t = c && THE.status(c, all, today()), n = t ? t.old.left : 0; openTx({ id: null, type: 'chuyen', amount: n, desc: 'Thanh toán thẻ ' + (c ? c.name : ''), cat: VN.OTHER.chuyen, date: today(), src: '', to: cardId, cand: [] }, (n ? `Kỳ đã chốt còn ${vnd(n)}đ, sửa số nếu bạn trả khác. ` : (t && t.cur.left ? `Kỳ đang chạy đã chi ${vnd(t.cur.left)}đ chưa trả. ` : '') + 'Gõ số tiền bạn trả, trả trước hạn cũng được: tới ngày sao kê sổ tự trừ ra. ') + 'Chọn tài khoản bạn dùng để trả, rồi chạm Lưu.'); }, tayc: () => { const c = srcs.find(x => x.id === cardId); openTx({ id: null, type: 'chi', amount: 0, desc: '', cat: VN.OTHER.chi, date: today(), src: cardId, to: '', cand: [], said: '', autoCat: true }, 'Ghi tay một khoản' + (c ? ' của ' + c.name : '') + '.'); }, lot: () => openL(''), lotc: () => openL(cardId), which: () => openQ(), bao: () => openB(), the: () => openS(null), rs: () => $('rsF').click() })[d.dataset.do]();
+  if (d) ({ noi: () => openG(), imp: () => openI(''), impc: () => openI(cardId), trac: () => { const c = srcs.find(x => x.id === cardId), t = c && THE.status(c, all, today()), n = t ? t.old.left : 0; openTx({ id: null, type: 'chuyen', amount: n, desc: 'Thanh toán thẻ ' + (c ? c.name : ''), cat: VN.OTHER.chuyen, date: today(), src: '', to: cardId, cand: [] }, (n ? `Kỳ đã chốt còn ${vnd(n)}đ, sửa số nếu bạn trả khác. ` : (t && t.cur.left ? `Kỳ đang chạy đã chi ${vnd(t.cur.left)}đ chưa trả. ` : '') + 'Gõ số tiền bạn trả, trả trước hạn cũng được: tới ngày sao kê sổ tự trừ ra. ') + 'Chọn tài khoản bạn dùng để trả, rồi chạm Lưu.'); }, tayc: () => { const c = srcs.find(x => x.id === cardId); openTx({ id: null, type: 'chi', amount: 0, desc: '', cat: VN.OTHER.chi, date: today(), src: cardId, to: '', cand: [], said: '', autoCat: true }, 'Ghi tay một khoản' + (c ? ' của ' + c.name : '') + '.'); }, lot: () => openL(''), lotc: () => openL(cardId), which: () => openQ(), bao: () => openB(), the: () => openS(null), chon: () => openM(), mauc: () => mauLink(cardId), rs: () => $('rsF').click() })[d.dataset.do]();
 });
 $('home').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'), s = e.target.closest('[data-see]');
@@ -889,14 +898,17 @@ $('nName').onkeydown = e => {
   else if (e.key === 'Escape') { e.preventDefault(); $('sug').hidden = true; }
 };
 const errS = t => { $('nErr').textContent = t || ''; $('nErr').hidden = !t; };
-function openS(s, then) { hush(); errS(''); editS = s; $('hS').textContent = s ? 'Sửa nguồn tiền' : 'Thêm nguồn tiền'; $('nName').value = s ? s.name : ''; radio('nKind', s ? s.kind : 'the'); $('nAlias').value = s ? s.alias || '' : ''; const dayOpts = [['', 'Chưa có'], ...Array.from({ length: 31 }, (_, i) => [i + 1, i === 30 ? 'Cuối tháng' : 'Ngày ' + (i + 1)])]; $('nChot').innerHTML = opts(dayOpts, s && s.chot || ''); $('nHan').innerHTML = opts(dayOpts, s && s.han || ''); $('nPnT').innerHTML = opts([['', 'Chưa có'], ...Array.from({ length: 12 }, (_, i) => [i + 1, 'Tháng ' + (i + 1)])], s && s.pnT || ''); $('nPnN').value = s && s.pnN ? vnd(s.pnN) : ''; $('nHide').hidden = !s; suggest(); $('sug').hidden = true; $('sugN').textContent = ''; show($('dS'), 'hS'); afterS = then || null; if (!s) $('nName').focus(); }
+function openS(s, then) { hush(); errS(''); editS = s; $('hS').textContent = s ? 'Sửa nguồn tiền' : 'Thêm nguồn tiền'; $('nName').value = s ? s.name : ''; radio('nKind', s ? s.kind : 'the'); $('nAlias').value = s ? s.alias || '' : ''; const dayOpts = [['', 'Chưa có'], ...Array.from({ length: 31 }, (_, i) => [i + 1, i === 30 ? 'Cuối tháng' : 'Ngày ' + (i + 1)])]; $('nChot').innerHTML = opts(dayOpts, s && s.chot || ''); $('nHan').innerHTML = opts(dayOpts, s && s.han || ''); $('nPnT').innerHTML = opts([['', 'Chưa có'], ...Array.from({ length: 12 }, (_, i) => [i + 1, 'Tháng ' + (i + 1)])], s && s.pnT || ''); $('nPnN').value = s && s.pnN ? vnd(s.pnN) : ''; $('nHide').hidden = !s; $('nMau').hidden = !!s || !(window.PERKS || []).length; suggest(); $('sug').hidden = true; $('sugN').textContent = ''; show($('dS'), 'hS'); afterS = then || null; if (!s) $('nName').focus(); }
 const sBody = s => ({ name: s.name, kind: s.kind, alias: s.alias || '', order: s.order || 0, hidden: !!s.hidden, ...(s.im ? { im: 1 } : {}), ...cardExtra(s) }); // im: không nhắc nhập thẻ này
 // chot: ngày sao kê · han: ngày hạn trả · sk: { ngày chốt: số ngân hàng báo } · uu: ưu đãi. Chỉ giữ giá trị hợp lệ, dùng chung cho lưu và nạp bản sao
+const okMau = v => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,59}$/.test(v); // mã thẻ trong danh mục ưu đãi (mau-the.js)
 function cardExtra(s) {
-  const o = {}, n = v => Number.isSafeInteger(v) && v > 0 ? v : 0; if (THE.okDay(s.chot)) o.chot = s.chot; if (THE.okDay(s.han)) o.han = s.han; if (Number.isInteger(s.pnT) && s.pnT >= 1 && s.pnT <= 12) { o.pnT = s.pnT; if (n(s.pnN)) o.pnN = s.pnN; } // pnT, pnN: tháng và số tiền phí thường niên
+  const o = {}, n = v => Number.isSafeInteger(v) && v > 0 ? v : 0; if (THE.okDay(s.chot)) o.chot = s.chot; if (THE.okDay(s.han)) o.han = s.han; if (Number.isInteger(s.pnT) && s.pnT >= 1 && s.pnT <= 12) o.pnT = s.pnT; if (n(s.pnN)) o.pnN = s.pnN; /* phí năm từ danh mục có thể chưa có tháng: yearly() suy tháng từ lần thu trước */ // pnT, pnN: tháng và số tiền phí thường niên
  
   const sk = s.sk && typeof s.sk === 'object' ? Object.entries(s.sk).filter(([d, v]) => realDate(d) && Number.isSafeInteger(v)).sort().slice(-24) : []; if (sk.length) o.sk = Object.fromEntries(sk);
-  const uu = (Array.isArray(s.uu) ? s.uu : []).filter(u => u && typeof u === 'object' && Number.isFinite(u.pt) && u.pt > 0 && u.pt <= 100).slice(0, 20).map(u => ({ id: str(u.id).slice(0, 40) || uid(), ten: str(u.ten).slice(0, 80) || 'Ưu đãi', kieu: u.kieu === 'diem' ? 'diem' : 'tien', pt: u.pt, gia: Number.isFinite(u.gia) && u.gia > 0 ? u.gia : 0, cats: (Array.isArray(u.cats) ? u.cats : []).filter(c => typeof c === 'string').slice(0, 20), noi: str(u.noi).slice(0, 300), tran: n(u.tran), toi: n(u.toi), ...(n(u.min1) ? { min1: n(u.min1) } : {}), ...(u.nhom && n(u.trannhom) ? { trannhom: n(u.trannhom) } : {}), ...(window.MCC && MCC.clean(u.mcc) ? { mcc: MCC.clean(u.mcc) } : {}), ...(window.MCC && MCC.clean(u.trumcc) ? { trumcc: MCC.clean(u.trumcc) } : {}), ky: u.ky === 'thang' ? 'thang' : 'sk', het: realDate(u.het) ? u.het : '', nhom: str(u.nhom).slice(0, 40), ghi: str(u.ghi).slice(0, 400), nguon: /^https:\/\//.test(u.nguon) ? str(u.nguon).slice(0, 300) : '' })); if (uu.length) o.uu = uu;
+  const uu = (Array.isArray(s.uu) ? s.uu : []).filter(u => u && typeof u === 'object' && Number.isFinite(u.pt) && u.pt > 0 && u.pt <= 100).slice(0, 20).map(u => ({ id: str(u.id).slice(0, 40) || uid(), ten: str(u.ten).slice(0, 80) || 'Ưu đãi', kieu: u.kieu === 'diem' ? 'diem' : 'tien', pt: u.pt, gia: Number.isFinite(u.gia) && u.gia > 0 ? u.gia : 0, cats: (Array.isArray(u.cats) ? u.cats : []).filter(c => typeof c === 'string').slice(0, 20), noi: str(u.noi).slice(0, 300), tran: n(u.tran), toi: n(u.toi), ...(n(u.min1) ? { min1: n(u.min1) } : {}), ...(u.nhom && n(u.trannhom) ? { trannhom: n(u.trannhom) } : {}), ...(window.MCC && MCC.clean(u.mcc) ? { mcc: MCC.clean(u.mcc) } : {}), ...(window.MCC && MCC.clean(u.trumcc) ? { trumcc: MCC.clean(u.trumcc) } : {}), ky: u.ky === 'thang' ? 'thang' : 'sk', het: realDate(u.het) ? u.het : '', nhom: str(u.nhom).slice(0, 40), ghi: str(u.ghi).slice(0, 400), nguon: /^https:\/\//.test(u.nguon) ? str(u.nguon).slice(0, 300) : '', ...(okMau(u.tu) ? { tu: u.tu } : {}) })); if (uu.length) o.uu = uu;
+  // mau: thẻ gắn danh mục ưu đãi (mau-the.js), mauKiem: ngày kiểm điều khoản đã dùng, mauBo: tên ưu đãi danh mục người dùng đã xoá
+  if (okMau(s.mau)) { o.mau = s.mau; if (realDate(s.mauKiem)) o.mauKiem = s.mauKiem; const bo = (Array.isArray(s.mauBo) ? s.mauBo : []).filter(t => typeof t === 'string' && t).map(t => t.slice(0, 80)).slice(0, 20); if (bo.length) o.mauBo = bo; }
   return o;
 }
 $('add').onclick = () => openS(null);
@@ -952,16 +964,62 @@ function addOffer(i) {
   try { const id = uS.id, have = new Set((uS.uu || []).map(u => squash(u.ten))), add = p.uu.filter(u => !have.has(squash(u.ten))).slice(0, 20 - (uS.uu || []).length).map(u => ({ ...u, id: uid(), ghi: [u.ghi, p.ghi_chu].filter(Boolean).join('. '), nguon: p.nguon })); if (!add.length) { $('uErr').textContent = (uS.uu || []).length >= 20 ? 'Mỗi thẻ lưu được tối đa 20 ưu đãi.' : 'Thẻ này đã có các ưu đãi trong mẫu.'; $('uErr').hidden = false; return; }
     const ch = setCard(id, c => ({ uu: [...(c.uu || []), ...add] })); $('dU').close(); toast(`Đã thêm ${add.length} ưu đãi, theo điều khoản xem ngày ${p.kiem.split('-').reverse().join('/')}. Bạn kiểm lại giúp`, back(ch)); } catch (e) { $('uErr').textContent = why(e); $('uErr').hidden = false; }
 }
+// ----- Chọn thẻ bạn có: tạo thẻ (hoặc gắn vào thẻ trùng tên đã có) kèm ưu đãi theo danh mục, tự cập nhật về sau -----
+let mSel = new Map(); // id thẻ danh mục -> ngày sao kê người dùng chọn ('' = chưa biết)
+function openM() { if ($('dS').open) $('dS').close(); hush(); mSel = new Map(); $('mQ').value = ''; $('mErr').hidden = true; drawM(); show($('dM'), 'hM'); }
+function drawM() {
+  const L = mauL(), F = MAU.find(L, $('mQ').value), dayOpts = [['', 'Chưa biết'], ...Array.from({ length: 31 }, (_, i) => [i + 1, i === 30 ? 'Cuối tháng' : 'Ngày ' + (i + 1)])], g = new Map();
+  F.forEach(p => { if (!g.has(p.bank)) g.set(p.bank, []); g.get(p.bank).push(p); });
+  $('mL').innerHTML = !F.length ? `<p class="empty">Chưa có thẻ khớp “${E($('mQ').value)}” trong danh mục. Bạn vẫn có thể <button type="button" class="link" data-do="the">tự nhập tên thẻ</button>.</p>`
+    : [...g].sort((a, b) => a[0].localeCompare(b[0], 'vi')).map(([b, A]) => `<h3 class="bkH">${E(b)}</h3><div class="group">${A.map(p => {
+      const on = mSel.has(p.id), c = MAU.same(srcs, p, window.CARDS || []), het = MAU.het(p, today()), need = on && !p.chot && !(c && c.chot);
+      return `<label class="cell row"><span>${E(p.the)}<small>${p.uu.length} ưu đãi · kiểm ${dmy(p.kiem)}${p.chac === false ? ' · chưa chắc còn hiệu lực' : ''}${het ? ' · đã hết hạn' : ''}${c ? ` · gắn vào “${E(c.name)}” đã có` : ''}</small></span><input type="checkbox" class="sw" role="switch" data-mid="${E(p.id)}"${on ? ' checked' : ''}></label>${need ? `<div class="mCh"><label for="mc-${E(p.id)}">Ngày sao kê</label><select id="mc-${E(p.id)}" data-mchot="${E(p.id)}">${opts(dayOpts, mSel.get(p.id) || '')}</select><small class="foot">Xem trên sao kê hoặc app ngân hàng. Chưa biết thì sổ tính theo tháng.</small></div>` : ''}`;
+    }).join('')}</div>`).join('') + '<p class="foot">Danh mục do sổ tra từ trang chính thức của ngân hàng và cập nhật hằng tháng. Ưu đãi bạn tự sửa sẽ được giữ nguyên.</p>';
+  const n = mSel.size; $('mOk').disabled = !n; $('mOk').textContent = n ? `Thêm ${n} thẻ` : 'Chọn ít nhất một thẻ';
+}
+$('mQ').addEventListener('input', drawM);
+$('mL').addEventListener('change', e => {
+  const t = e.target.closest('[data-mid]'), c = e.target.closest('[data-mchot]');
+  if (t) { t.checked ? mSel.set(t.dataset.mid, '') : mSel.delete(t.dataset.mid); drawM(); const x = $('mL').querySelector(`[data-mid="${t.dataset.mid}"]`); if (x) x.focus(); }
+  if (c) mSel.set(c.dataset.mchot, c.value);
+});
+$('mOk').onclick = () => {
+  const L = mauL(), pick = [...mSel].map(([id, chot]) => ({ p: L.find(x => x.id === id), chot: +chot || 0 })).filter(o => o.p); if (!pick.length) return;
+  let made = 0, linked = 0, nu = 0, first = '';
+  try {
+    const ch = commit(m => pick.forEach(({ p, chot }, i) => {
+      const c = MAU.same([...m.src].map(([id, x]) => ({ ...x, id })), p, window.CARDS || []);
+      if (c) { const base = { ...m.src.get(c.id), ...(chot && !c.chot ? { chot } : {}) }, o = MAU.apply(base, p, true); put(m, 'src', c.id, sBody({ ...base, ...o })); linked++; nu += o.uu.filter(u => u.tu).length; first = first || c.id; }
+      else { const id = uid(), base = { name: p.the.slice(0, 60), kind: 'the', alias: '', order: Date.now() + i, ...(chot ? { chot } : {}) }, o = MAU.apply(base, p, true); put(m, 'src', id, sBody({ ...base, ...o })); made++; nu += o.uu.length; first = first || id; }
+    }));
+    $('dM').close(); if (pick.length === 1) { cardId = first; go('card', true); } else go('cards');
+    toast([made ? `Đã thêm ${made} thẻ` : '', linked ? `gắn danh mục cho ${linked} thẻ đã có` : ''].filter(Boolean).join(', ') + `, ${nu} ưu đãi tự cập nhật`, back(ch));
+  } catch (e) { $('mErr').textContent = why(e); $('mErr').hidden = false; }
+};
+// Thẻ cũ khớp tên danh mục: gắn 1 chạm (bỏ các ưu đãi chép từ mẫu kiểu cũ cùng nguồn để không trùng)
+function mauLink(id) {
+  const c = srcs.find(x => x.id === id), p = MAU.hit(c, mauL(), window.CARDS || []); if (!p) return;
+  try { let n = 0; const ch = setCard(id, x => { const o = MAU.apply(x, p, true); n = o.uu.filter(u => u.tu).length; return o; }); toast(`Đã gắn ${n} ưu đãi theo điều khoản ${p.the}, tự cập nhật về sau`, back(ch)); } catch (e) { fail(e); }
+}
+// Mở app: danh mục có ngày kiểm mới hơn thì cập nhật ưu đãi các thẻ đã gắn (giữ ưu đãi người dùng tự thêm/sửa), báo một lần, hoàn tác được
+function mauSync() {
+  const L = mauL(), D = L.length ? MAU.due(srcs, L) : []; if (!D.length) return;
+  try {
+    const ch = commit(m => D.forEach(d => { const c = m.src.get(d.id), p = L.find(x => x.id === c.mau); if (c && p) put(m, 'src', d.id, sBody({ ...c, ...MAU.apply({ ...c, id: d.id }, p, false) })); }));
+    toast(D.length === 1 ? `Ưu đãi thẻ ${D[0].name} đã cập nhật theo điều khoản ${dm(D[0].kiem)}` : `Đã cập nhật ưu đãi ${D.length} thẻ theo điều khoản mới của ngân hàng`, back(ch));
+  } catch (e) { console.error(e); }
+}
 $('uMau').onclick = e => { const b = e.target.closest('[data-mau]'); if (b) addOffer(+b.dataset.mau); }; $('uMau').onchange = e => { if (e.target.value !== '') addOffer(+e.target.value); e.target.value = ''; };
 $('fU').onsubmit = e => {
   e.preventDefault(); const bad = (t, el) => { $('uErr').textContent = t; $('uErr').hidden = false; el.focus(); }, dec = id => +$(id).value.trim().replace(/%/g, '').replace(',', '.'), amt0 = id => { const v = $(id).value.trim(); return !v || /^0+$/.test(v) ? 0 : money(v); };
   const pt = dec('uPt'), tran = amt0('uTran'), toi = amt0('uToi'), min1 = amt0('uMin1'), tranN = amt0('uTranN'), giaT = $('uGia').value.trim(), gia = !giaT ? 0 : /^\d{1,3}([.,]\d{3})+$/.test(giaT) ? +giaT.replace(/[.,]/g, '') : dec('uGia');
   if (!(pt > 0 && pt <= 100)) return bad('Nhập phần trăm từ 0 đến 100, ví dụ 10 hoặc 0,5.', $('uPt')); if (typeof tran === 'string') return bad(tran, $('uTran')); if (typeof toi === 'string') return bad(toi, $('uToi')); if (typeof min1 === 'string') return bad(min1, $('uMin1')); if (typeof tranN === 'string') return bad(tranN, $('uTranN')); if (!(gia >= 0)) return bad('Giá trị một điểm phải là số, ví dụ 1 hoặc 0,5.', $('uGia'));
   const u = { ...(uE || {}), id: uE ? uE.id : uid(), ten: $('uTen').value.trim() || (uCats.size ? [...uCats][0] : $('uNoi').value.trim() || 'Mọi chi tiêu'), kieu: radio('uKieu'), pt, gia, cats: [...uCats], noi: $('uNoi').value.trim(), tran, toi, min1, mcc: $('uMcc').value.trim(), trumcc: $('uTruMcc').value.trim(), ky: $('uKy').value, het: $('uHet').value, nhom: $('uNhom').value.trim(), trannhom: $('uNhom').value.trim() ? tranN : 0, ghi: $('uGhi').value.trim() };
+  delete u.tu; // sửa ưu đãi lấy từ danh mục: thành của người dùng, lần cập nhật danh mục sau không ghi đè
   if (!uE && (uS.uu || []).length >= 20) return bad('Mỗi thẻ lưu được tối đa 20 ưu đãi.', $('uTen'));
-  try { const ch = setCard(uS.id, c => ({ uu: uE ? (c.uu || []).map(x => x.id === u.id ? u : x) : [...(c.uu || []), u] })); $('dU').close(); toast((uE ? 'Đã sửa ' : 'Đã thêm ') + u.ten, back(ch)); } catch (e) { bad(why(e), $('uTen')); }
+  try { const ch = setCard(uS.id, c => ({ uu: uE ? (c.uu || []).map(x => x.id === u.id ? u : x) : [...(c.uu || []), u], ...(uE && uE.tu && uE.tu === c.mau ? { mauBo: [...(c.mauBo || []), uE.ten] } : {}) })); $('dU').close(); toast((uE ? 'Đã sửa ' : 'Đã thêm ') + u.ten, back(ch)); } catch (e) { bad(why(e), $('uTen')); }
 };
-$('uDel').onclick = () => { try { const u = uE, ch = setCard(uS.id, c => ({ uu: (c.uu || []).filter(x => x.id !== u.id) })); $('dU').close(); toast('Đã xóa ' + u.ten, back(ch)); } catch (e) { fail(e); } };
+$('uDel').onclick = () => { try { const u = uE, ch = setCard(uS.id, c => ({ uu: (c.uu || []).filter(x => x.id !== u.id), ...(u.tu && u.tu === c.mau ? { mauBo: [...(c.mauBo || []), u.ten] } : {}) })); $('dU').close(); toast('Đã xóa ' + u.ten, back(ch)); } catch (e) { fail(e); } };
 // Báo cáo và khoản lặp
 const lapRead = () => { try { const a = JSON.parse(localStorage.getItem(PRE + 'lap') || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch (e) { return []; } };
 const lapWrite = a => { try { localStorage.setItem(PRE + 'lap', JSON.stringify(a.slice(-200))); dbBao(); return true; } catch (e) { return false; } };
@@ -1406,7 +1464,7 @@ const CLEAN = {
     s.cat = s.cat || VN.OTHER[x.type]; s.desc = s.desc || s.cat;
     return { ...body({ ...x, ...s, amount, cand: Array.isArray(x.cand) ? x.cand.filter(c => typeof c === 'string').slice(0, 50) : [], at: time(x.at) || 1 }), upd: time(x.upd) || time(x.at) };
   },
-  src(x) { const name = text(x.name, 60), alias = text(x.alias, 200); if (!name || !name.trim() || alias === null || typeof x.kind !== 'string' || !has(KIND, x.kind)) return null; return { ...sBody({ name: name.trim(), kind: x.kind, alias, order: Number.isFinite(x.order) ? x.order : 0, hidden: x.hidden === true, im: !!x.im, chot: x.chot, han: x.han, pnT: x.pnT, pnN: x.pnN, sk: x.sk, uu: x.uu }), upd: x.upd === -1 ? -1 : time(x.upd) }; },
+  src(x) { const name = text(x.name, 60), alias = text(x.alias, 200); if (!name || !name.trim() || alias === null || typeof x.kind !== 'string' || !has(KIND, x.kind)) return null; return { ...sBody({ name: name.trim(), kind: x.kind, alias, order: Number.isFinite(x.order) ? x.order : 0, hidden: x.hidden === true, im: !!x.im, chot: x.chot, han: x.han, pnT: x.pnT, pnN: x.pnN, sk: x.sk, uu: x.uu, mau: x.mau, mauKiem: x.mauKiem, mauBo: x.mauBo }), upd: x.upd === -1 ? -1 : time(x.upd) }; },
   rule(x) { const key = text(x.key, 80), cat = text(x.cat, 60), name = text(x.name, 80); if (!key || !cat || name === null || !['chi', 'thu'].includes(x.type)) return null; return { key, type: x.type, cat, ...(name ? { name } : {}), upd: time(x.upd) }; },
   grp(x) { const g = gBody(x); return g && { ...g, at: time(x.at) || 1, upd: time(x.upd) || time(x.at) }; },
   gx(x) { const g = gxBody(x); return g && { ...g, at: time(x.at) || 1, upd: time(x.upd) || time(x.at) }; },
@@ -1564,7 +1622,7 @@ function xoaMay() { // chỉ gọi khi người dùng chọn xóa sổ trên má
 window.SO = { KEYS, BAN_SO, read, commit, put, rm, uid, body, gBody, gxBody, tsBody, CLEAN, merge, unlink, back, toast, fail, why, hush, show, go, draw, openTx, money, realDate, opts, vnd, signed, E, ic, svg, catIc, catGrid, today, dayName, smooth,
   mem: () => mem, all: () => all, srcs: () => srcs, rules: () => rules, live, sn, view: () => view, goi, nhan, dem, xoaMay, give, dump };
 // ----- khởi động -----
-refresh(); go('home');
+refresh(); go('home'); setTimeout(mauSync, 0);
 const homeScr = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches, where = ok => $('where').textContent = `Bạn đang mở sổ ${homeScr ? 'từ biểu tượng ngoài Màn hình chính' : 'trong trình duyệt'}. ${ok ? 'Máy đã nhận giữ sổ này, không tự dọn.' : 'Máy có thể tự dọn sổ khi thiếu chỗ, nên bạn nhớ lưu bản sao.'}`;
 where(false); navigator.storage && navigator.storage.persist && navigator.storage.persist().then(where).catch(() => { });
 addEventListener('storage', e => { if (e.key === null || e.key.startsWith(PRE) && !e.key.startsWith(PRE + 'dongbo.')) refresh(); });

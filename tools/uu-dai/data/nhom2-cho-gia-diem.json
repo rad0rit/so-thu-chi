@@ -1,0 +1,58 @@
+[
+ {
+  "id": "uob-lazada",
+  "bank": "UOB",
+  "the": "Lazada UOB",
+  "find": [
+   "Lazada UOB",
+   "UOB Lazada"
+  ],
+  "nguon": "https://www.uob.com.vn/personal/cards/credit-card/rewards/lazada-card.page",
+  "kiem": "2026-12-31",
+  "chac": false,
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  },
+  "phi_nam": 700000,
+  "ghi_chu": "Tích điểm thưởng: 10 điểm mỗi 1.000đ trên Lazada, 5 điểm mỗi 1.000đ thời trang và du lịch, 1 điểm mỗi 1.000đ chi khác. Thêm 25.000 điểm khi chi từ 10.000.000đ mỗi tháng sao kê. Trang không ghi 1 điểm bằng bao nhiêu đồng nên chưa điền giá điểm. Phí thường niên chưa gồm VAT.",
+  "uu": [
+   {
+    "ten": "Lazada",
+    "kieu": "diem",
+    "pt": 1,
+    "gia": 0,
+    "cats": [],
+    "noi": "lazada",
+    "tran": 0,
+    "ky": "sk",
+    "ghi": "10 điểm mỗi 1.000đ."
+   },
+   {
+    "ten": "Thời trang, du lịch",
+    "kieu": "diem",
+    "pt": 0.5,
+    "gia": 0,
+    "cats": [
+     "Quần áo, làm đẹp",
+     "Du lịch"
+    ],
+    "noi": "",
+    "tran": 0,
+    "ky": "sk",
+    "ghi": "5 điểm mỗi 1.000đ."
+   },
+   {
+    "ten": "Chi tiêu khác",
+    "kieu": "diem",
+    "pt": 0.1,
+    "gia": 0,
+    "cats": [],
+    "noi": "",
+    "tran": 0,
+    "ky": "sk",
+    "ghi": "1 điểm mỗi 1.000đ."
+   }
+  ]
+ }
+]

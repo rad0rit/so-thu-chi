@@ -1,0 +1,63 @@
+[
+ {
+  "id": "techcombank-spark",
+  "bank": "Techcombank",
+  "the": "Techcombank Spark",
+  "find": [
+   "Techcom Spark",
+   "TCB Spark"
+  ],
+  "nguon": "https://techcombank.com/khach-hang-ca-nhan/chi-tieu/the/the-tin-dung/techcombank-spark",
+  "nguon_phu": [
+   "https://techcombank.com/content/dam/techcombank/public-site/documents/spark-danh-sach-mcc-cap-nhat-2111.pdf"
+  ],
+  "kiem": "2026-12-31",
+  "chac": false,
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  },
+  "phi_nam": 699000,
+  "ghi_chu": "Theo trang sản phẩm: du lịch, thời trang, giải trí 80 điểm/1.000đ; nhà hàng, online, siêu thị 20 điểm/1.000đ; còn lại 1 điểm/1.000đ; tối đa 500.000 điểm/tháng (bậc cao và LƯƠNG+ tới 700.000 - 1.000.000). Trang không ghi 1 U-Point bằng bao nhiêu đồng: sửa giá trị điểm nếu biết. Bảng bậc chi trên trang chưa rõ cột nên đặt chac:false.",
+  "uu": [
+   {
+    "ten": "Du lịch, thời trang, giải trí",
+    "kieu": "diem",
+    "pt": 8,
+    "cats": [
+     "Du lịch",
+     "Quần áo, làm đẹp",
+     "Giải trí"
+    ],
+    "noi": "",
+    "ky": "thang",
+    "nhom": "Spark",
+    "trannhom": 500000
+   },
+   {
+    "ten": "Nhà hàng, online, siêu thị",
+    "kieu": "diem",
+    "pt": 2,
+    "cats": [
+     "Ăn uống",
+     "Online",
+     "Siêu thị, đi chợ"
+    ],
+    "noi": "",
+    "ky": "thang",
+    "nhom": "Spark",
+    "trannhom": 500000
+   },
+   {
+    "ten": "Chi tiêu khác",
+    "kieu": "diem",
+    "pt": 0.1,
+    "cats": [],
+    "noi": "",
+    "ky": "thang",
+    "nhom": "Spark",
+    "trannhom": 500000
+   }
+  ]
+ }
+]

@@ -1,0 +1,21 @@
+Cập nhật hằng tháng danh mục ưu đãi thẻ tín dụng cho web app "Sổ thu chi" (repo GitHub rad0rit/so-thu-chi, trang https://rad0rit.github.io/so-thu-chi/). Bạn không có lịch sử trò chuyện trước, mọi thứ cần biết ở đây và trong repo.
+
+Mục tiêu: điều khoản hoàn tiền/điểm của từng thẻ trong danh mục đúng với trang chính thức của ngân hàng tại thời điểm chạy, thêm thẻ mới nếu có, rồi đưa bản mới lên trang. Người dùng chỉ chọn thẻ mình có, app tự lấy ưu đãi từ danh mục này, nên số sai sẽ làm họ chọn sai thẻ.
+
+Các bước:
+1. Clone repo: git clone https://github.com/rad0rit/so-thu-chi rồi cd vào. Đọc tools/uu-dai/QUY-TRINH.md và tools/uu-dai/SCHEMA.md trước khi làm (định dạng, danh mục hợp lệ, quy tắc nguồn). Dữ liệu gốc là tools/uu-dai/data/nhom1.json, nhom2.json, nhom3.json; uu-dai.js ở gốc repo là tệp sinh ra, không sửa tay.
+2. Với TỪNG thẻ trong các tệp data: mở link "nguon" (và "nguon_phu") bằng WebFetch, đọc lại % hoàn, danh mục, MCC, trần mỗi kỳ, trần chung, tối thiểu, kỳ tính, ngày hiệu lực, ngày hết hạn. Sửa số nếu đổi. Luôn đặt "kiem" là ngày hôm nay. Link chết hoặc PDF mới thay bản cũ: tìm bản mới trên chính trang thẻ của ngân hàng (WebSearch giới hạn domain ngân hàng). Không tìm được: giữ thẻ, đặt "chac": false, ghi lý do ngắn vào "ghi_chu".
+3. Với từng ngân hàng trong 3 nhóm (xem QUY-TRINH.md), xem trang thẻ tín dụng chính thức có thẻ hoàn tiền/điểm nào chưa có trong data không; có thì thêm theo SCHEMA.md vào đúng tệp nhóm.
+4. Chạy: node tools/uu-dai/kiem.js — sửa đến khi không còn LỖI; đọc từng cảnh báo "khả nghi"/"domain lạ" và sửa hoặc xác nhận lại với nguồn.
+5. Chạy: node tools/uu-dai/ghep.js — ghi uu-dai.js và in khác biệt so với bản cũ. Rồi: node tools/uu-dai/test/t.test.js và node --check uu-dai.js. Cả hai phải đạt.
+6. Nếu git diff cho thấy uu-dai.js không đổi: KHÔNG commit, dừng và báo "không có thay đổi".
+   Nếu có đổi: tăng số ở dòng 4 sw.js (const V = N → N+1) và đổi mọi ?v=N thành ?v=N+1 trong index.html, thu.html, nhom.html (sed -i '4s/const V = N/const V = M/' sw.js && sed -i 's/?v=N/?v=M/g' index.html thu.html nhom.html). Commit gồm tools/uu-dai/data/*.json, uu-dai.js, sw.js, index.html, thu.html, nhom.html. Commit message tiếng Việt: dòng đầu "Ưu đãi thẻ: cập nhật điều khoản tháng MM/YYYY (vN)", các dòng sau liệt kê thẻ thêm/bớt và ưu đãi đổi; mọi dòng (GIẢM) của ghep.js phải có, ghi rõ "GIẢM". Push lên main.
+7. Đợi khoảng 2 phút, mở https://rad0rit.github.io/so-thu-chi/sw.js kiểm dòng 4 đã là số mới.
+8. Báo lại ngắn bằng tiếng Việt: phiên bản mới, thẻ thêm/bớt, ưu đãi giảm, thẻ đặt chac:false và lý do.
+
+Quy tắc bắt buộc:
+- CHỈ dùng nguồn chính thức trên domain của ngân hàng (danh sách DOMAINS trong tools/uu-dai/kiem.js). Không dùng blog, báo, trang so sánh, mạng xã hội; không dùng Reddit dưới bất kỳ hình thức nào.
+- Không đưa khuyến mãi ngắn hạn (vài tuần); chỉ tính năng hoàn tiền/điểm cố định của thẻ.
+- Không đoán số: thiếu thì bỏ trường, ghi vào ghi_chu.
+- Không sửa tệp nào khác ngoài các tệp nêu ở bước 6. Không đưa dữ liệu cá nhân, tên người, số thẻ, mật khẩu hay khoá vào repo.
+- Có LỖI không sửa được hoặc test không đạt: không commit, báo lại lý do.

@@ -1,0 +1,806 @@
+[
+ {
+  "id": "sacombank-uniq",
+  "bank": "Sacombank",
+  "the": "Sacombank UNIQ",
+  "find": [
+   "Sacombank Visa UNIQ Platinum",
+   "uniq"
+  ],
+  "nguon": "https://www.sacombank.com.vn/content/dam/sacombank/files/ca-nhan/the/tich-hop/DKDK%20HOAN%20TIEN%20THE%20SACOMBANK%20VISA%20UNIQ%20PLATINUM%20267.pdf",
+  "kiem": "2026-12-20",
+  "chac": false,
+  "ghi_chu": "Điều khoản không ghi ngày hiệu lực. Tổng tối đa 600.000đ/kỳ, tiền hoàn tối thiểu 10.000đ. Giao dịch đầu tiên mỗi lĩnh vực trong 30 ngày từ khi kích hoạt thẻ được hoàn 50%.",
+  "uu": [
+   {
+    "ten": "Siêu thị",
+    "kieu": "tien",
+    "pt": 20,
+    "cats": [
+     "Siêu thị, đi chợ"
+    ],
+    "ky": "sk",
+    "noi": "co.op, aeon, bach hoa xanh, lotte mart, winmart, emart, mega market, 7-eleven, circle k, family mart, mini stop",
+    "tran": 300000,
+    "nhom": "Siêu thị, di chuyển",
+    "ghi": "Trần 300.000đ dùng chung với nhóm di chuyển. Theo MCC 5411."
+   },
+   {
+    "ten": "Ứng dụng di chuyển",
+    "kieu": "tien",
+    "pt": 20,
+    "cats": [
+     "Đi lại"
+    ],
+    "ky": "sk",
+    "noi": "grab, xanh sm, mai linh, vato, vexere, futa",
+    "tran": 300000,
+    "nhom": "Siêu thị, di chuyển",
+    "ghi": "Trần 300.000đ dùng chung với nhóm siêu thị."
+   },
+   {
+    "ten": "Chi tiêu khác",
+    "kieu": "tien",
+    "pt": 0.5,
+    "cats": [],
+    "ky": "sk",
+    "noi": "",
+    "tran": 300000,
+    "ghi": "Trừ vàng và trang sức, hóa đơn MCC 4900, chứng khoán, giao dịch VND ở nước ngoài."
+   }
+  ],
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  }
+ },
+ {
+  "id": "sacombank-o2",
+  "bank": "Sacombank",
+  "the": "Sacombank Visa Platinum O2",
+  "find": [
+   "Sacombank O2",
+   "Sacombank O₂",
+   "visa o2"
+  ],
+  "nguon": "https://www.sacombank.com.vn/en/personal/cards/credit-cards/the-tin-dung-visa-platinm-O2.html",
+  "kiem": "2026-12-20",
+  "chac": true,
+  "ghi_chu": "Số liệu từ trang sản phẩm đang đăng, không ghi ngày hiệu lực và mức chi tối thiểu. Tiền hoàn tối thiểu 10.000đ/kỳ.",
+  "uu": [
+   {
+    "ten": "Decathlon, Vinamilk, Xanh SM",
+    "kieu": "tien",
+    "pt": 10,
+    "cats": [],
+    "ky": "sk",
+    "noi": "decathlon, vinamilk, xanh sm, green sm",
+    "tran": 300000,
+    "ghi": "Trần 300.000đ chung cho cả ba nơi."
+   }
+  ],
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  }
+ },
+ {
+  "id": "msb-online",
+  "bank": "MSB",
+  "the": "MSB Online",
+  "find": [
+   "MSB Visa Online"
+  ],
+  "nguon": "https://www.msb.com.vn/msb-website/TnC-hoan-tien-the-Visa-Online-202605-1.pdf",
+  "kiem": "2026-12-20",
+  "chac": true,
+  "ghi_chu": "Văn bản không ghi ngày hiệu lực, tên tệp là bản 05/2026. Trần chung 300.000đ/kỳ. Hoàn dưới dạng điểm Loyalty, phải tự đổi, hết hạn sau 12 tháng. Chi thẻ phụ tính vào doanh số 3 triệu nhưng không được hoàn.",
+  "uu": [
+   {
+    "ten": "Shopee, Lazada, TikTok",
+    "kieu": "tien",
+    "pt": 10,
+    "cats": [],
+    "ky": "sk",
+    "noi": "shopee, lazada, tiktok",
+    "tran": 300000,
+    "toi": 3000000,
+    "nhom": "Chung",
+    "ghi": "Trần dùng chung với vé xem phim. Không tính trả góp."
+   },
+   {
+    "ten": "Vé xem phim online",
+    "kieu": "tien",
+    "pt": 10,
+    "cats": [],
+    "ky": "sk",
+    "noi": "cgv, bhd, galaxy, lotte cinema, beta, cinestar",
+    "tran": 300000,
+    "toi": 3000000,
+    "nhom": "Chung",
+    "ghi": "Trần dùng chung với sàn thương mại điện tử. Chỉ vé mua online."
+   }
+  ],
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  }
+ },
+ {
+  "id": "msb-travel",
+  "bank": "MSB",
+  "the": "MSB Travel",
+  "find": [
+   "MSB Visa Travel"
+  ],
+  "nguon": "https://www.msb.com.vn/msb-website/TnC-hoan-tien-the-Visa-Travel-202604-1.pdf",
+  "kiem": "2026-12-20",
+  "chac": true,
+  "ghi_chu": "Văn bản không ghi ngày hiệu lực, tên tệp là bản 04/2026 và đang được trang thẻ dẫn tới. Ăn uống cũng 6% nhưng chỉ ở nước ngoài. Trần chung 600.000đ/kỳ. Hoàn dưới dạng điểm, cần đủ 600.000 điểm mới đổi được, hết hạn sau 12 tháng.",
+  "uu": [
+   {
+    "ten": "Khách sạn, vé máy bay, đặt tour",
+    "kieu": "tien",
+    "pt": 6,
+    "cats": [
+     "Du lịch"
+    ],
+    "ky": "sk",
+    "noi": "",
+    "tran": 600000,
+    "nhom": "Chung",
+    "ghi": "Trần dùng chung mọi nhóm. Gồm Traveloka, Agoda, cửa hàng miễn thuế."
+   },
+   {
+    "ten": "Taxi, xe công nghệ, xe khách",
+    "kieu": "tien",
+    "pt": 6,
+    "cats": [
+     "Đi lại"
+    ],
+    "ky": "sk",
+    "noi": "grab, xanh sm",
+    "tran": 600000,
+    "nhom": "Chung",
+    "ghi": "Trần dùng chung mọi nhóm. Theo MCC vận tải, không gồm xăng."
+   }
+  ],
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  }
+ },
+ {
+  "id": "msb-family",
+  "bank": "MSB",
+  "the": "MSB Family",
+  "find": [
+   "MSB Mastercard Family"
+  ],
+  "nguon": "https://www.msb.com.vn/documents/20121/595178/T&C+ho%C3%A0n+ti%E1%BB%81n+th%E1%BA%BB+MC+Family+(1).pdf/6cc10fdb-9ea6-a381-917e-4284c051e1c9?t=1737620258976",
+  "kiem": "2026-12-20",
+  "chac": false,
+  "ghi_chu": "Bản 01/2025, chưa thấy bản 2026 nên chưa rõ còn áp dụng. Số chính là bậc chi dưới 10 triệu/kỳ. Từ 10 triệu: 20%, trần 700.000. Từ 30 triệu: 30%, trần 900.000; siêu thị luôn 5%. Cần đủ 500.000 điểm mới đổi được.",
+  "uu": [
+   {
+    "ten": "Thể thao, spa, giáo dục, sách",
+    "kieu": "diem",
+    "pt": 10,
+    "cats": [
+     "Sức khỏe",
+     "Học tập, công việc"
+    ],
+    "ky": "sk",
+    "noi": "",
+    "gia": 1,
+    "tran": 500000,
+    "nhom": "Chung",
+    "ghi": "Gym, yoga, spa, học phí, sách, bảo tàng; không gồm khám bệnh. Trần dùng chung với siêu thị."
+   },
+   {
+    "ten": "Siêu thị",
+    "kieu": "diem",
+    "pt": 5,
+    "cats": [
+     "Siêu thị, đi chợ"
+    ],
+    "ky": "sk",
+    "noi": "bach hoa xanh, 7-eleven, circle k, co.op, winmart, lotte mart, big c, aeon, emart, family mart",
+    "gia": 1,
+    "tran": 500000,
+    "nhom": "Chung",
+    "ghi": "Chỉ 19 chuỗi trong danh sách của MSB. Trần dùng chung."
+   }
+  ],
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  }
+ },
+ {
+  "id": "msb-mdigi",
+  "bank": "MSB",
+  "the": "MSB mDigi",
+  "find": [
+   "MSB Mastercard mDigi"
+  ],
+  "nguon": "https://www.msb.com.vn/en/retail-banking/cards/msb-mastercard-mdigi-card/",
+  "kiem": "2026-12-23",
+  "chac": false,
+  "ghi_chu": "Trang sản phẩm ghi hoàn 20%, tối đa 300.000đ/kỳ sao kê. Điều khoản (bản 04/2026) chỉ ghi 'tới 20%', tỷ lệ do MSB quy định từng thời điểm, không ghi ngày hiệu lực. Hoàn bằng điểm Loyalty, 1 điểm = 1đ, đủ 300.000 điểm mới đổi, hết hạn sau 12 tháng.",
+  "uu": [
+   {
+    "ten": "Danh mục đã chọn",
+    "kieu": "diem",
+    "pt": 20,
+    "cats": [
+     "Ăn uống",
+     "Du lịch",
+     "Giải trí"
+    ],
+    "ky": "sk",
+    "noi": "",
+    "tran": 300000,
+    "gia": 1,
+    "ghi": "Chỉ được 1 trong 3 danh mục: ăn uống, du lịch, sản phẩm số. Bỏ chọn danh mục bạn không đăng ký. Không tính trả góp, rút tiền."
+   }
+  ],
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  }
+ },
+ {
+  "id": "bidv-visa-cashback-360",
+  "bank": "BIDV",
+  "the": "BIDV Visa Cashback 360",
+  "find": [
+   "BIDV Cashback 360",
+   "Cashback 360"
+  ],
+  "nguon": "https://bidv.com.vn/bidv_en/ca-nhan/san-pham-dich-vu/dich-vu-the/the-tin-dung-quoc-te/2/the-bidv-visa-cashback-360",
+  "chac": true,
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  },
+  "phi_nam": 1000000,
+  "ghi_chu": "Theo trang sản phẩm (bản tiếng Anh). Trần chung 600.000đ/tháng, nhận qua BIDV SmartBanking. Hoàn 2% giao dịch ngoại tệ: sổ không tự nhận ra, nên chưa đưa vào. Miễn phí năm sau nếu chi từ 150 triệu/năm.",
+  "uu": [
+   {
+    "ten": "Tiki, Shopee, Lazada",
+    "kieu": "tien",
+    "pt": 6,
+    "cats": [],
+    "noi": "tiki, shopee, lazada",
+    "tran": 0,
+    "nhom": "BIDV Cashback",
+    "trannhom": 600000,
+    "ky": "thang",
+    "ghi": ""
+   },
+   {
+    "ten": "Mua online khác",
+    "kieu": "tien",
+    "pt": 3,
+    "cats": [
+     "Online"
+    ],
+    "noi": "",
+    "tran": 0,
+    "nhom": "BIDV Cashback",
+    "trannhom": 600000,
+    "ky": "thang",
+    "ghi": ""
+   },
+   {
+    "ten": "Chi tiêu khác",
+    "kieu": "tien",
+    "pt": 0.3,
+    "cats": [],
+    "noi": "",
+    "tran": 0,
+    "nhom": "BIDV Cashback",
+    "trannhom": 600000,
+    "ky": "thang",
+    "ghi": ""
+   }
+  ],
+  "kiem": "2026-12-31"
+ },
+ {
+  "id": "bidv-visa-cashback-online",
+  "bank": "BIDV",
+  "the": "BIDV Visa Cashback Online",
+  "find": [
+   "BIDV Cashback Online"
+  ],
+  "nguon": "https://bidv.com.vn/bidv_en/ca-nhan/san-pham-dich-vu/dich-vu-the/the-tin-dung-quoc-te/2/the-bidv-visa-cashback-online",
+  "chac": false,
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  },
+  "ghi_chu": "Trang tiếng Anh ghi 6% Tiki, Shopee, Lazada; phần tóm tắt tiếng Việt ghi 6% Shopee/TikTok và trần 600.000 điểm/tháng. Hai chỗ lệch nhau, phí thường niên ghi khó tin, nên cần kiểm lại với BIDV. Hoàn 2% ngoại tệ chưa đưa vào.",
+  "uu": [
+   {
+    "ten": "Tiki, Shopee, Lazada",
+    "kieu": "tien",
+    "pt": 6,
+    "cats": [],
+    "noi": "tiki, shopee, lazada",
+    "tran": 0,
+    "nhom": "BIDV Online",
+    "trannhom": 600000,
+    "ky": "thang",
+    "ghi": "Bản tiếng Việt ghi Shopee/TikTok."
+   },
+   {
+    "ten": "Mua online khác",
+    "kieu": "tien",
+    "pt": 3,
+    "cats": [
+     "Online"
+    ],
+    "noi": "",
+    "tran": 0,
+    "nhom": "BIDV Online",
+    "trannhom": 600000,
+    "ky": "thang",
+    "ghi": ""
+   },
+   {
+    "ten": "Chi tiêu khác",
+    "kieu": "tien",
+    "pt": 0.3,
+    "cats": [],
+    "noi": "",
+    "tran": 0,
+    "nhom": "BIDV Online",
+    "trannhom": 600000,
+    "ky": "thang",
+    "ghi": ""
+   }
+  ],
+  "kiem": "2026-12-31"
+ },
+ {
+  "id": "shb-mastercard-cashback",
+  "bank": "SHB",
+  "the": "SHB Mastercard Cashback",
+  "find": [
+   "SHB Cashback",
+   "SHB MC Cashback"
+  ],
+  "nguon": "https://www.shb.com.vn/wp-content/uploads/2025/06/PL-I-Th%E1%BB%83-l%E1%BB%87-ch%C3%ADnh-s%C3%A1ch-ho%C3%A0n-ti%E1%BB%81n-th%E1%BA%BB-MC-Cashback.pdf",
+  "chac": true,
+  "hieu_luc": {
+   "tu": "2025-08-05",
+   "den": ""
+  },
+  "ghi_chu": "Bạn chọn MỘT danh mục trong SHB Ibanking/SAHA: giữ dòng danh mục đã chọn và dòng \"Chi tiêu khác\", xóa các dòng còn lại. Số chính là bậc chi dưới 50 triệu/kỳ; từ 50 triệu: 10%, trần gấp đôi (1.000.000đ, hoặc 600.000đ với Siêu thị, Bảo hiểm, Thời trang). Hoàn tối thiểu 100.000đ mỗi lần, phần lẻ cộng dồn.",
+  "uu": [
+   {
+    "ten": "Siêu thị (nếu chọn)",
+    "kieu": "tien",
+    "pt": 5,
+    "cats": [
+     "Siêu thị, đi chợ"
+    ],
+    "noi": "",
+    "tran": 300000,
+    "mcc": "5411",
+    "ky": "sk",
+    "ghi": ""
+   },
+   {
+    "ten": "Giáo dục (nếu chọn)",
+    "kieu": "tien",
+    "pt": 5,
+    "cats": [
+     "Học tập, công việc"
+    ],
+    "noi": "",
+    "tran": 500000,
+    "mcc": "8211, 8220, 8241, 8244, 8249, 8299",
+    "ky": "sk",
+    "ghi": ""
+   },
+   {
+    "ten": "Bảo hiểm (nếu chọn)",
+    "kieu": "tien",
+    "pt": 5,
+    "cats": [
+     "Phí, thuế, bảo hiểm"
+    ],
+    "noi": "",
+    "tran": 300000,
+    "mcc": "5960, 6300",
+    "ky": "sk",
+    "ghi": ""
+   },
+   {
+    "ten": "Y tế (nếu chọn)",
+    "kieu": "tien",
+    "pt": 5,
+    "cats": [
+     "Sức khỏe"
+    ],
+    "noi": "",
+    "tran": 500000,
+    "ky": "sk",
+    "ghi": "Gồm MCC 8011, 8062, 5912 và các mã y tế khác theo thể lệ.",
+    "mcc": "4119, 5047, 5122, 8071, 8099, 5912, 5975, 5976, 7342, 8011, 8031, 8041, 8042, 8043, 8049, 8050, 8062, 8351, 8021"
+   },
+   {
+    "ten": "Thời trang (nếu chọn)",
+    "kieu": "tien",
+    "pt": 5,
+    "cats": [
+     "Quần áo, làm đẹp"
+    ],
+    "noi": "",
+    "tran": 300000,
+    "ky": "sk",
+    "ghi": "Gồm MCC 5611, 5621, 5661 và các mã thời trang khác theo thể lệ.",
+    "mcc": "5661, 5611, 5621, 5631, 5651, 5691, 5699, 5137, 5655"
+   },
+   {
+    "ten": "Chi tiêu khác",
+    "kieu": "tien",
+    "pt": 0.3,
+    "cats": [],
+    "noi": "",
+    "tran": 0,
+    "trumcc": "5541, 5542, 4812, 4814, 4900",
+    "ky": "sk",
+    "ghi": "Không gồm xăng, điện nước, gas, viễn thông, rút tiền, trả góp."
+   }
+  ],
+  "kiem": "2026-12-31"
+ },
+ {
+  "id": "seabank-visa-signature",
+  "bank": "SeABank",
+  "the": "SeABank Visa Signature",
+  "find": [
+   "SeABank Signature"
+  ],
+  "nguon": "https://cloud-cdn.seabank.com.vn/seabank-web/%C6%AFu%20%C4%91%C3%A3i%20t%C3%ADnh%20n%C4%83ng%20th%E1%BA%BB%20T%C3%ADn%20d%E1%BB%A5ng%20SeABank%20Visa%20Signature_04062026.pdf",
+  "chac": true,
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  },
+  "ghi_chu": "Tích điểm, 1 điểm = 1đ, tự hoàn trong 5 ngày làm việc đầu tháng sau kỳ sao kê. Cần chi từ 2.000.000đ/kỳ. Đổi tối thiểu 50.000 điểm, tối đa 2 triệu điểm/kỳ. Bản thể lệ 04/06/2026, không ghi ngày hiệu lực.",
+  "uu": [
+   {
+    "ten": "Nhà thuốc, bệnh viện",
+    "kieu": "diem",
+    "pt": 10,
+    "gia": 1,
+    "cats": [
+     "Sức khỏe"
+    ],
+    "noi": "",
+    "tran": 300000,
+    "toi": 2000000,
+    "mcc": "5912, 8062",
+    "ky": "sk",
+    "ghi": ""
+   },
+   {
+    "ten": "Spa, làm đẹp",
+    "kieu": "diem",
+    "pt": 5,
+    "gia": 1,
+    "cats": [
+     "Quần áo, làm đẹp"
+    ],
+    "noi": "",
+    "tran": 300000,
+    "toi": 2000000,
+    "mcc": "7297, 7298",
+    "ky": "sk",
+    "ghi": ""
+   },
+   {
+    "ten": "Khách sạn, nghỉ dưỡng",
+    "kieu": "diem",
+    "pt": 3,
+    "gia": 1,
+    "cats": [
+     "Du lịch"
+    ],
+    "noi": "",
+    "tran": 300000,
+    "toi": 2000000,
+    "mcc": "7011, 3501-3838",
+    "ky": "sk",
+    "ghi": "Trừ một số MCC theo thể lệ."
+   },
+   {
+    "ten": "Nhà hàng, đồ uống",
+    "kieu": "diem",
+    "pt": 0.5,
+    "gia": 1,
+    "cats": [
+     "Ăn uống"
+    ],
+    "noi": "",
+    "tran": 0,
+    "toi": 2000000,
+    "mcc": "5812, 5813",
+    "ky": "sk",
+    "ghi": "Không giới hạn."
+   }
+  ],
+  "kiem": "2026-12-31"
+ },
+ {
+  "id": "seabank-sea-easy",
+  "bank": "SeABank",
+  "the": "SeABank SEA-Easy",
+  "find": [
+   "SEA Easy",
+   "SeAEasy"
+  ],
+  "nguon": "https://cloud-cdn.seabank.com.vn/seabank-web/%C4%90I%E1%BB%80U%20KI%E1%BB%86N%20%C4%90I%E1%BB%80U%20KHO%E1%BA%A2N%20QUY%E1%BB%80N%20L%E1%BB%A2I%20TH%E1%BA%BA%20T%C3%8DN%20D%E1%BB%A4NG%20SEAEASY.pdf",
+  "chac": false,
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  },
+  "ghi_chu": "Văn bản không ghi ngày hiệu lực. Tích điểm 1 điểm = 1đ, tối đa 600.000 điểm/kỳ, đổi theo bội số 50.000. 8% chỉ khi tên người bán chứa chuỗi SeABank quy định.",
+  "uu": [
+   {
+    "ten": "iTunes, Amazon, AliExpress, Shopee",
+    "kieu": "diem",
+    "pt": 8,
+    "gia": 1,
+    "cats": [
+     "Online"
+    ],
+    "noi": "itunes, amazon, aliexpress, shopee",
+    "tran": 0,
+    "nhom": "SEA-Easy",
+    "trannhom": 600000,
+    "trumcc": "5541, 5542, 9211, 9222, 9311, 9399, 9402, 9405, 4111, 4112, 4131, 4784, 4789, 4900, 7311",
+    "ky": "sk",
+    "ghi": ""
+   },
+   {
+    "ten": "Mua online khác",
+    "kieu": "diem",
+    "pt": 0.3,
+    "gia": 1,
+    "cats": [
+     "Online"
+    ],
+    "noi": "",
+    "tran": 0,
+    "nhom": "SEA-Easy",
+    "trannhom": 600000,
+    "trumcc": "5541, 5542, 9211, 9222, 9311, 9399, 9402, 9405, 4111, 4112, 4131, 4784, 4789, 4900, 7311",
+    "ky": "sk",
+    "ghi": ""
+   }
+  ],
+  "kiem": "2026-12-31"
+ },
+ {
+  "id": "eximbank-visa-platinum-cashback",
+  "bank": "Eximbank",
+  "the": "Eximbank Visa Platinum Cashback",
+  "find": [
+   "Eximbank Cashback",
+   "Exim Platinum Cashback"
+  ],
+  "nguon": "https://media.eximbank.com.vn/exim/files/%C4%90i%E1%BB%81u%20kho%E1%BA%A3n%20v%C3%A0%20%C4%90i%E1%BB%81u%20ki%E1%BB%87n%20ch%C6%B0%C6%A1ng%20tr%C3%ACnh%20ho%C3%A0n%20ti%E1%BB%81n%20cho%20ch%E1%BB%A7%20th%E1%BA%BB%20Visa%20Platinum%20Cashback.pdf",
+  "chac": true,
+  "hieu_luc": {
+   "tu": "2025-07-01",
+   "den": ""
+  },
+  "ghi_chu": "Tính theo tháng lịch, hoàn vào ngày làm việc cuối tháng sau. Trần chung 1.000.000đ/tháng; tiền hoàn dưới 100.000đ/tháng thì không được hoàn. Thanh toán QR (không có MCC) không tính.",
+  "uu": [
+   {
+    "ten": "Bệnh viện",
+    "kieu": "tien",
+    "pt": 8,
+    "cats": [
+     "Sức khỏe"
+    ],
+    "noi": "",
+    "tran": 0,
+    "mcc": "8062",
+    "nhom": "Exim Cashback",
+    "trannhom": 1000000,
+    "ky": "thang",
+    "ghi": ""
+   },
+   {
+    "ten": "Giáo dục",
+    "kieu": "tien",
+    "pt": 8,
+    "cats": [
+     "Học tập, công việc"
+    ],
+    "noi": "",
+    "tran": 0,
+    "mcc": "8211, 8220, 8299",
+    "nhom": "Exim Cashback",
+    "trannhom": 1000000,
+    "ky": "thang",
+    "ghi": ""
+   },
+   {
+    "ten": "Nhà hàng, quán ăn",
+    "kieu": "tien",
+    "pt": 5,
+    "cats": [
+     "Ăn uống"
+    ],
+    "noi": "",
+    "tran": 0,
+    "mcc": "5812-5814",
+    "nhom": "Exim Cashback",
+    "trannhom": 1000000,
+    "ky": "thang",
+    "ghi": ""
+   },
+   {
+    "ten": "Taxi, xe công nghệ",
+    "kieu": "tien",
+    "pt": 5,
+    "cats": [
+     "Đi lại"
+    ],
+    "noi": "",
+    "tran": 0,
+    "mcc": "4121",
+    "nhom": "Exim Cashback",
+    "trannhom": 1000000,
+    "ky": "thang",
+    "ghi": ""
+   },
+   {
+    "ten": "Bảo hiểm",
+    "kieu": "tien",
+    "pt": 3,
+    "cats": [
+     "Phí, thuế, bảo hiểm"
+    ],
+    "noi": "",
+    "tran": 0,
+    "mcc": "6300",
+    "nhom": "Exim Cashback",
+    "trannhom": 1000000,
+    "ky": "thang",
+    "ghi": ""
+   },
+   {
+    "ten": "Chi tiêu khác",
+    "kieu": "tien",
+    "pt": 0.3,
+    "cats": [],
+    "noi": "",
+    "tran": 0,
+    "nhom": "Exim Cashback",
+    "trannhom": 1000000,
+    "ky": "thang",
+    "ghi": ""
+   }
+  ],
+  "kiem": "2026-12-31"
+ },
+ {
+  "id": "eximbank-visa-violet",
+  "bank": "Eximbank",
+  "the": "Eximbank Visa Violet",
+  "find": [
+   "Exim Violet",
+   "Visa Violet"
+  ],
+  "nguon": "https://media.eximbank.com.vn/exim/files/DK%20va%20DK%20Hoan%20Tien%20Visa%20Violet%20010725.pdf/DK%20va%20DK%20Hoan%20Tien%20Visa%20Violet%20010725.pdf",
+  "chac": true,
+  "hieu_luc": {
+   "tu": "2025-07-01",
+   "den": ""
+  },
+  "ghi_chu": "Tính theo tháng lịch. Tiền hoàn dưới 100.000đ/tháng thì không được hoàn, tối đa 300.000đ/tháng. Không gồm thanh toán Facebook/Google, iTunes, quảng cáo, nạp ví, QR.",
+  "uu": [
+   {
+    "ten": "Mua online",
+    "kieu": "tien",
+    "pt": 10,
+    "cats": [
+     "Online"
+    ],
+    "noi": "",
+    "tran": 300000,
+    "trumcc": "4812, 4814, 4816, 4829, 4899, 4900, 5094, 5172, 5271, 5541, 5735, 5944, 5945, 5960, 5962, 5964, 5965, 5966, 5967, 5968, 5969, 5983, 5999, 6010, 6011, 6012, 6050, 6051, 6211, 6300, 6513, 6536, 6537, 6538, 7311, 7399, 7631, 7801, 7802, 7995, 7999, 8999, 9754",
+    "ky": "thang",
+    "ghi": "Còn nhiều MCC loại trừ khác trong phụ lục."
+   }
+  ],
+  "kiem": "2026-12-31"
+ },
+ {
+  "id": "sacombank-platinum-amex",
+  "bank": "Sacombank",
+  "the": "Sacombank Platinum American Express",
+  "find": [
+   "Sacombank Amex",
+   "Sacombank Platinum Amex"
+  ],
+  "nguon": "https://www.sacombank.com.vn/content/dam/sacombank/files/ca-nhan/the/tin-dung/PL_Quy_dinh_hoan_tien_CreditAmex.pdf",
+  "chac": false,
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  },
+  "ghi_chu": "Văn bản không ghi ngày hiệu lực. Trần chung 1.000.000đ/kỳ. Còn 10% giao dịch tại quầy ở nước ngoài và 5% online nước ngoài: sổ chưa tự nhận ra giao dịch nước ngoài nên chưa đưa vào.",
+  "uu": [
+   {
+    "ten": "Vé máy bay, khách sạn, du lịch",
+    "kieu": "tien",
+    "pt": 20,
+    "cats": [
+     "Du lịch"
+    ],
+    "noi": "",
+    "tran": 0,
+    "nhom": "Sacombank Amex",
+    "trannhom": 1000000,
+    "ky": "sk",
+    "ghi": "MCC theo danh sách trên website Sacombank.",
+    "trumcc": "6211, 7800-7802, 9406, 7995, 5944, 4900"
+   },
+   {
+    "ten": "Chi tiêu khác",
+    "kieu": "tien",
+    "pt": 0.5,
+    "cats": [],
+    "noi": "",
+    "tran": 0,
+    "nhom": "Sacombank Amex",
+    "trannhom": 1000000,
+    "ky": "sk",
+    "ghi": "",
+    "trumcc": "6211, 7800-7802, 9406, 7995, 5944, 4900"
+   }
+  ],
+  "kiem": "2026-12-31"
+ },
+ {
+  "id": "hdbank-vietjet-platinum",
+  "bank": "HDBank",
+  "the": "HDBank Vietjet Platinum",
+  "find": [
+   "HDBank Vietjet"
+  ],
+  "nguon": "https://cdn.hdbank.com.vn/hdbank-file/product/editor/BsASnvjn4ismqvJUFlgx20230504163346/TheleuudaithetindungHDBankVietjetPlatinum_1683193462987.pdf",
+  "chac": false,
+  "hieu_luc": {
+   "tu": "",
+   "den": ""
+  },
+  "ghi_chu": "Thể lệ bản 05/2023, không ghi ngày hiệu lực. Chỉ khi mua vé trên website/app Vietjet, chủ thẻ phải bay. Hoàn trong tháng sau.",
+  "uu": [
+   {
+    "ten": "Vé Vietjet",
+    "kieu": "tien",
+    "pt": 5,
+    "cats": [
+     "Du lịch"
+    ],
+    "noi": "vietjet",
+    "tran": 500000,
+    "ky": "thang",
+    "ghi": "Tối đa 500.000đ/giao dịch và 500.000đ/tháng."
+   }
+  ],
+  "kiem": "2026-12-31"
+ }
+]
