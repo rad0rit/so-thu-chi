@@ -46,6 +46,20 @@ function check(list, opt = {}) {
       if (hl && okDay(hl.den) && hl.den < today) W(`khả nghi: hieu_luc.den ${hl.den} đã qua`);
       if (hl && okDay(hl.tu) && okDay(hl.den) && hl.tu > hl.den) E('hieu_luc.tu sau hieu_luc.den');
     }
+    // goi: gói hội viên đổi % và trần chung của các ưu đãi cùng nhom; chon: khách chỉ đăng ký vài danh mục trong nhom
+    if (c.goi !== undefined) {
+      const g = c.goi, nh = Array.isArray(c.uu) ? c.uu.filter(u => u && u.nhom === (g && g.nhom)) : [];
+      if (!g || typeof g.nhom !== 'string' || !nh.length) E('goi.nhom phải là tên nhom có trong uu');
+      else if (!Array.isArray(g.ds) || !g.ds.length || !g.ds.every(x => x && /^[a-z0-9-]{1,20}$/.test(x.id) && typeof x.ten === 'string' && x.ten && x.pt > 0 && x.pt <= 100 && Number.isSafeInteger(x.tran) && x.tran >= 0)) E('goi.ds phải là [{ id, ten, pt, tran }]');
+      else if (new Set(g.ds.map(x => x.id)).size !== g.ds.length) E('goi.ds trùng id');
+      else if (g.macdinh !== undefined && !g.ds.some(x => x.id === g.macdinh)) E('goi.macdinh không có trong goi.ds');
+    }
+    if (c.chon !== undefined) {
+      const k = c.chon, nh = Array.isArray(c.uu) ? c.uu.filter(u => u && u.nhom === (k && k.nhom) && !((k && k.tru) || []).includes(u.ten)) : [];
+      if (!k || !nh.length) E('chon.nhom phải có ưu đãi để chọn');
+      else if (!(Number.isInteger(k.so) && k.so >= 1 && k.so <= nh.length)) E('chon.so phải từ 1 tới số ưu đãi chọn được');
+      else if (k.tru !== undefined && !(Array.isArray(k.tru) && k.tru.every(t => c.uu.some(u => u.ten === t)))) E('chon.tru phải là tên ưu đãi có trong uu');
+    }
     if (c.chot !== undefined && !(Number.isInteger(c.chot) && c.chot >= 1 && c.chot <= 31)) E('chot phải là ngày 1-31');
     if (c.han_sau !== undefined && !(Number.isInteger(c.han_sau) && c.han_sau >= 1 && c.han_sau <= 60)) E('han_sau phải là 1-60 ngày');
     if (c.phi_nam !== undefined && !isInt0(c.phi_nam)) E('phi_nam phải là số nguyên đồng ≥ 0');

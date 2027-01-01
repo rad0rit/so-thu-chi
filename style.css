@@ -425,3 +425,7 @@ section.view>.body:has(+.verF){padding-bottom:16px}.verF{text-align:center;color
 #dM .find{background:var(--fill);color:var(--ink)}#dM .find input{color:inherit}
 #dM .find{height:48px;min-height:48px;flex:none;box-sizing:border-box;border-radius:14px;border:1px solid var(--vien,transparent)}#dM .find input{font-size:16px;min-width:0;padding:0}#dM .find input::placeholder{color:var(--mute);opacity:1}#dM .find svg{flex:none;width:20px;height:20px;color:var(--mute)}
 #dM select{width:100%;min-height:44px;font-size:16px;border-radius:12px;border:1px solid var(--vien,var(--fill));background:var(--card,var(--bg));color:var(--ink);padding:0 12px}
+.mChon{flex-direction:column;align-items:stretch;gap:10px}.mChon .chips{display:flex;flex-wrap:wrap;gap:8px}.mChon .chip{min-height:40px}
+.mGoi>span{flex:1 1 auto;min-width:0}.mGoi select{flex:0 0 auto;max-width:55%;min-height:40px;font-size:16px;border-radius:10px;border:1px solid var(--vien,var(--fill));background:var(--card,var(--bg));color:var(--ink);padding:0 8px}
+.cell.row.mGoi{flex-direction:column;align-items:stretch;gap:10px}.mGoi>span small{white-space:normal}.mGoi select{max-width:none;width:100%;min-height:44px}
+.cell.uu>span{flex:1 1 auto;min-width:0}.cell.uu small{white-space:normal;overflow-wrap:anywhere}.mGoi select{text-align:left;text-align-last:left}

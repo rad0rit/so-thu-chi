@@ -8,9 +8,9 @@
    "Max Card"
   ],
   "nguon": "https://www.vib.com.vn/vn/cam-nang/the-tin-dung/tien-ich-the/mcc-max-card",
-  "kiem": "2026-12-27",
+  "kiem": "2027-01-01",
   "chac": true,
-  "ghi_chu": "Chỉ giữ danh mục bạn đã chọn trên Max App (xóa các danh mục khác) và sửa % theo gói: Starter 0,5%, Plus 5%, Pro 8%, Elite 10%. Trần chung mỗi kỳ: Starter và Plus 500.000 điểm, Pro 1.000.000, Elite 1.500.000. Không tính: MCC 4900, 4814, thanh toán QR, quảng cáo trực tuyến, bảo hiểm, bất động sản, rút tiền mặt. Sổ tính 1 điểm như 1 đồng: kiểm lại trên Max App.",
+  "ghi_chu": "Chọn gói hội viên và danh mục đã đăng ký trên Max App ngay ở màn thẻ: Starter 0,5%, Plus 5%, Pro 8%, Elite 10% cho danh mục đã đăng ký, ngoài danh mục 0,1%. Trần chung mỗi kỳ cho cả thẻ: Starter và Plus 500.000 điểm, Pro 1.000.000, Elite 1.500.000. Giao dịch đặc biệt (game, nạp điện thoại, thẻ quà tặng) tối đa 10.000 điểm/kỳ. Không tính: MCC 4900, 4814, thanh toán QR, quảng cáo trực tuyến, bảo hiểm, bất động sản, rút tiền mặt. Sổ tính 1 điểm như 1 đồng.",
   "uu": [
    {
     "ten": "Max: Mua sắm",
@@ -100,7 +100,47 @@
   "hieu_luc": {
    "tu": "",
    "den": ""
-  }
+  },
+  "goi": {
+   "nhom": "Max",
+   "macdinh": "plus",
+   "ds": [
+    {
+     "id": "starter",
+     "ten": "Starter",
+     "pt": 0.5,
+     "tran": 500000
+    },
+    {
+     "id": "plus",
+     "ten": "Plus",
+     "pt": 5,
+     "tran": 500000
+    },
+    {
+     "id": "pro",
+     "ten": "Pro",
+     "pt": 8,
+     "tran": 1000000
+    },
+    {
+     "id": "elite",
+     "ten": "Elite",
+     "pt": 10,
+     "tran": 1500000
+    }
+   ]
+  },
+  "chon": {
+   "nhom": "Max",
+   "so": 1,
+   "tru": [
+    "Max: Ngoài danh mục"
+   ]
+  },
+  "nguon_phu": [
+   "https://www.vib.com.vn/vn/max-card/diem-thuong-hoan-tien"
+  ]
  },
  {
   "id": "vpbank-stepup",

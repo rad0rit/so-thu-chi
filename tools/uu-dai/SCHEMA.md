@@ -15,7 +15,9 @@ Mỗi tệp tra cứu `/home/claude/plan/v10/data/<nhom>.json` là MẢNG các t
   "hieu_luc": { "tu": "2026-01-01", "den": "" }, // "" nếu không ghi
   "chot": 21,                       // tuỳ chọn: ngày sao kê CỐ ĐỊNH do ngân hàng quy định (bỏ nếu khách tự chọn)
   "han_sau": 15,                    // tuỳ chọn: số ngày từ sao kê tới hạn trả
-  "phi_nam": 499000,                // tuỳ chọn: phí thường niên thẻ chính (đồng)
+  "phi_nam": 499000,
+  "goi": { "nhom": "Max", "macdinh": "plus", "ds": [{ "id": "elite", "ten": "Elite", "pt": 10, "tran": 1500000 }] }, // tuỳ chọn: thẻ có gói hội viên: % và trần chung của các ưu đãi cùng nhom đổi theo gói khách chọn
+  "chon": { "nhom": "Max", "so": 1, "tru": ["Max: Ngoài danh mục"] }, // tuỳ chọn: khách chỉ đăng ký `so` danh mục trong nhom (trừ các ưu đãi trong tru)                // tuỳ chọn: phí thường niên thẻ chính (đồng)
   "ghi_chu": "Câu ngắn tiếng Việt: điều kiện quan trọng, bậc chi, điều cần người dùng tự chỉnh",
   "uu": [ /* tối đa 20 ưu đãi, định dạng dưới */ ]
 }

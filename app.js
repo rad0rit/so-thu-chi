@@ -363,6 +363,16 @@ function perkItems(o) {
 // Danh mục ưu đãi (mau-the.js): thẻ đã gắn thì ghi nguồn và ngày kiểm; thẻ cũ khớp tên thì gợi ý gắn 1 chạm
 const mauL = () => window.MAU ? MAU.list(window.PERKS || [], window.CARDS || []) : [];
 const dmy = d => d ? d.split('-').reverse().join('/') : '';
+// Thẻ có gói hội viên / danh mục tự đăng ký (VIB Max Card...): chọn ngay trên màn thẻ, sổ đổi % và trần chung theo đó
+function mauGoiHtml(s, p) {
+  const g = MAU.goiOf(p, s), cd = MAU.chonDuoc(p), da = (s.mauChon || []).filter(t => cd.includes(t)); if (!g && !cd.length) return '';
+  const bo = t => t.replace(/^[^:]*:\s*/, '');
+  return `<h2>Gói và danh mục của thẻ</h2><div class="group">${g ? `<label class="cell row mGoi"><span>Gói hội viên<small>${g.pt}% danh mục đăng ký, trần chung ${vnd(g.tran)} ${p.uu.some(u => u.kieu === 'diem') ? 'điểm' : 'đ'}/kỳ</small></span><select data-mgoi aria-label="Gói hội viên">${p.goi.ds.map(x => `<option value="${E(x.id)}"${x.id === g.id ? ' selected' : ''}>${E(x.ten)} · ${String(x.pt).replace('.', ',')}%</option>`).join('')}</select></label>` : ''}${cd.length ? `<div class="cell mChon"><span>Danh mục đã đăng ký${p.chon.so < cd.length ? ` (chọn ${p.chon.so})` : ''}<small>${da.length ? 'Chỉ danh mục này được hoàn theo gói, còn lại tính mức ngoài danh mục' : `Chưa chọn: sổ đang tính cả ${cd.length} danh mục. Chọn đúng danh mục trên app ngân hàng để gợi ý thẻ chính xác`}</small></span><div class="chips">${cd.map(t => `<button type="button" class="chip${da.includes(t) ? ' on' : ''}" aria-pressed="${da.includes(t)}" data-mchon="${E(t)}">${E(bo(t))}</button>`).join('')}</div></div>` : ''}</div>`;
+}
+function mauDoi(id, doi) {
+  const L = mauL(); let p = null;
+  try { const ch = setCard(id, c => { p = L.find(x => x.id === c.mau); if (!p) return {}; const n = { ...c, ...doi }; return { ...doi, ...MAU.apply(n, p, false) }; }); if (p) { const g = MAU.goiOf(p, srcs.find(x => x.id === id)); toast(doi.mauGoi ? `Đã đổi sang gói ${g ? g.ten : ''}` : 'Đã lưu danh mục đã đăng ký', back(ch)); } } catch (e) { fail(e); }
+}
 function mauHtml(s) {
   const L = mauL(), p = s.mau && L.find(x => x.id === s.mau);
   if (p) return `<p class="foot mauF">Theo điều khoản ngân hàng, kiểm ${dmy(p.kiem)}${p.nguon ? ` · <a href="${E(p.nguon)}" target="_blank" rel="noopener">Xem điều khoản</a>` : ''} · Tự cập nhật${p.chac === false ? '. Điều khoản không ghi rõ còn hiệu lực, bạn kiểm lại giúp' : ''}${MAU.het(p, today()) ? `. Chương trình đã hết hạn ${dmy(p.hieu_luc.den)}` : ''}.${p.ghi_chu ? `<br>${E(p.ghi_chu)}` : ''}</p>`;
@@ -371,7 +381,8 @@ function mauHtml(s) {
 }
 function perkHtml(s) {
   const L = THE.perks(s, all, today());
-  return `<h2>Ưu đãi của thẻ</h2><div class="group">${L.map(o => `<button type="button" class="cell uu${o.live ? '' : ' no'}" data-uu="${E(o.u.id)}"><span><b>${perkHead(o.u)} · ${E(o.u.ten)}</b>${perkWhere(o.u) === o.u.ten ? '' : `<small>${E(perkWhere(o.u))}</small>`}${o.live ? `${o.u.tran ? `<i class="track"><i style="width:${Math.min(100, o.allGot / o.u.tran * 100)}%"></i></i>` : ''}<small class="n">Tạm tính ${vnd(o.got)}${o.u.tran ? ' / ' + vnd(o.u.tran) : ''}${unit(o.u)}${o.u.nhom && o.u.tran ? `, cả nhóm ${vnd(o.allGot)}${o.gtran ? ' / ' + vnd(o.gtran) : ''}` : ''}</small>` : ''}<small class="${o.full || o.need ? 'hot' : ''}">${E(perkNote(o))}</small></span>${ic('right')}</button>${perkItems(o)}`).join('')}<button type="button" class="cell link" data-c2="uu">${ic('plus')}Thêm ưu đãi</button></div>${mauHtml(s)}${L.length ? `<p class="foot">Số tạm tính theo sổ. Ngân hàng còn loại trừ một số giao dịch.${L.some(o => o.u.ky === 'sk' && !o.byCycle) ? ' Chưa có ngày sao kê nên đang tính theo tháng.' : ''}</p>` : ''}`;
+  const mp = s.mau && window.MAU && mauL().find(x => x.id === s.mau);
+  return `${mp ? mauGoiHtml(s, mp) : ''}<h2>Ưu đãi của thẻ</h2><div class="group">${L.map(o => `<button type="button" class="cell uu${o.live ? '' : ' no'}" data-uu="${E(o.u.id)}"><span><b>${perkHead(o.u)} · ${E(o.u.ten)}</b>${perkWhere(o.u) === o.u.ten ? '' : `<small>${E(perkWhere(o.u))}</small>`}${o.live ? `${o.u.tran ? `<i class="track"><i style="width:${Math.min(100, o.allGot / o.u.tran * 100)}%"></i></i>` : ''}<small class="n">Tạm tính ${vnd(o.got)}${o.u.tran ? ' / ' + vnd(o.u.tran) : ''}${unit(o.u)}${o.u.nhom && o.u.tran ? `, cả nhóm ${vnd(o.allGot)}${o.gtran ? ' / ' + vnd(o.gtran) : ''}` : ''}</small>` : ''}<small class="${o.full || o.need ? 'hot' : ''}">${E(perkNote(o))}</small></span>${ic('right')}</button>${perkItems(o)}`).join('')}<button type="button" class="cell link" data-c2="uu">${ic('plus')}Thêm ưu đãi</button></div>${mauHtml(s)}${L.length ? `<p class="foot">Số tạm tính theo sổ. Ngân hàng còn loại trừ một số giao dịch.${L.some(o => o.u.ky === 'sk' && !o.byCycle) ? ' Chưa có ngày sao kê nên đang tính theo tháng.' : ''}</p>` : ''}`;
 }
 function freshHtml(s) {
   const f = s.kind !== 'mat' && lastIn(s.id); if (!f) return '';
@@ -910,6 +921,8 @@ function cardExtra(s) {
   // mau: thẻ gắn danh mục ưu đãi (mau-the.js), mauKiem: ngày kiểm điều khoản đã dùng, mauBo: tên ưu đãi danh mục người dùng đã xoá
   // mauKhong: người dùng đã bấm Hoàn tác khi sổ tự gắn danh mục cho thẻ này, không tự gắn lại
   if (s.mauKhong === 1 && !okMau(s.mau)) o.mauKhong = 1;
+  if (okMau(s.mau) && typeof s.mauGoi === 'string' && /^[a-z0-9-]{1,20}$/.test(s.mauGoi)) o.mauGoi = s.mauGoi;
+  if (okMau(s.mau) && Array.isArray(s.mauChon)) { const ch = s.mauChon.filter(t => typeof t === 'string' && t).map(t => t.slice(0, 80)).slice(0, 10); if (ch.length) o.mauChon = ch; }
   if (okMau(s.mau)) { o.mau = s.mau; if (realDate(s.mauKiem)) o.mauKiem = s.mauKiem; const bo = (Array.isArray(s.mauBo) ? s.mauBo : []).filter(t => typeof t === 'string' && t).map(t => t.slice(0, 80)).slice(0, 20); if (bo.length) o.mauBo = bo; }
   return o;
 }
@@ -1078,6 +1091,14 @@ function drawQ() {
 }
 $('qCat').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { $('qShop').value = ''; qCat = qPick = b.dataset.c; drawQ(); } }; $('qShop').oninput = drawQ;
 $('v-card').addEventListener('click', e => { if (e.target.closest('#edS')) openS(srcs.find(s => s.id === cardId)); });
+$('v-card').addEventListener('change', e => { const g = e.target.closest('[data-mgoi]'); if (g) mauDoi(cardId, { mauGoi: g.value }); });
+$('v-card').addEventListener('click', e => {
+  const b = e.target.closest('[data-mchon]'); if (!b) return;
+  const c = srcs.find(x => x.id === cardId), p = c && mauL().find(x => x.id === c.mau); if (!p || !p.chon) return;
+  const t = b.dataset.mchon, cd = MAU.chonDuoc(p); let da = (c.mauChon || []).filter(x => cd.includes(x));
+  da = da.includes(t) ? da.filter(x => x !== t) : p.chon.so === 1 ? [t] : [...da, t].slice(-p.chon.so);
+  mauDoi(cardId, { mauChon: da });
+});
 $('fS').onsubmit = e => { e.preventDefault(); const name = $('nName').value.trim(); if (!name || !$('dS').open) return;
   const id = editS ? editS.id : uid(), d = { name, kind: radio('nKind'), alias: $('nAlias').value.trim() }, then = afterS; if (d.kind === 'the') { d.chot = +$('nChot').value || undefined; d.han = +$('nHan').value || undefined; d.pnT = +$('nPnT').value || undefined; const raw = $('nPnN').value.trim(), pn = !raw || /^0+$/.test(raw) ? 0 : money(raw); if (typeof pn === 'string') { $('nErr').textContent = pn; $('nErr').hidden = false; return $('nPnN').focus(); } d.pnN = pn || undefined; }
   try { commit(m => put(m, 'src', id, sBody({ order: Date.now(), ...editS, ...m.src.get(id), ...d }))); $('dS').close(); if (then) then(id); else toast((editS ? 'Đã sửa ' : 'Đã thêm ') + name); } catch (e) { errS(why(e)); } };
@@ -1483,7 +1504,7 @@ const CLEAN = {
     s.cat = s.cat || VN.OTHER[x.type]; s.desc = s.desc || s.cat;
     return { ...body({ ...x, ...s, amount, cand: Array.isArray(x.cand) ? x.cand.filter(c => typeof c === 'string').slice(0, 50) : [], at: time(x.at) || 1 }), upd: time(x.upd) || time(x.at) };
   },
-  src(x) { const name = text(x.name, 60), alias = text(x.alias, 200); if (!name || !name.trim() || alias === null || typeof x.kind !== 'string' || !has(KIND, x.kind)) return null; return { ...sBody({ name: name.trim(), kind: x.kind, alias, order: Number.isFinite(x.order) ? x.order : 0, hidden: x.hidden === true, im: !!x.im, chot: x.chot, han: x.han, pnT: x.pnT, pnN: x.pnN, sk: x.sk, uu: x.uu, mau: x.mau, mauKiem: x.mauKiem, mauBo: x.mauBo, mauKhong: x.mauKhong }), upd: x.upd === -1 ? -1 : time(x.upd) }; },
+  src(x) { const name = text(x.name, 60), alias = text(x.alias, 200); if (!name || !name.trim() || alias === null || typeof x.kind !== 'string' || !has(KIND, x.kind)) return null; return { ...sBody({ name: name.trim(), kind: x.kind, alias, order: Number.isFinite(x.order) ? x.order : 0, hidden: x.hidden === true, im: !!x.im, chot: x.chot, han: x.han, pnT: x.pnT, pnN: x.pnN, sk: x.sk, uu: x.uu, mau: x.mau, mauKiem: x.mauKiem, mauBo: x.mauBo, mauKhong: x.mauKhong, mauGoi: x.mauGoi, mauChon: x.mauChon }), upd: x.upd === -1 ? -1 : time(x.upd) }; },
   rule(x) { const key = text(x.key, 80), cat = text(x.cat, 60), name = text(x.name, 80); if (!key || !cat || name === null || !['chi', 'thu'].includes(x.type)) return null; return { key, type: x.type, cat, ...(name ? { name } : {}), upd: time(x.upd) }; },
   grp(x) { const g = gBody(x); return g && { ...g, at: time(x.at) || 1, upd: time(x.upd) || time(x.at) }; },
   gx(x) { const g = gxBody(x); return g && { ...g, at: time(x.at) || 1, upd: time(x.upd) || time(x.at) }; },
