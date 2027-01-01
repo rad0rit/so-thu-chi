@@ -908,6 +908,8 @@ function cardExtra(s) {
   const sk = s.sk && typeof s.sk === 'object' ? Object.entries(s.sk).filter(([d, v]) => realDate(d) && Number.isSafeInteger(v)).sort().slice(-24) : []; if (sk.length) o.sk = Object.fromEntries(sk);
   const uu = (Array.isArray(s.uu) ? s.uu : []).filter(u => u && typeof u === 'object' && Number.isFinite(u.pt) && u.pt > 0 && u.pt <= 100).slice(0, 20).map(u => ({ id: str(u.id).slice(0, 40) || uid(), ten: str(u.ten).slice(0, 80) || 'Ưu đãi', kieu: u.kieu === 'diem' ? 'diem' : 'tien', pt: u.pt, gia: Number.isFinite(u.gia) && u.gia > 0 ? u.gia : 0, cats: (Array.isArray(u.cats) ? u.cats : []).filter(c => typeof c === 'string').slice(0, 20), noi: str(u.noi).slice(0, 300), tran: n(u.tran), toi: n(u.toi), ...(n(u.min1) ? { min1: n(u.min1) } : {}), ...(u.nhom && n(u.trannhom) ? { trannhom: n(u.trannhom) } : {}), ...(window.MCC && MCC.clean(u.mcc) ? { mcc: MCC.clean(u.mcc) } : {}), ...(window.MCC && MCC.clean(u.trumcc) ? { trumcc: MCC.clean(u.trumcc) } : {}), ky: u.ky === 'thang' ? 'thang' : 'sk', het: realDate(u.het) ? u.het : '', nhom: str(u.nhom).slice(0, 40), ghi: str(u.ghi).slice(0, 400), nguon: /^https:\/\//.test(u.nguon) ? str(u.nguon).slice(0, 300) : '', ...(okMau(u.tu) ? { tu: u.tu } : {}) })); if (uu.length) o.uu = uu;
   // mau: thẻ gắn danh mục ưu đãi (mau-the.js), mauKiem: ngày kiểm điều khoản đã dùng, mauBo: tên ưu đãi danh mục người dùng đã xoá
+  // mauKhong: người dùng đã bấm Hoàn tác khi sổ tự gắn danh mục cho thẻ này, không tự gắn lại
+  if (s.mauKhong === 1 && !okMau(s.mau)) o.mauKhong = 1;
   if (okMau(s.mau)) { o.mau = s.mau; if (realDate(s.mauKiem)) o.mauKiem = s.mauKiem; const bo = (Array.isArray(s.mauBo) ? s.mauBo : []).filter(t => typeof t === 'string' && t).map(t => t.slice(0, 80)).slice(0, 20); if (bo.length) o.mauBo = bo; }
   return o;
 }
@@ -1001,8 +1003,23 @@ function mauLink(id) {
   const c = srcs.find(x => x.id === id), p = MAU.hit(c, mauL(), window.CARDS || []); if (!p) return;
   try { let n = 0; const ch = setCard(id, x => { const o = MAU.apply(x, p, true); n = o.uu.filter(u => u.tu).length; return o; }); toast(`Đã gắn ${n} ưu đãi theo điều khoản ${p.the}, tự cập nhật về sau`, back(ch)); } catch (e) { fail(e); }
 }
+// Mở app: thẻ đã ghi từ trước (chưa gắn danh mục) mà tên khớp một thẻ trong danh mục thì tự gắn: ưu đãi danh mục thay các ưu đãi cùng tên,
+// ưu đãi khác người dùng tự thêm giữ nguyên. Hoàn tác thì đánh dấu mauKhong để không tự gắn lại.
+function mauTuGan() {
+  const L = mauL(); if (!L.length) return;
+  const A = srcs.filter(c => c.kind === 'the' && !c.hidden && !c.mau && c.mauKhong !== 1).map(c => ({ c, p: MAU.hit(c, L, window.CARDS || []) })).filter(x => x.p);
+  if (!A.length) return;
+  try {
+    const ch = commit(m => A.forEach(({ c, p }) => { const x = m.src.get(c.id); if (x) put(m, 'src', c.id, sBody({ ...x, ...MAU.apply({ ...x, id: c.id }, p, true) })); }));
+    const ten = A.map(x => x.c.name).slice(0, 3).join(', ') + (A.length > 3 ? '…' : '');
+    toast(`Đã áp ưu đãi mới theo điều khoản ngân hàng cho ${A.length === 1 ? 'thẻ ' + ten : A.length + ' thẻ: ' + ten}, tự cập nhật về sau`, () => {
+      try { revert(ch); commit(m => A.forEach(({ c }) => { const x = m.src.get(c.id); if (x) put(m, 'src', c.id, sBody({ ...x, mauKhong: 1 })); })); } catch (e) { fail(e); }
+    });
+  } catch (e) { console.error(e); }
+}
 // Mở app: danh mục có ngày kiểm mới hơn thì cập nhật ưu đãi các thẻ đã gắn (giữ ưu đãi người dùng tự thêm/sửa), báo một lần, hoàn tác được
 function mauSync() {
+  mauTuGan();
   const L = mauL(), D = L.length ? MAU.due(srcs, L) : []; if (!D.length) return;
   try {
     // Danh mục kiểm lại hằng tháng nên ngày kiểm đổi dù điều khoản giữ nguyên: chỉ báo thẻ có ưu đãi thật sự đổi, còn lại cập nhật lặng lẽ
@@ -1466,7 +1483,7 @@ const CLEAN = {
     s.cat = s.cat || VN.OTHER[x.type]; s.desc = s.desc || s.cat;
     return { ...body({ ...x, ...s, amount, cand: Array.isArray(x.cand) ? x.cand.filter(c => typeof c === 'string').slice(0, 50) : [], at: time(x.at) || 1 }), upd: time(x.upd) || time(x.at) };
   },
-  src(x) { const name = text(x.name, 60), alias = text(x.alias, 200); if (!name || !name.trim() || alias === null || typeof x.kind !== 'string' || !has(KIND, x.kind)) return null; return { ...sBody({ name: name.trim(), kind: x.kind, alias, order: Number.isFinite(x.order) ? x.order : 0, hidden: x.hidden === true, im: !!x.im, chot: x.chot, han: x.han, pnT: x.pnT, pnN: x.pnN, sk: x.sk, uu: x.uu, mau: x.mau, mauKiem: x.mauKiem, mauBo: x.mauBo }), upd: x.upd === -1 ? -1 : time(x.upd) }; },
+  src(x) { const name = text(x.name, 60), alias = text(x.alias, 200); if (!name || !name.trim() || alias === null || typeof x.kind !== 'string' || !has(KIND, x.kind)) return null; return { ...sBody({ name: name.trim(), kind: x.kind, alias, order: Number.isFinite(x.order) ? x.order : 0, hidden: x.hidden === true, im: !!x.im, chot: x.chot, han: x.han, pnT: x.pnT, pnN: x.pnN, sk: x.sk, uu: x.uu, mau: x.mau, mauKiem: x.mauKiem, mauBo: x.mauBo, mauKhong: x.mauKhong }), upd: x.upd === -1 ? -1 : time(x.upd) }; },
   rule(x) { const key = text(x.key, 80), cat = text(x.cat, 60), name = text(x.name, 80); if (!key || !cat || name === null || !['chi', 'thu'].includes(x.type)) return null; return { key, type: x.type, cat, ...(name ? { name } : {}), upd: time(x.upd) }; },
   grp(x) { const g = gBody(x); return g && { ...g, at: time(x.at) || 1, upd: time(x.upd) || time(x.at) }; },
   gx(x) { const g = gxBody(x); return g && { ...g, at: time(x.at) || 1, upd: time(x.upd) || time(x.at) }; },

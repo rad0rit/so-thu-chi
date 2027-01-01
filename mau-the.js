@@ -31,10 +31,14 @@
   }
   const dayAdd = (d, n) => ((d - 1 + n) % 31) + 1;
   // Gắn (lần đầu) hoặc cập nhật: trả về phần cần đổi của thẻ. lanDau: điền thêm ngày sao kê, hạn trả, phí nếu thẻ chưa có.
-  // Ưu đãi chép từ mẫu kiểu cũ (không tu, cùng nguồn, cùng tên với một ưu đãi danh mục) coi là bản cũ của danh mục, bỏ để không trùng.
+  // Lần đầu gắn: ưu đãi cũ cùng tên với một ưu đãi danh mục (chép từ mẫu cũ hoặc tự gõ) được thay bằng bản danh mục mới, để không trùng và đúng điều khoản mới.
   function apply(c, p, lanDau) {
     const bo = c.mau === p.id && Array.isArray(c.mauBo) ? c.mauBo : [], moi = perksOf(p, bo), ten = new Set(p.uu.map(u => slug(u.ten)));
-    const user = (c.uu || []).filter(u => u.tu !== p.id && !(lanDau && !u.tu && u.nguon && u.nguon === p.nguon && ten.has(slug(u.ten))));
+    // Lần đầu gắn, ưu đãi cũ bị thay khi: cùng tên, hoặc chép từ mẫu cũ (có nguồn), hoặc trùng danh mục / nơi bán với một ưu đãi danh mục. Ưu đãi "mọi chi tiêu" tự gõ khác tên thì giữ.
+    const M = root.MCC, mccCat = u => { const o = []; if (M && u.mcc) M.parse(u.mcc).forEach(([a, b]) => { for (let m = a; m <= b && m < a + 2000; m++) { const c = M.catOf(m); if (c) o.push(c); } }); return o; };
+    const catD = new Set(p.uu.flatMap(u => [...(u.cats || []), ...mccCat(u)]).filter(c => c !== 'Khác')), noiD = new Set(p.uu.flatMap(u => String(u.noi || '').split(',').map(t => slug(t)).filter(Boolean)));
+    const cu = u => ten.has(slug(u.ten)) || !!u.nguon || (u.cats || []).some(x => catD.has(x)) || String(u.noi || '').split(',').map(t => slug(t)).some(t => t && noiD.has(t));
+    const user = (c.uu || []).filter(u => u.tu !== p.id && !(lanDau && !u.tu && cu(u)));
     const room = Math.max(0, 20 - user.length), o = { mau: p.id, mauKiem: p.kiem || '', uu: [...moi.slice(0, room), ...user] };
     if (c.mau !== p.id) o.mauBo = [];
     if (lanDau) {
