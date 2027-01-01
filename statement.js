@@ -359,10 +359,51 @@
   }
 
   // lines: [chuỗi] hoặc [{ text, cells, y, h }]
+  // Màn "chi tiết một giao dịch" của app ngân hàng (MSB, VIB...): nhãn rồi giá trị, cùng dòng hoặc dòng dưới.
+  // Số tiền: dòng "Số tiền" hoặc dòng tiền có dấu +/- đứng riêng; ngày: "Ngày thực hiện/giao dịch" hoặc "hh:mm - dd/mm/yyyy"; nội dung có thể nhiều dòng.
+  const DL = [['amt', /^(so tien|amount|so tien giao dich)\b/], ['bill', /^(so hoa don|ma giao dich|so tham chieu|ma tham chieu|so gd|ref)/], ['mcc', /^(ma danh muc chi tieu|mcc)\b|\(mcc\)/], ['desc', /^(noi dung|mo ta|dien giai|description|content)( giao dich)?\b/],
+    ['kind', /^(loai giao dich|danh muc)\b/], ['date', /^(ngay (thuc hien|giao dich|gd)|thoi gian( giao dich)?)\b/], ['stat', /^(trang thai)( giao dich)?\b/], ['card', /^(so the)\b/], ['chan', /^(kenh giao dich)\b/],
+    ['end', /^(tra soat|xem them|giam ap luc|chia nho|chuyen doi|thong tin|giao dich$|chi tiet$)/]];
+  function detail(lines, today, ocr) {
+    const T = lines.map(l => l.text.normalize('NFC').trim()).filter(Boolean), st = T.map(t => strip(t));
+    if (!st.some(t => /^(noi dung|mo ta|dien giai)/.test(t)) || !st.some(t => /^(so tien|[+\-−–]\s?\d[\d.,]*\s?(vnd|d|đ)?$)/.test(t) || /^[+\-−–]\s?\d{1,3}([.,]\d{3})+\s*(vnd|đ|d)?$/.test(t))) return null;
+    // chỉ một giao dịch: sao kê/danh sách có nhiều dòng tiền thì không phải màn chi tiết
+    if (T.filter(t => /(^|[^\d])\d{1,3}([.,]\d{3})+(?![\d.,])/.test(t)).length > 3) return null;
+    const lab = t => { for (const [k, re] of DL) { const m = re.exec(t); if (m) return { k, rest: m.index === 0 ? m[0].length : t.length }; } return null; };
+    const val = {}, L = T.map((t, i) => ({ t, s: st[i], lb: lab(st[i]) }));
+    for (let i = 0; i < L.length; i++) {
+      const x = L[i]; if (!x.lb || x.lb.k === 'end') continue;
+      let v = x.t.slice(x.lb.rest).replace(x.lb.k === 'mcc' ? /^[\s:]*(\(mcc\))?[\s:]*/i : /^[\s:]+/, '').replace(/\s*>\s*$/, '').trim(); const out = v ? [v] : [];
+      for (let j = i + 1; j < L.length && !L[j].lb && (x.lb.k === 'desc' || !out.length); j++) { out.push(L[j].t); L[j].used = 1; }
+      if (val[x.lb.k] === undefined) val[x.lb.k] = out.join(' ').replace(/\s+/g, ' ').trim();
+    }
+    // số tiền: nhãn "Số tiền" hoặc dòng tiền đứng riêng (có dấu)
+    let am = val.amt ? money(val.amt, ocr)[0] : null;
+    if (!am) for (const x of L) { if (x.lb || x.used) continue; const m = /^([+\-−–])?\s?(\d{1,3}(?:[.,]\d{3})+)\s*(vnd|đ|d)?$/i.exec(x.t.replace(/\s+(?=vnd|đ)/i, ' ')); if (m) { am = { v: +m[2].replace(/[.,]/g, ''), sign: m[1] ? (m[1] === '+' ? '+' : '-') : '' }; break; } }
+    if (!am || !(am.v >= 1000)) return null;
+    // ngày: giá trị nhãn ngày hoặc dòng có dd/mm/yyyy (kèm giờ)
+    let date = '', time = '';
+    const dline = [val.date || '', ...L.filter(x => !x.lb).map(x => x.t)].find(t => /\d{1,2}\/\d{1,2}\/20\d\d/.test(t)) || '';
+    const dm = /(\d{1,2})\/(\d{1,2})\/(20\d\d)/.exec(dline); if (dm && +dm[1] <= 31 && +dm[2] <= 12) date = `${dm[3]}-${String(dm[2]).padStart(2, '0')}-${String(dm[1]).padStart(2, '0')}`;
+    const tm = /(^|\D)([01]?\d|2[0-3]):([0-5]\d)(?!\d)/.exec(dline.replace(/\d{1,2}\/\d{1,2}\/20\d\d/, ' ')); if (tm) time = tm[2].padStart(2, '0') + ':' + tm[3];
+    let desc = (val.desc || '').replace(/^(mua sắm|mua sam|thanh toán|thanh toan)\s+tại\s+|^(mua sam|thanh toan)\s+tai\s+/i, '').replace(/\s*MPGS-?\s*VND\s*$/i, '').replace(/\s*~\s*\d+\s*$/, '').trim();
+    const t = strip(val.desc || '');
+    // chiều tiền: dấu trên số; không dấu thì theo nội dung (hoàn tiền, trả nợ là tiền về thẻ)
+    const dir = am.sign === '+' ? 'in' : am.sign === '-' ? 'out' : BACK.test(t) || PAY.test(t) || /loyalty/.test(t) ? 'in' : 'out';
+    if (/^from loyalty:?\s*cash ?back$/i.test(desc)) desc = 'Hoàn tiền thẻ';
+    // tiền tố cổng thanh toán (PAYOO-, PY-VCB-) và "NH " (nhà hàng) trước tên nơi bán
+    let loai = val.kind || ''; desc = desc.replace(/^(payoo|py-vcb|py|vnpay|onepay|mpgs)\s*[-–]\s*/i, ''); if (/^NH\s+\S/.test(desc)) { desc = desc.replace(/^NH\s+/, ''); loai = loai || 'Ăn uống'; }
+    const mcc = /^\d{4}$/.test((val.mcc || '').trim()) ? val.mcc.trim() : '', fail = /khong thanh cong|that bai|failed|da huy/.test(strip(val.stat || ''));
+    if (fail) return { rows: [], skipped: [{ raw: T.join(' | ').slice(0, 160), why: 'Giao dịch không thành công' }] };
+    const raw = T.filter(x => !/^\d{1,2}:\d\d$/.test(x)).join(' | ').slice(0, 300);
+    return { rows: [{ date, dateBy: date ? 'doc' : 'thieu', amount: Math.round(am.v), dir, desc: desc || val.desc || 'Giao dịch thẻ', raw, sure: !!date && letters(desc) >= 2, fx: '', time, ...(mcc ? { mcc } : {}), ...(loai ? { loai } : {}), ...(date ? {} : { why: 'Chưa có ngày' }), ...(ocr ? { _: { sign: am.sign, i: 0, sure: !!date } } : {}) }], skipped: [] };
+  }
   function parseLines(input, o) {
     o = o || {}; const today = dayOf(o.today), ocr = o.kind === 'image' || !!o.ocr;
     const lines = (typeof input === 'string' ? input.split(/\n/) : input).map(l => typeof l === 'string' ? { text: l.normalize('NFC') } : l).filter(l => l.amt || l.badDay || /[\p{L}\p{N}]/u.test(l.text));
     const { m, c } = context(lines.map(l => l.text), today), skipped = [];
+    const DT = detail(lines, today, ocr);
+    if (DT) return { rows: DT.rows, skipped: DT.skipped, seq: DT.rows.map((_, k) => ({ r: k })), meta: { kind: o.kind || 'pdf', bank: m.bank, from: '', to: '', total: null, grid: 0, detail: 1 } };
     let T = 0, N = 0; for (const l of lines) { const t = strip(l.text), L = lead(l.text), ms = money(l.text.slice(L.end), ocr).length; if (!ms && L.ds.length < 2 || L.ds.length < 2 && SUM.test(t) && !PAY.test(t)) continue;
       if (L.ds.length === 2 || L.ds.length && ms && (letters(l.text.slice(L.end)) > 4 || o.kind === 'pdf')) T++; else if (ms && !SUM.test(t)) N++; }
     const extra = { miss: [], heads: [] }, grid = T && T >= N * .5 && !lines.some(l => l.amt), tx = grid ? table(lines, c, skipped, ocr) : screen(lines, c, skipped, ocr, extra);
@@ -721,6 +762,10 @@
       else if (CASH.test(t)) { Object.assign(it, { type: 'chuyen', cat: VN.OTHER.chuyen, desc: own('Rút tiền mặt từ thẻ', r.desc) }); mark('Rút tiền mặt, chọn nơi nhận'); }
       else { const n = nameOf(r.desc, rules); it.name = n.name; Object.assign(it, { desc: show(n.name, r.desc), cat: n.cat }); if (!n.sure) mark(n.why); if (PLAN.test(all)) mark('Khoản trả góp'); }
       if (by === 'doan') mark('Ngày là phỏng đoán'); else if (by === 'thieu') mark('Chưa có ngày');
+      // màn chi tiết có MCC: giữ MCC, khoản chi chưa chắc danh mục thì lấy theo MCC
+      // "Loại giao dịch" của app ngân hàng (Ăn uống, Di chuyển...): dùng khi sổ chưa chắc danh mục
+      if (r.loai && it.type === 'chi' && it.check && !(r.mcc && /^\d{4}$/.test(r.mcc))) { const M = { 'di chuyen': 'Đi lại', 'mua sam': 'Mua sắm khác' }, k = strip(r.loai), names = VN.catNames ? VN.catNames('chi') : [], c = names.find(n => strip(n) === k) || M[k]; if (c) it.cat = c; }
+      if (r.mcc && /^\d{4}$/.test(r.mcc)) { it.mcc = r.mcc; const c = root.MCC && root.MCC.catOf && root.MCC.catOf(+r.mcc); if (c && it.type === 'chi' && (it.check || it.cat === VN.OTHER.chi)) it.cat = c; }
       if (r.fx) it.note = r.fx; it.old = []; return it;
     });
     // Khoản trong sổ có thể là chính khoản này: cùng số tiền, cùng chiều, cùng thẻ hoặc chưa rõ thẻ
